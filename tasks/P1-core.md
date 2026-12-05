@@ -41,7 +41,7 @@ Log:
   - PS1 match: all 54 images byte-identical. Unit tests: 2/2 pass. Hazard baseline updated (int_to_ptr 735→753 from PTOI macro).
 
 ### T11 - Arena, EXE loader and globals
-Status: todo
+Status: review
 Depends: T10
 Context: ARCHITECTURE section 3.
 Steps:
@@ -59,6 +59,13 @@ Verify:
 ctest --test-dir build/native -R arena
 ```
 Log:
+- 2026-12-05: T11 implemented. Arena with guard pages (mprotect in debug builds,
+  PROT_NONE before/after), EXE loader (exe_loader.h/.c: PS-EXE header parsing,
+  text section copy to arena, BSS zeroing, raw overlay loading), globals generator
+  (globals.py: 506 symbols → ape_globals.h), self-check generator (gen_selfcheck.py:
+  469 C-defined globals compared against arena bytes). Test test_exe_loader passes
+  (synthetic PS-EXE verified, real EXE skip — disc dump not present on this machine).
+  PS1 match OK. Hazard baseline OK.
 
 ### T12 - Dispatch table and overlay manager
 Status: todo
@@ -82,7 +89,7 @@ ctest --test-dir build/native -R dispatch
 Log:
 
 ### T13 - Hardware registers, interrupts, timers
-Status: todo
+Status: doing
 Depends: T10
 Context: hazard class `hw_register` (38 sites), Psy-Q `SetRCnt/GetRCnt/StartRCnt`, `EnterCriticalSection`,
 event and callback functions.
@@ -102,7 +109,7 @@ bash tools/harness/check_ps1_match.sh all && ctest --test-dir build/native -R ti
 Log:
 
 ### T14 - Software GTE (bit-exact)
-Status: todo
+Status: doing
 Depends: T10
 Context: ARCHITECTURE 8.5; `include/inline_n.h`, `include/gte_extra.h`, `include/gte_macros.inc`.
 Steps:

@@ -25,6 +25,7 @@ target_compile_options(ape_flags INTERFACE -Wno-return-type -Wno-parentheses -Wn
 # (the PS1 asm version) instead of the native override.
 target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -34,6 +35,7 @@ endif()
 # Runtime (arena, game thread; dispatch, overlays, save states later).
 add_library(ape_runtime STATIC
     src/runtime/arena.c
+    src/runtime/exe_loader.c
     src/runtime/gamethread.c)
 target_link_libraries(ape_runtime PUBLIC ape_flags)
 
@@ -77,8 +79,11 @@ set_source_files_properties(${GAME_ALL_SRC} PROPERTIES LANGUAGE CXX)
 # --- Psy-Q stubs ---
 file(GLOB_RECURSE HAL_STUBS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/stubs/*.cpp")
 
+# --- HAL implementations ---
+file(GLOB HAL_HW_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw/*.c")
+
 # --- ape_core: the game compiled natively ---
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 # Force-include the native prelude (section attrs, stdint).
 target_compile_options(ape_core PRIVATE
@@ -136,3 +141,12 @@ add_test(NAME arena COMMAND test_arena)
 add_executable(test_gamethread tests/test_gamethread.c)
 target_link_libraries(test_gamethread PRIVATE ape_runtime)
 add_test(NAME gamethread COMMAND test_gamethread)
+
+add_executable(test_exe_loader tests/test_exe_loader.c)
+target_link_libraries(test_exe_loader PRIVATE ape_runtime)
+add_test(NAME exe_loader COMMAND test_exe_loader)
+
+add_executable(test_timers tests/test_timers.c)
+target_include_directories(test_timers PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw")
+target_link_libraries(test_timers PRIVATE ape_core)
+add_test(NAME timers COMMAND test_timers)

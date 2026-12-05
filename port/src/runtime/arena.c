@@ -1,26 +1,63 @@
-/* arena.c: allocation of the PSX arena (see port/include/native/psx_mem.h). T11 extends this with the EXE
- * loader, guard pages and the initialiser self-check. */
+/* arena.c: PSX arena with guard pages (T11). */
 #include "native/psx_mem.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef NDEBUG
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
 uint8_t *psx_arena;
+
+#ifndef NDEBUG
+static void *guard_alloc;
+static size_t guard_total;
+#endif
 
 int psx_arena_init(void) {
     if (psx_arena) return 0;
-    /* 4 KB alignment keeps the arena page-aligned for later mprotect guard pages and fast snapshotting. */
+
+    size_t page = 4096;
+#ifndef NDEBUG
+    long ps = sysconf(_SC_PAGESIZE);
+    if (ps > 0) page = (size_t)ps;
+#endif
+
+    size_t arena_sz = (PSX_ARENA_SIZE + page - 1) & ~(page - 1);
+
+#ifndef NDEBUG
+    /* Guard pages before and after the arena to catch out-of-bounds access. */
+    size_t total = page + arena_sz + page;
+    void *base = mmap(NULL, total, PROT_READ | PROT_WRITE,
+                      MAP_ANON | MAP_PRIVATE, -1, 0);
+    if (base == MAP_FAILED) return -1;
+    mprotect(base, page, PROT_NONE);
+    mprotect((uint8_t *)base + page + arena_sz, page, PROT_NONE);
+    psx_arena = (uint8_t *)base + page;
+    memset(psx_arena, 0, arena_sz);
+    guard_alloc = base;
+    guard_total = total;
+#else
     void *p = NULL;
-    size_t sz = (PSX_ARENA_SIZE + 4095u) & ~(size_t)4095u;
-    if (posix_memalign(&p, 4096, sz) != 0) return -1;
-    memset(p, 0, sz);
+    if (posix_memalign(&p, page, arena_sz) != 0) return -1;
+    memset(p, 0, arena_sz);
     psx_arena = (uint8_t *)p;
+#endif
     return 0;
 }
 
 void psx_arena_free(void) {
+#ifndef NDEBUG
+    if (guard_alloc) {
+        munmap(guard_alloc, guard_total);
+        guard_alloc = NULL;
+    }
+#else
     free(psx_arena);
+#endif
     psx_arena = NULL;
 }
 
