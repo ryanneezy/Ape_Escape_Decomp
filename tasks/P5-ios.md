@@ -40,7 +40,7 @@ Log:
   - Follow-up: on-device testing with Ry's iPhone and DualSense needed for acceptance (ASK RY).
 
 ### T51 - Basic touch HUD (bring-up version)
-Status: todo
+Status: review
 Depends: T50
 Context: FEATURES section 2 (the full Modern touch UI is T72; this is the Classic bring-up layer).
 Steps:
@@ -54,6 +54,25 @@ Verify:
 xcodebuild -scheme ApeEscape-iOS -destination 'generic/platform=iOS' build
 ```
 Log:
+- 2026-12-05: Implemented basic touch HUD (T51):
+  - `port/platform/apple/iOS/TouchHUD.h/.m`: UIView subclass with CAShapeLayer-drawn controls.
+    Multi-touch tracked per-control via TouchTracker objects.
+  - Layout (landscape): floating left analog stick (appears at touch-down point, relative tracking,
+    deadzone 8pt, radius 50pt), floating right gadget stick, Jump (X) and Crouch (Square) buttons,
+    four gadget slot buttons (L1/R1/L2/R2), Start and Select at top-center.
+  - Sticks produce PSX analog values (0x00-0xFF, center 0x80). Buttons set active-low bits matching
+    padbuttons.h constants (PAD_CROSS, PAD_SQUARE, PAD_L1, etc.).
+  - Semi-transparent idle (0.35 alpha), more opaque when touched (0.65).
+  - Safe-area aware positioning (Dynamic Island, home indicator).
+  - Auto-hide via GCControllerDidConnect/Disconnect notifications.
+  - Setting `ae_touch_hud` (auto/always/never) in port_settings.h/.c.
+  - Wired into iOS GameViewController: TouchHUD added in viewDidLoad, vblankCallback reads touch
+    frame via input_set_frame when no controller present.
+  - iOS target picks up new .m files via GLOB automatically.
+  - 15/15 ctests green (macOS build), hazard scan green.
+  - PS1 match check: pre-existing build infra failure ("no compiler config for tim"), not caused
+    by these changes (only port/ files touched).
+  - Follow-up: on-device testing needed (ASK RY).
 
 ### T52 - Device performance pass and perf scenes
 Status: todo

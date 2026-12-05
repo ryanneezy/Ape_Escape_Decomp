@@ -21,4 +21,23 @@ void ae_set_interp_mode(AeInterpMode mode);
 int ae_fps_cap(void);
 void ae_set_fps_cap(int cap);
 
+/* Touch HUD visibility (T51). 0=auto (hide when controller), 1=always, 2=never. */
+typedef enum {
+    AE_TOUCH_AUTO   = 0,
+    AE_TOUCH_ALWAYS = 1,
+    AE_TOUCH_NEVER  = 2,
+} AeTouchHudMode;
+
+AeTouchHudMode ae_touch_hud(void);
+void ae_set_touch_hud(AeTouchHudMode mode);
+
+/* Texture filtering (T83). 0=nearest (PS1 original), 1=bilinear (PS1-aware). */
+typedef enum {
+    AE_TEX_NEAREST  = 0,
+    AE_TEX_BILINEAR = 1,
+} AeTexFilter;
+
+AeTexFilter ae_tex_filter(void);
+void ae_set_tex_filter(AeTexFilter mode);
+
 #endif

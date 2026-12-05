@@ -13,3 +13,13 @@ void ae_set_interp_mode(AeInterpMode mode) { atomic_store(&interp_mode, (int)mod
 
 int ae_fps_cap(void) { return atomic_load(&fps_cap); }
 void ae_set_fps_cap(int cap) { atomic_store(&fps_cap, cap); }
+
+static _Atomic int touch_hud = AE_TOUCH_AUTO;
+
+AeTouchHudMode ae_touch_hud(void) { return (AeTouchHudMode)atomic_load(&touch_hud); }
+void ae_set_touch_hud(AeTouchHudMode mode) { atomic_store(&touch_hud, (int)mode); }
+
+static _Atomic int tex_filter = AE_TEX_NEAREST;
+
+AeTexFilter ae_tex_filter(void) { return (AeTexFilter)atomic_load(&tex_filter); }
+void ae_set_tex_filter(AeTexFilter mode) { atomic_store(&tex_filter, (int)mode); }

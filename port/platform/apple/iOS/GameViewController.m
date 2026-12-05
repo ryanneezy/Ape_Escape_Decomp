@@ -11,6 +11,7 @@
 #import <Metal/Metal.h>
 #import <MetalKit/MetalKit.h>
 #import <AVFoundation/AVFoundation.h>
+#include <unistd.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 /* C API from the port. */
@@ -26,6 +27,8 @@
 #include "xa_stream.h"
 #include "audio_out.h"
 #include "mdec.h"
+#include "frame_pacer.h"
+#include "native/mach_time_ns.h"
 #include "metal_renderer.h"
 #include "vram.h"
 
@@ -44,6 +47,7 @@ extern int exe_load_mem(const void *buf, size_t size, uint32_t *pc, uint32_t *gp
 extern void hal_pad_write_vpad(void);
 
 #include "input_gc.h"
+#import "TouchHUD.h"
 
 static __weak GameViewController *s_activeVC = nil;
 
@@ -74,6 +78,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     BOOL _gameRunning;
     BOOL _paused;
     UIButton *_loadButton;
+    TouchHUD *_touchHUD;
 }
 
 - (void)viewDidLoad {
@@ -84,7 +89,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     _mtkView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _mtkView.delegate = self;
     _mtkView.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
-    _mtkView.preferredFramesPerSecond = 50; /* PAL default; ProMotion handled below */
+    _mtkView.preferredFramesPerSecond = 60;
     [self.view addSubview:_mtkView];
 
     _queue = [_device newCommandQueue];
@@ -109,6 +114,12 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
         [_loadButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [_loadButton.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
     ]];
+
+    /* Touch HUD: auto-hides when a controller connects. */
+    _touchHUD = [[TouchHUD alloc] initWithFrame:self.view.bounds];
+    _touchHUD.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.view addSubview:_touchHUD];
+    [_touchHUD updateVisibilityForController:gc_input_has_controller()];
 
     /* Lifecycle notifications. */
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(didPause)
@@ -264,6 +275,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     mdec_init();
     audio_out_start();
     ae_set_vanilla_mode(0);
+    frame_pacer_init(50);
 
     _renderer = metal_renderer_create(_device);
     if (_renderer) {
@@ -283,7 +295,15 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
             [NSThread sleepForTimeInterval:0.05];
             continue;
         }
-        rt_step_vblank();
+        uint64_t now = mach_time_ns();
+        FramePacerResult r = frame_pacer_advance(now);
+        for (int i = 0; i < r.vblanks_to_step; i++) {
+            rt_step_vblank();
+            if (rt_finished()) break;
+        }
+        if (r.vblanks_to_step == 0) {
+            usleep(1000);
+        }
     }
 
     NSLog(@"ApeEscape: game finished");
@@ -296,7 +316,14 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     hal_clock_tick();
     hal_cd_pump();
 
-    gc_input_sample();
+    if (gc_input_has_controller()) {
+        gc_input_sample();
+    } else if (_touchHUD && !_touchHUD.hidden) {
+        InputFrame tf = [_touchHUD currentFrame];
+        input_set_frame(&tf);
+    } else {
+        gc_input_sample();
+    }
     input_poll();
     hal_pad_write_vpad();
 
@@ -320,6 +347,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
 - (void)didResume {
     _paused = NO;
     _mtkView.paused = NO;
+    frame_pacer_reset();
     audio_out_set_mute(0);
 
     NSError *err = nil;
