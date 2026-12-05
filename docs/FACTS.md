@@ -193,6 +193,43 @@ buffer copy (cutscene_play.c) read from the display area. At higher resolution t
 either: (a) readback and downscale the high-res render, or (b) keep a 1x shadow framebuffer
 for readback and upscale only for final presentation.
 
+## Widescreen culling site inventory (T80)
+
+Screen-bounds culling sites that need widening under `APE_NATIVE` for widescreen aspect ratios.
+Constants are PS1 screen coordinates (320x240 display, 0x180=384 / 0x100=256 with margin).
+
+### Room grid drawing (room_area.c)
+- `src/game/rooms/room_area.c:599` — X cull: `mn > 0x180` (384). Quad bounding-box X max. Repeated at :678, :819.
+- `src/game/rooms/room_area.c:624` — Y cull: `mn > 0x100` (256). Quad bounding-box Y max. Repeated at :703, :844.
+- These 6 sites (3 X, 3 Y) are the room-grid tile culling: they reject quads entirely off-screen. The X bound needs widening for widescreen.
+
+### Model drawing (model.c)
+- `src/game/graphics/model.c:1597` — X cull: `mx < 0 || mn > 0x180`. Face bounding-box. Repeated at :1774, :2547.
+- `src/game/graphics/model.c:1615` — Y cull: `mx < 0 || mn > 0x100`. Face bounding-box. Repeated at :1796, :2569.
+- `src/game/graphics/model.c:1626` — OTZ < 0: depth cull.
+- `src/game/graphics/model.c:1630` — Fog cull: `s->otz - s->fogStart > 0x100` (256). Fog distance threshold.
+- 6 screen-bounds sites (3 X, 3 Y), plus 2 depth sites.
+
+### Object/enemy visibility (zako.c)
+- `src/game/enemies/zako.c:587` — `Obj_IsOffscreen_80051430`: X in `[-100-margin, 0x1E4+margin]` (484), Y in `[-100-margin, 0x164+margin]` (356). `margin` is 500 when `wide` flag is set.
+- Used by all enemy types via `Zako_Tick_80051890` (line 612).
+- offscreenFarZ vars at :114-115 control depth culling (lines 580-584).
+
+### Monkey visibility (monkey.c)
+- `src/game/monkeys/monkey.c:2919` — Distance cull: XZ distance >= 0x1771 (6001) from camera.
+- `src/game/monkeys/monkey.c:2939` — `Monkey_IsOffscreen_80039404`: X in `[-0x32, 0x1E4]` ([-50, 484]), Y in `[-0x19, 0x11A)` ([-25, 282]).
+
+### Camera follow (camera_follow.c)
+- `src/game/camera/camera_follow.c:669` — screenY > 0xE0 (224): camera adjust when player near bottom.
+- `src/game/camera/camera_follow.c:750` — screenY < 0x20/0x30 (32/48): camera adjust when player near top.
+- These Y comparisons affect camera logic, not culling. Leave unchanged for widescreen (Y aspect unchanged).
+
+### Summary
+- **X screen bounds to widen**: room_area.c (3 sites, 0x180→ws_screen_width*1.2), model.c (3 sites, 0x180→same), zako.c (1 site, 0x1E4→wider), monkey.c (1 site, 0x1E4→wider).
+- **Y screen bounds**: unchanged (aspect ratio only widens horizontally).
+- **Depth/fog**: ae_draw_distance setting can extend fog start and Z limits.
+- **HUD positions**: hud.c (cookie icons, gadget slots, radar, analog display), countdown.c, pause.c — need re-anchoring to safe-area edges.
+
 ## Open questions (move to a section above once answered)
 - Exact roles of L1, L2, L3, R3 and the face buttons (gadget slots: select vs use).
 - Whether PAL movement constants were scaled for 25 Hz (T61).

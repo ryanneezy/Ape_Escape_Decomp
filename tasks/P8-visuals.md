@@ -1,7 +1,7 @@
 # P8: Visual upgrades (milestone M8)
 
 ### T80 - True widescreen, HUD anchoring, culling and draw distance
-Status: doing
+Status: review
 Depends: T60
 Context: ARCHITECTURE 8.4; FEATURES section 4.
 Steps:
@@ -18,6 +18,21 @@ Verify:
 build/native/ape_headless --aspect 19.5:9 --dump-frames build/ws --frames 300,900,1500
 ```
 Log:
+- 2026-12-05: Step 1 — GTE projection widescreen scaling:
+  - Settings: ae_aspect_ratio_num/den (default 4:3), ae_draw_distance (0-2).
+  - `widescreen.h/.c`: ws_get_h_scale(), ws_screen_width(), ws_is_widescreen().
+  - GTE hook in rtp_project(): scales X displacement from screen center by h_scale when
+    !vanilla and widescreen. PGXP float X also scaled. Integer GTE math untouched.
+- 2026-12-05: Step 2 — culling inventory in FACTS.md "Widescreen culling sites (T80)":
+  - room_area.c: 3 X sites (0x180=384), 3 Y sites (0x100=256) — room grid tile cull.
+  - model.c: 3 X sites (0x180), 3 Y sites (0x100) — model face bounding-box cull.
+  - zako.c: Obj_IsOffscreen_80051430 X in [-100, 484], Y in [-100, 356].
+  - monkey.c: Monkey_IsOffscreen_80039404 X in [-50, 484], Y in [-25, 282].
+  - camera_follow.c: screenY bounds (0x20, 0xE0) — camera logic, not culling. Leave unchanged.
+- 2026-12-05: Step 3 — HUD anchoring stubs: hud_anchor.h/.c with safe-area API, pass-through for now.
+- 2026-12-05: 21/21 ctests, PS1 match green, hazard scan green.
+- TODO: steps 3-5 — actual HUD re-anchoring per element, culling widening per site with APE_NATIVE
+  guards, draw distance setting integration, menu/FMV pillarbox decisions.
 
 ### T81 - Subpixel precision and perspective-correct texturing
 Status: review

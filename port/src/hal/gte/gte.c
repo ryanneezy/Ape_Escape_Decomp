@@ -8,6 +8,8 @@
  */
 #include "gte.h"
 #include "pgxp.h"
+#include "widescreen.h"
+#include "native/port_settings.h"
 #include <string.h>
 
 GteState gte;
@@ -364,6 +366,15 @@ static void rtp_project(int sf, int lm) {
 
     int64_t sx = i64(OFX) + (int64_t)IR1 * div;
     int64_t sy = i64(OFY) + (int64_t)IR2 * div;
+
+    /* Widescreen: scale X displacement from screen center (T80). */
+    if (!ae_vanilla_mode() && ws_is_widescreen()) {
+        float h_scale = ws_get_h_scale();
+        int64_t ofx = i64(OFX);
+        int64_t dx = sx - ofx;
+        sx = ofx + (int64_t)(dx * h_scale);
+    }
+
     push_sxy(clamp_sx(sx >> 16), clamp_sy(sy >> 16));
 
     int64_t mac0 = i64(DQB) + i64(DQA) * (int64_t)div;
@@ -378,6 +389,10 @@ static void rtp_project(int sf, int lm) {
         float fdiv = (sz3f > 0.0f) ? ((float)H / sz3f) : 0.0f;
         float fx = (float)OFX / 65536.0f + (float)(int16_t)IR1 * fdiv;
         float fy = (float)OFY / 65536.0f + (float)(int16_t)IR2 * fdiv;
+        if (!ae_vanilla_mode() && ws_is_widescreen()) {
+            float ofx_f = (float)OFX / 65536.0f;
+            fx = ofx_f + (fx - ofx_f) * ws_get_h_scale();
+        }
         push_pgxp_sxy(fx, fy, fw);
     }
 }
