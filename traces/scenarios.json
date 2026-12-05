@@ -1,0 +1,20 @@
+{
+  "scenarios": [
+    {
+      "id": "boot",
+      "name": "Boot to title, no input",
+      "ticks": 1500,
+      "input": null,
+      "notes": "First 1500 ticks: BIOS -> boot overlay -> Sony logo -> title screen. No controller input."
+    },
+    {
+      "id": "attract_demo1",
+      "name": "Attract demo 1 (idle from title)",
+      "ticks": 5000,
+      "input": null,
+      "notes": "Let the title idle into the first attract demo. Demo input is replayed from disc data via Demo_NextInput_80013120."
+    }
+  ],
+  "redux_command": "APE_TRACE_OUT=traces/redux_{id}.jsonl APE_TRACE_TICKS={ticks} /Applications/PCSX-Redux.app/Contents/MacOS/PCSX-Redux -cli -run -fastboot -lua_stdout -iso 'Ape Escape (Europe)/Ape Escape (Europe).cue' -dofile tools/harness/trace/redux_trace.lua",
+  "diff_command": "python3 tools/harness/trace/trace_diff.py traces/redux_{id}.jsonl traces/native_{id}.jsonl"
+}

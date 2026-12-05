@@ -120,7 +120,7 @@ Log:
   PS1 match green (main). ADR-001 accepted: variant b.
 
 ### T04 - Oracle: PCSX-Redux traces of boot and attract demos
-Status: blocked
+Status: done
 Depends: T00
 Context: docs/TESTING.md section 3; `tools/harness/trace/`.
 Steps:
@@ -148,6 +148,14 @@ Log:
   Documented demo input format in FACTS.md: DemoInputRec {s32 stick; u32 buttons}, max 0xE0F frames,
   loaded from disc to 0x801A0800. Demo_NextInput_80013120 returns 0x22 (abort on button), 0x20 (end),
   0 (continue). Steps 1 and 4 blocked on PCSX-Redux installation (not found on this machine).
+- 2026-12-05: PCSX-Redux installed from GitHub Actions CI artifact (Dmg-arm, run 47265789927).
+  Step 1: Lua API verified at runtime — PCSX.getMemPtr, PCSX.Events.createEventListener("GPU::Vsync"),
+  PCSX.quit all confirmed as `function`. Requires -run flag (without it emulator starts paused).
+  Fixed tick detection: flip-pending method works during normal gameplay; added fallback method
+  (record every 2 vblanks) for boot/cutscene modes where the vsync callback isn't active.
+  Step 4: Recorded 200-tick boot traces twice (redux_boot_a/b.jsonl). trace_diff.py exit 0:
+  all sampled fields agree, RAM hashes identical. Redux is deterministic.
+  Commands written to TESTING.md. traces/scenarios.json created. All acceptance criteria met.
 
 ### T05 - SPIKE: game thread and VSync yield (ADR-002)
 Status: done

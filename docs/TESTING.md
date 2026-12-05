@@ -28,8 +28,19 @@ Both sides write one JSONL record per game tick with the fields in
 `tools/harness/trace/trace_fields.json` and FNV-1a hashes of memory ranges (hash: `h ^= word; h *= 16777619`
 over little-endian 32-bit words, uint32 wrap; both tracers must match this).
 
-- **Expected:** original game in PCSX-Redux with `tools/harness/trace/redux_trace.lua` (T04 verifies the
-  Redux Lua API names and records the exact command line here).
+- **Expected:** original game in PCSX-Redux with `tools/harness/trace/redux_trace.lua`.
+  Lua API verified at runtime (T04): `PCSX.getMemPtr`, `PCSX.Events.createEventListener("GPU::Vsync",...)`,
+  `PCSX.quit` — all confirmed as `function` type.
+  ```sh
+  APE_TRACE_OUT=traces/redux_<name>.jsonl APE_TRACE_TICKS=1500 \
+    /Applications/PCSX-Redux.app/Contents/MacOS/PCSX-Redux \
+    -cli -run -fastboot -lua_stdout \
+    -iso "Ape Escape (Europe)/Ape Escape (Europe).cue" \
+    -dofile tools/harness/trace/redux_trace.lua
+  ```
+  Notes: `-run` is required (without it Redux starts paused). `-fastboot` skips the BIOS shell.
+  OpenBIOS works (no proprietary BIOS needed). Tick detection: flip-pending transition during
+  normal gameplay; fallback every-2-vblanks during boot/cutscene modes (see redux_trace.lua).
 - **Actual:** `ape_headless --vanilla --trace traces/native_<name>.jsonl --ticks N` (T17).
 - **Diff:** `python3 tools/harness/trace/trace_diff.py traces/redux_<name>.jsonl traces/native_<name>.jsonl`
   (exit 1 on divergence, prints the first divergent tick with context).

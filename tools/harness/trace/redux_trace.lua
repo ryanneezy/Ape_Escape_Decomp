@@ -59,11 +59,20 @@ local function fnv_words(from, to)
   return bit.tohex(h)
 end
 
--- D_800B9880_vsyncFlip is struct FlipQueue { u16 vsyncCount; u16 pending; s32 drawEnv, dispEnv, ot, ot2; }
--- (src/game/core/game.c), so `pending` is the u16 at +2.
+-- D_800B9880_vsyncFlip is struct FlipQueue { u16 vsyncCount; u16 pending; ... }
+-- (src/game/core/game.c). vsyncCount increments on each vblank while the game's
+-- callback is active; pending goes 1->0 when a queued flip is applied.
+-- The game ticks at 25 Hz (VSync(2) = every 2 vblanks). During boot and cutscenes
+-- the vsync callback may not be installed, so we detect ticks two ways:
+--   1. When the callback is active: pending transition 1->0 (original method)
+--   2. Fallback: when vsyncCount is stale (callback not active), record every 2 vblanks
+local VSYNC_FLIP_COUNT   = 0x800B9880
 local VSYNC_FLIP_PENDING = 0x800B9882
 local out = assert(io.open(OUT, "w"))
-local tick, vblank, last_pending = 0, 0, 0
+local tick, vblank = 0, 0
+local last_pending = 0
+local last_flip_count = 0
+local fallback_accum = 0
 
 local function record()
   local parts = {}
@@ -74,17 +83,34 @@ local function record()
   for _, hd in ipairs(hashes) do hp[#hp + 1] = string.format('"%s":"%s"', hd.name, fnv_words(hd.from, hd.to)) end
   out:write(string.format('{"tick":%d,"vblank":%d,"f":{%s},"h":{%s}}\n', tick, vblank,
     table.concat(parts, ","), table.concat(hp, ",")))
+  out:flush()
 end
 
--- keep a reference so the listener is not collected
 APE_TRACE_LISTENER = PCSX.Events.createEventListener("GPU::Vsync", function()
   vblank = vblank + 1
   local pending = readers.u16(VSYNC_FLIP_PENDING)
-  -- a tick ends when the queued flip is applied (pending goes 1 -> 0)
-  if last_pending ~= 0 and pending == 0 then
-    tick = tick + 1
-    record()
-    if tick >= MAX_TICKS then out:close(); PCSX.quit() end
+  local flip_count = readers.u16(VSYNC_FLIP_COUNT)
+  local callback_active = (flip_count ~= last_flip_count)
+
+  if callback_active then
+    -- method 1: flip-pending transition
+    if last_pending ~= 0 and pending == 0 then
+      tick = tick + 1
+      record()
+      if tick >= MAX_TICKS then out:close(); PCSX.quit() end
+    end
+    fallback_accum = 0
+  else
+    -- method 2: fallback every 2 vblanks when callback is inactive
+    fallback_accum = fallback_accum + 1
+    if fallback_accum >= 2 then
+      fallback_accum = 0
+      tick = tick + 1
+      record()
+      if tick >= MAX_TICKS then out:close(); PCSX.quit() end
+    end
   end
+
   last_pending = pending
+  last_flip_count = flip_count
 end)
