@@ -45,6 +45,7 @@ add_library(ape_runtime STATIC
     src/runtime/arena.c
     src/runtime/exe_loader.c
     src/runtime/gamethread.c
+    src/runtime/frame_pacer.c
     src/runtime/overlay_mgr.c
     src/runtime/port_settings.c
     "${CMAKE_BINARY_DIR}/gen/overlay_map.c")
@@ -303,3 +304,9 @@ target_link_libraries(test_mdec PRIVATE ape_core)
 target_include_directories(test_mdec PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec")
 add_test(NAME mdec COMMAND test_mdec)
+
+add_executable(test_frame_pacer tests/test_frame_pacer.c)
+target_link_libraries(test_frame_pacer PRIVATE ape_runtime)
+target_include_directories(test_frame_pacer PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime")
+add_test(NAME frame_pacer COMMAND test_frame_pacer)

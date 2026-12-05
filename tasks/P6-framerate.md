@@ -3,7 +3,7 @@
 Vanilla traces must stay identical throughout this phase: interpolation is presentation only.
 
 ### T60 - Frame pacer and camera interpolation
-Status: todo
+Status: doing
 Depends: T50, T21
 Context: ARCHITECTURE 7 and 8.6, ADR-004.
 Steps:
@@ -25,6 +25,18 @@ Verify:
 bash tools/harness/dev.sh parity && build/native/ape_headless --vanilla --interp camera --dump-frames build/interp --frames 400-420
 ```
 Log:
+- 2026-12-05: Step 1 — frame pacer implemented:
+  - `port/src/runtime/frame_pacer.h/.c`: time accumulator driven by real time (nanoseconds),
+    configurable vblank rate (50 Hz PAL), hitch clamp (4 ticks max), interpolation factor 0..1.
+  - API: frame_pacer_init, frame_pacer_advance (returns vblanks_to_step + interp factor),
+    frame_pacer_reset, frame_pacer_set_cap.
+  - Test: 6 tests (init, first frame, steady 60 Hz simulation, hitch clamp, interp range, reset).
+- 2026-12-05: Step 5 — settings added to port_settings.h/.c:
+  - `ae_interp_mode()` / `ae_set_interp_mode()`: off, camera, full.
+  - `ae_fps_cap()` / `ae_set_fps_cap()`: 0=display, -1=uncapped, 30/60/120.
+- 2026-12-05: 14/14 ctests, PS1 match green, hazard scan green.
+- TODO: steps 2-4 (camera capture, GTE re-projection, cut detection) need game-code integration.
+  Wire frame_pacer_advance into macOS/iOS display link callbacks (replace fixed rt_step_vblank loop).
 
 ### T60b - Object and effect interpolation
 Status: todo
