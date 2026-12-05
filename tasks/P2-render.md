@@ -4,7 +4,7 @@ Goal: the game drawn correctly at 1x original precision in a macOS window via Me
 Redux, with FMVs.
 
 ### T20 - GPU HLE: OT walker, packet decoder, VRAM shadow
-Status: todo
+Status: doing
 Depends: T16
 Context: ARCHITECTURE 8.1; FACTS "Rendering".
 Steps:
@@ -21,6 +21,12 @@ Verify:
 ctest --test-dir build/native -R gpu_
 ```
 Log:
+- 2026-12-05: Implemented OT walker, GP0 packet decoder, VRAM shadow, and all Psy-Q primitive
+  setup functions. ClearOTagR builds proper reverse-linked OT (was zeroing before). AddPrim/AddPrims
+  splice into OT correctly. gpu_decode covers all polygon/line/rect/sprite/tile/fill/copy/state
+  commands. PutDrawEnv/PutDispEnv/SetDefDrawEnv/SetDefDispEnv track draw/disp state. ClearImage/
+  LoadImage/StoreImage/MoveImage operate on 1024x512x16 VRAM shadow. 8/8 ctests pass including
+  new gpu test. PS1 match all, hazard scan green. Next: reference rasterizer.
 
 ### T21 - Metal renderer (1x, exact mode)
 Status: todo

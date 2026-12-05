@@ -3,6 +3,7 @@
  * T14+ replace these one by one with real HAL code. */
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include "hal_callbacks.h"
 #include "hal_cd.h"
 
@@ -18,15 +19,27 @@ extern "C" {
 #include "libpad.h"
 #include "libmcrd.h"
 #include "libapi.h"
+#include "native/psx_mem.h"
+
+/* Forward declarations for VRAM operations (C linkage, defined in vram.c). */
+void vram_init(void);
+void vram_fill(int x, int y, int w, int h, uint16_t color);
+void vram_load(int x, int y, int w, int h, const uint16_t *data);
+void vram_store(int x, int y, int w, int h, uint16_t *out);
+void vram_copy(int sx, int sy, int dx, int dy, int w, int h);
+
+static uint16_t rgb_to_vram(u8 r, u8 g, u8 b) {
+    return (uint16_t)((r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10));
+}
 
 int ClearImage(RECT *rect, u8 r, u8 g, u8 b) {
-    fprintf(stderr, "STUB: ClearImage() called\n");
+    if (rect)
+        vram_fill(rect->x, rect->y, rect->w, rect->h, rgb_to_vram(r, g, b));
     return 0;
 }
 
 int ClearImage2(RECT *rect, u8 r, u8 g, u8 b) {
-    fprintf(stderr, "STUB: ClearImage2() called\n");
-    return 0;
+    return ClearImage(rect, r, g, b);
 }
 
 int DrawSync(int mode) {
@@ -35,12 +48,14 @@ int DrawSync(int mode) {
 }
 
 int LoadImage(RECT *rect, u32 *p) {
-    fprintf(stderr, "STUB: LoadImage() called\n");
+    if (rect && p)
+        vram_load(rect->x, rect->y, rect->w, rect->h, (const uint16_t *)p);
     return 0;
 }
 
 int MoveImage(RECT *rect, int x, int y) {
-    fprintf(stderr, "STUB: MoveImage() called\n");
+    if (rect)
+        vram_copy(rect->x, rect->y, x, y, rect->w, rect->h);
     return 0;
 }
 
@@ -60,7 +75,8 @@ int SetGraphDebug(int level) {
 }
 
 int StoreImage(RECT *rect, u32 *p) {
-    fprintf(stderr, "STUB: StoreImage() called\n");
+    if (rect && p)
+        vram_store(rect->x, rect->y, rect->w, rect->h, (uint16_t *)p);
     return 0;
 }
 
@@ -75,99 +91,202 @@ u16 GetTPage(int tp, int abr, int x, int y) {
 }
 
 void AddPrim(void *ot, void *p) {
-    fprintf(stderr, "STUB: AddPrim() called\n");
+    u32 *otp = (u32 *)ot;
+    u32 *pp  = (u32 *)p;
+    u32 p_addr = psx_from_host(p) & 0x00FFFFFF;
+    u32 ot_link = *otp & 0x00FFFFFF;
+    /* Point p's tag at what ot currently points to */
+    *pp = (*pp & 0xFF000000) | ot_link;
+    /* Point ot at p */
+    *otp = (*otp & 0xFF000000) | p_addr;
 }
 
 void AddPrims(void *ot, void *p0, void *p1) {
-    fprintf(stderr, "STUB: AddPrims() called\n");
+    u32 *otp  = (u32 *)ot;
+    u32 *pp0  = (u32 *)p0;
+    u32 *pp1  = (u32 *)p1;
+    u32 p0_addr = psx_from_host(p0) & 0x00FFFFFF;
+    u32 ot_link = *otp & 0x00FFFFFF;
+    /* Point p1's tag at what ot currently points to */
+    *pp1 = (*pp1 & 0xFF000000) | ot_link;
+    /* Point ot at p0 (head of the primitive chain) */
+    *otp = (*otp & 0xFF000000) | p0_addr;
 }
 
 u32 *ClearOTagR(u32 *ot, int n) {
-    /* Reverse-clear an ordering table: each entry points to the next.
-     * On PS1 this is done by the GPU DMA. Here we just zero them. */
+    /* Build a reverse-linked ordering table: ot[0] is the tail (terminator),
+     * ot[n-1] is the head. Each entry's low 24 bits point to the previous entry.
+     * DrawOTag starts at ot[n-1] and walks to ot[0].
+     * On PS1 addresses are 0x80xxxxxx; psx_from_host gets the PS1 address. */
     if (!ot || n <= 0) return ot;
-    for (int i = 0; i < n; i++) {
-        ot[i] = 0;
+    ot[0] = 0x00FFFFFF; /* terminator */
+    for (int i = 1; i < n; i++) {
+        uint32_t prev_addr = psx_from_host(&ot[i - 1]);
+        ot[i] = prev_addr & 0x00FFFFFF; /* low 24 bits, len=0 (empty) */
     }
     return ot;
 }
 
+static DRAWENV g_drawenv;
+static DISPENV g_dispenv;
+
+DRAWENV *PutDrawEnv(DRAWENV *env) {
+    if (env) g_drawenv = *env;
+    return env;
+}
+
+DISPENV *PutDispEnv(DISPENV *env) {
+    if (env) g_dispenv = *env;
+    return env;
+}
+
+DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
+    if (!env) return env;
+    memset(env, 0, sizeof(*env));
+    env->clip.x = x; env->clip.y = y;
+    env->clip.w = w; env->clip.h = h;
+    env->tw.x = 0; env->tw.y = 0;
+    env->tw.w = 0; env->tw.h = 0;
+    env->r0 = 0; env->g0 = 0; env->b0 = 0;
+    env->dtd = 1;
+    env->isbg = 0;
+    return env;
+}
+
+DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h) {
+    if (!env) return env;
+    memset(env, 0, sizeof(*env));
+    env->disp.x = x; env->disp.y = y;
+    env->disp.w = w; env->disp.h = h;
+    env->screen.x = 0; env->screen.y = 0;
+    env->screen.w = 0; env->screen.h = 0;
+    return env;
+}
+
+/* GPU decode forward declarations */
+typedef struct GpuDrawEnv GpuDrawEnv;
+int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env,
+                void (*cb)(const void *, void *), void *user);
+
+static void (*g_drawotag_cb)(u32 *ot) = NULL;
+
+void hal_set_drawotag_callback(void (*cb)(u32 *ot)) {
+    g_drawotag_cb = cb;
+}
+
 void DrawOTag(u32 *p) {
-    /* Accept and discard the ordering table in headless mode. */
-    (void)p;
+    if (g_drawotag_cb)
+        g_drawotag_cb(p);
 }
 
 void DrawPrim(void *p) {
     fprintf(stderr, "STUB: DrawPrim() called\n");
 }
 
+static int g_disp_mask = 0;
 void SetDispMask(int mask) {
-    fprintf(stderr, "STUB: SetDispMask() called\n");
+    g_disp_mask = mask;
 }
 
 void SetDrawArea(DR_AREA *p, RECT *r) {
-    fprintf(stderr, "STUB: SetDrawArea() called\n");
+    if (!p || !r) return;
+    u32 *w = (u32 *)p;
+    w[0] = (w[0] & 0x00FFFFFF) | (1 << 24);
+    w[1] = 0xE3000000u | ((r->x & 0x3FF) | ((r->y & 0x1FF) << 10));
 }
 
 void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env) {
-    fprintf(stderr, "STUB: SetDrawEnv() called\n");
+    (void)dr_env; (void)env;
 }
 
 void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
-    fprintf(stderr, "STUB: SetDrawMode() called\n");
+    if (!p) return;
+    u32 *w = (u32 *)p;
+    u32 e1 = 0xE1000000u | (tpage & 0x1FF) | ((dtd & 1) << 9) | ((dfe & 1) << 10);
+    w[0] = (w[0] & 0x00FFFFFF) | (1 << 24);
+    w[1] = e1;
 }
 
 void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage) {
-    fprintf(stderr, "STUB: SetDrawTPage() called\n");
+    SetDrawMode((DR_MODE *)p, dfe, dtd, tpage, NULL);
 }
 
 void SetDrawMove(DR_MOVE *p, RECT *rect, int x, int y) {
-    fprintf(stderr, "STUB: SetDrawMove() called\n");
+    if (!p || !rect) return;
+    u32 *w = (u32 *)p;
+    w[0] = (w[0] & 0x00FFFFFF) | (4 << 24);
+    w[1] = 0x80000000u;
+    w[2] = (rect->x & 0xFFFF) | ((rect->y & 0xFFFF) << 16);
+    w[3] = (x & 0xFFFF) | ((y & 0xFFFF) << 16);
+    w[4] = (rect->w & 0xFFFF) | ((rect->h & 0xFFFF) << 16);
 }
 
 void SetDrawOffset(DR_OFFSET *p, u16 *ofs) {
-    fprintf(stderr, "STUB: SetDrawOffset() called\n");
+    if (!p || !ofs) return;
+    u32 *w = (u32 *)p;
+    w[0] = (w[0] & 0x00FFFFFF) | (1 << 24);
+    w[1] = 0xE5000000u | ((ofs[0] & 0x7FF) | ((ofs[1] & 0x7FF) << 11));
 }
 
 void SetDrawStp(DR_STP *p, int pbw) {
-    fprintf(stderr, "STUB: SetDrawStp() called\n");
+    if (!p) return;
+    u32 *w = (u32 *)p;
+    w[0] = (w[0] & 0x00FFFFFF) | (1 << 24);
+    w[1] = 0xE6000000u | (pbw & 3);
 }
 
 void SetPolyFT4(POLY_FT4 *p) {
-    fprintf(stderr, "STUB: SetPolyFT4() called\n");
+    if (!p) return;
+    *(u32 *)p = (*(u32 *)p & 0x00FFFFFF) | (8 << 24);
+    p->code = GPU_CODE_POLY_FT4;
 }
 
 void SetPolyGT4(POLY_GT4 *p) {
-    fprintf(stderr, "STUB: SetPolyGT4() called\n");
+    if (!p) return;
+    *(u32 *)p = (*(u32 *)p & 0x00FFFFFF) | (11 << 24);
+    p->code = GPU_CODE_POLY_GT4;
 }
 
 void SetSemiTrans(void *p, int abe) {
-    fprintf(stderr, "STUB: SetSemiTrans() called\n");
+    u8 *code = (u8 *)p + 7;
+    if (abe) *code |= GPU_CODE_SEMI_TRANS;
+    else *code &= ~GPU_CODE_SEMI_TRANS;
 }
 
 void SetShadeTex(void *p, int tge) {
-    fprintf(stderr, "STUB: SetShadeTex() called\n");
+    u8 *code = (u8 *)p + 7;
+    if (tge) *code |= GPU_CODE_SHADE_TEX;
+    else *code &= ~GPU_CODE_SHADE_TEX;
 }
 
 void SetSprt(SPRT *p) {
-    fprintf(stderr, "STUB: SetSprt() called\n");
+    if (!p) return;
+    *(u32 *)p = (*(u32 *)p & 0x00FFFFFF) | (3 << 24);
+    p->code = GPU_CODE_SPRT;
 }
 
 void SetSprt8(SPRT_8 *p) {
-    fprintf(stderr, "STUB: SetSprt8() called\n");
+    if (!p) return;
+    *(u32 *)p = (*(u32 *)p & 0x00FFFFFF) | (2 << 24);
+    p->code = GPU_CODE_SPRT_8;
 }
 
 void SetTexWindow(DR_TWIN *p, RECT *tw) {
-    fprintf(stderr, "STUB: SetTexWindow() called\n");
+    if (!p || !tw) return;
+    u32 *w = (u32 *)p;
+    w[0] = (w[0] & 0x00FFFFFF) | (1 << 24);
+    w[1] = 0xE2000000u | ((tw->x & 0x1F) | ((tw->y & 0x1F) << 5)
+           | ((tw->w & 0x1F) << 10) | ((tw->h & 0x1F) << 15));
 }
 
 void SetTile(TILE *p) {
-    fprintf(stderr, "STUB: SetTile() called\n");
+    if (!p) return;
+    *(u32 *)p = (*(u32 *)p & 0x00FFFFFF) | (2 << 24);
+    p->code = GPU_CODE_TILE;
 }
 
 int LoadImage2(RECT *rect, u32 *p) {
-    fprintf(stderr, "STUB: LoadImage2() called\n");
-    return 0;
+    return LoadImage(rect, p);
 }
 
 /* libgte functions (InitGeom, SetRotMatrix, RotTransPers, rsin, rcos, etc.)

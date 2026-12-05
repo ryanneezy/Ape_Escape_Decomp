@@ -46,6 +46,16 @@ and must be re-checked if upstream changed.
   vsync callback.
 - GTE macros are used about 1,900 times; `src/game/graphics/model.c` alone has ~720 (model projection and
   primitive emitters `Model_EmitG3/G4/F3/F4/FT3/GT3/FT4/GT4`, subdivision `Model_SubdivGT4/FT4`, env-mapping).
+- OT format (T20, verified): 24-bit linked list of `u32` entries. Each entry's bits 31-24 = packet word
+  count (`len`), bits 23-0 = link (low 24 bits of a PS1 KSEG0 address). `ClearOTagR` builds a reverse chain:
+  `ot[0]` = terminator (0x00FFFFFF), `ot[i]` links to `ot[i-1]`. `AddPrim` splices a primitive into the chain
+  by swapping links. The `P_TAG` header is 8 bytes: `{addr:24, len:8, r0, g0, b0, code}`.
+- GP0 command encoding (T20, verified from `include/libgpu.h`): code byte at P_TAG offset 7. Primitives:
+  POLY_F3 0x20, POLY_FT3 0x24, POLY_F4 0x28, POLY_FT4 0x2C, POLY_G3 0x30, POLY_GT3 0x34, POLY_G4 0x38,
+  POLY_GT4 0x3C, LINE_F2 0x40, LINE_G2 0x50, TILE 0x60, SPRT 0x64, TILE_1 0x68, TILE_8 0x70, SPRT_8 0x74,
+  TILE_16 0x78, SPRT_16 0x7C. Bit 1 = semi-transparency, bit 0 = raw texture (shade-tex).
+- VRAM shadow (T20): 1024x512 pixels, 16-bit R5G5B5+mask. ClearImage/LoadImage/StoreImage/MoveImage operate
+  on this buffer in `port/src/hal/gpu/vram.c`. The Metal renderer will upload dirty regions.
 
 ## Input (harness)
 - Pad buttons (`include/padbuttons.h`): L2 0x1, R2 0x2, L1 0x4, R1 0x8, Triangle 0x10, Circle 0x20, Cross 0x40,
