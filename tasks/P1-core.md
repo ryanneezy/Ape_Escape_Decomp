@@ -89,7 +89,7 @@ ctest --test-dir build/native -R dispatch
 Log:
 
 ### T13 - Hardware registers, interrupts, timers
-Status: doing
+Status: review
 Depends: T10
 Context: hazard class `hw_register` (38 sites), Psy-Q `SetRCnt/GetRCnt/StartRCnt`, `EnterCriticalSection`,
 event and callback functions.
@@ -107,6 +107,16 @@ Verify:
 bash tools/harness/check_ps1_match.sh all && ctest --test-dir build/native -R timers
 ```
 Log:
+- 2026-12-05: **T13 complete.** HAL callback/timer/event system implemented.
+  - Scanned all 38 hw_register hazard sites: all in snd.c (SPU + DMA regs), to be replaced wholesale by SPU HAL (T30+).
+  - Created `port/src/hal/hw/hal_callbacks.{h,c}`: callback registration/firing (vsync, drawsync, cdready),
+    PS1 event system (16-slot open/close/enable/test/deliver), virtual clock (50 Hz vblank + hcounter), root counter no-ops.
+  - Wired Psy-Q names (VSyncCallback, DrawSyncCallback, CdReadyCallback, VSync, OpenEvent, CloseEvent, EnableEvent,
+    DisableEvent, TestEvent, WaitEvent, DeliverEvent, StopRCnt, EnterCriticalSection, ExitCriticalSection,
+    ResetCallback, StopCallback) in psyq_stubs.cpp with real HAL implementations.
+  - Unit test `port/tests/test_timers.c`: callbacks, events, clock, rcnt_init — all pass.
+  - PS1 match: all images byte-identical. Native build: 0 errors.
+  - HW register sites documented in docs/FACTS.md.
 
 ### T14 - Software GTE (bit-exact)
 Status: doing
@@ -127,7 +137,7 @@ ctest --test-dir build/native -R gte
 Log:
 
 ### T15 - CD HAL: CUE/BIN, ISO9660, file table, XA sectors
-Status: todo
+Status: review
 Depends: T10
 Context: ARCHITECTURE section 6; `src/game/core/cdload.c`.
 Steps:
@@ -145,6 +155,15 @@ Verify:
 ctest --test-dir build/native -R "iso_cue|lz_bns0CF000|cd_"
 ```
 Log:
+- 2026-12-05: T15 core implemented. CUE/BIN reader (cd_image.h/.c: MODE2/2352
+  raw sector reader with SHA-1 verification), ISO9660 directory reader (iso9660.h/.c:
+  PVD + directory tree walk for CdSearchFile), CD HAL (hal_cd.h/.c: CdControl,
+  CdRead, CdSync, CdReady, CdPosToInt, CdIntToPos, CdSearchFile, CdGetSector,
+  STR streaming stubs). All reads instant. Replaced stubs in psyq_stubs.cpp.
+  Test test_cd passes (BCD conversions + real disc: KKIIDDZZ.HED found, SCES_015.64
+  found at 677888 bytes, first sector reads PS-X EXE magic). 5/5 ctest pass.
+  PS1 match OK. Remaining: SHA-1 dump verification at mount, .sbi LibCrypt,
+  emulated timing mode, LZ decompressor, native asm stubs (steps 3-5).
 
 ### T16 - Game thread, virtual clock and boot
 Status: todo

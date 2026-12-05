@@ -3,6 +3,7 @@
  * T14+ replace these one by one with real HAL code. */
 #include <cstdio>
 #include <cstdlib>
+#include "hal_callbacks.h"
 
 /* Use C linkage since the game headers declare these as C functions. */
 extern "C" {
@@ -264,16 +265,6 @@ s32 ratan2(s32 y, s32 x) {
     return 0;
 }
 
-int ResetCallback(void) {
-    fprintf(stderr, "STUB: ResetCallback() called\n");
-    return 0;
-}
-
-int StopCallback(void) {
-    fprintf(stderr, "STUB: StopCallback() called\n");
-    return 0;
-}
-
 s32 GetVideoMode(void) {
     fprintf(stderr, "STUB: GetVideoMode() called\n");
     return 0;
@@ -284,100 +275,11 @@ s32 SetVideoMode(s32 mode) {
     return 0;
 }
 
-void StSetRing(u32 *ring_addr, u32 ring_size) {
-    fprintf(stderr, "STUB: StSetRing() called\n");
-}
-
-void StUnSetRing(void) {
-    fprintf(stderr, "STUB: StUnSetRing() called\n");
-}
-
-u32 StFreeRing(u32 *base) {
-    fprintf(stderr, "STUB: StFreeRing() called\n");
-    return 0;
-}
-
-u32 StGetNext(u32 **addr, u32 **header) {
-    fprintf(stderr, "STUB: StGetNext() called\n");
-    return 0;
-}
-
-void StRingStatus(s16 *free_sectors, s16 *over_sectors) {
-    fprintf(stderr, "STUB: StRingStatus() called\n");
-}
-
-void StCdInterrupt(void) {
-    fprintf(stderr, "STUB: StCdInterrupt() called\n");
-}
-
-int StGetBackloc(CdlLOC *loc) {
-    fprintf(stderr, "STUB: StGetBackloc() called\n");
-    return 0;
-}
-
-int CdControl(u8 com, u8 *param, u8 *result) {
-    fprintf(stderr, "STUB: CdControl() called\n");
-    return 0;
-}
-
-int CdControlB(u8 com, u8 *param, u8 *result) {
-    fprintf(stderr, "STUB: CdControlB() called\n");
-    return 0;
-}
-
-int CdGetSector(void *madr, int size) {
-    fprintf(stderr, "STUB: CdGetSector() called\n");
-    return 0;
-}
-
-int CdPosToInt(CdlLOC *p) {
-    fprintf(stderr, "STUB: CdPosToInt() called\n");
-    return 0;
-}
-
-int CdRead(int sectors, u32 *buf, int mode) {
-    fprintf(stderr, "STUB: CdRead() called\n");
-    return 0;
-}
-
-int CdRead2(s32 mode) {
-    fprintf(stderr, "STUB: CdRead2() called\n");
-    return 0;
-}
-
-int CdReadSync(int mode, u8 *result) {
-    fprintf(stderr, "STUB: CdReadSync() called\n");
-    return 0;
-}
-
-int CdReady(int mode, u8 *result) {
-    fprintf(stderr, "STUB: CdReady() called\n");
-    return 0;
-}
-
-int CdSetDebug(int level) {
-    fprintf(stderr, "STUB: CdSetDebug() called\n");
-    return 0;
-}
-
-int CdSync(int mode, u8 *result) {
-    fprintf(stderr, "STUB: CdSync() called\n");
-    return 0;
-}
+/* CD/STR functions moved to port/src/hal/cd/hal_cd.c (T15).
+ * CdReadyCallback stays here: T13 wired it through the HAL callback system. */
 
 CdlCB CdReadyCallback(CdlCB func) {
-    fprintf(stderr, "STUB: CdReadyCallback() called\n");
-    return {};
-}
-
-int CdInit(void) {
-    fprintf(stderr, "STUB: CdInit() called\n");
-    return 0;
-}
-
-int CdLastCom(void) {
-    fprintf(stderr, "STUB: CdLastCom() called\n");
-    return 0;
+    return (CdlCB)hal_set_cdready_callback((hal_cdready_cb)func);
 }
 
 void PadInitDirect(u8 *, u8 *) {
@@ -474,22 +376,21 @@ MemCB MemCardCallback(MemCB func) {
 }
 
 s32 StopRCnt(u32) {
-    fprintf(stderr, "STUB: StopRCnt() called\n");
     return 0;
 }
 
-s32 CloseEvent(s32) {
-    fprintf(stderr, "STUB: CloseEvent() called\n");
+s32 CloseEvent(s32 ev) {
+    hal_close_event(ev);
     return 0;
 }
 
-s32 EnableEvent(s32) {
-    fprintf(stderr, "STUB: EnableEvent() called\n");
+s32 EnableEvent(s32 ev) {
+    hal_enable_event(ev);
     return 0;
 }
 
-void DeliverEvent(u32, u32) {
-    fprintf(stderr, "STUB: DeliverEvent() called\n");
+void DeliverEvent(u32 cls, u32 spec) {
+    hal_deliver_event(cls, spec);
 }
 
 int CloseTh(s32) {
@@ -503,12 +404,10 @@ s32 Exec(struct EXEC *, s32, char **) {
 }
 
 int EnterCriticalSection(void) {
-    fprintf(stderr, "STUB: EnterCriticalSection() called\n");
     return 0;
 }
 
 void ExitCriticalSection(void) {
-    fprintf(stderr, "STUB: ExitCriticalSection() called\n");
 }
 
 s32 Krom2RawAdd(u32) {
@@ -518,6 +417,63 @@ s32 Krom2RawAdd(u32) {
 
 void ChangeClearPAD(s32) {
     fprintf(stderr, "STUB: ChangeClearPAD() called\n");
+}
+
+int VSync(int mode) {
+    hal_clock_tick();
+    hal_fire_vsync();
+    if (mode == 1) return (int)hal_clock.hcounter;
+    return 0;
+}
+
+int VSyncCallback(void (*f)(void)) {
+    hal_vsync_cb prev = hal_set_vsync_callback((hal_vsync_cb)f);
+    return (int)(intptr_t)prev;
+}
+
+u32 DrawSyncCallback(void (*func)(void)) {
+    hal_drawsync_cb prev = hal_set_drawsync_callback((hal_drawsync_cb)func);
+    return (u32)(intptr_t)prev;
+}
+
+s32 OpenEvent(u32 cls, s32 spec, s32 mode, s32 (*func)()) {
+    return hal_open_event(cls, spec, mode, (void *)func);
+}
+
+s32 TestEvent(s32 ev) {
+    return hal_test_event(ev);
+}
+
+s32 WaitEvent(s32 ev) {
+    while (!hal_test_event(ev)) {
+        hal_clock_tick();
+        hal_fire_vsync();
+    }
+    return 0;
+}
+
+s32 DisableEvent(s32 ev) {
+    hal_disable_event(ev);
+    return 0;
+}
+
+int ResetCallback(void) {
+    return 0;
+}
+
+int StopCallback(void) {
+    return 0;
+}
+
+s32 SetIntrMask(s32) {
+    return 0;
+}
+
+void InterruptCallback(s32, void *) {
+}
+
+s32 SetPriority(s32 p) {
+    return p;
 }
 
 } /* extern "C" */
