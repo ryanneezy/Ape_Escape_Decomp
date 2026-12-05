@@ -45,7 +45,7 @@ Log:
   integration — requires hooking Camera_LookAt_80046690 / Camera_SetGeomScreen_80046DA0.
 
 ### T60b - Object and effect interpolation
-Status: todo
+Status: review
 Depends: T60
 Steps:
 1. Identity tagging: (rotation/translation matrix values, vertex-array address, call site address) per draw;
@@ -61,6 +61,15 @@ Verify:
 bash tools/harness/dev.sh parity
 ```
 Log:
+- 2026-12-05: Step 1 infrastructure — identity tagging, tick ring, matrix interpolation:
+  - `port/src/runtime/interp_identity.h/.c`: InterpIdentity struct (rot/trans/vert_addr/call_site/hash),
+    FNV-1a hashing, interp_lerp_trans, interp_lerp_rot (element-wise lerp + clamp).
+  - `port/src/runtime/tick_ring.h/.c`: ring of 2 TickSlots (up to 2048 draws each),
+    begin/end/swap/add_draw, match by vert_addr+call_site across ticks.
+  - 8 tests: hash determinism, hash differentiation, identity fill, tick ring match/no-match,
+    lerp trans, lerp rot, overflow clamping.
+  - TODO: steps 2-4 (GTE hooks to call tick_ring_add_draw, particle interpolation, opt-out list,
+    HUD skip heuristic). These need integration with the RTPS/RTPT codepath.
 
 ### T61 - Tick-rate study (PAL 25 Hz vs NTSC 30 Hz speed)
 Status: todo
