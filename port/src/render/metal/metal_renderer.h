@@ -22,6 +22,9 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device);
 #endif
 void metal_renderer_destroy(MetalRenderer *r);
 
+/* Change the resolution scale (1, 2, 4). Reallocates the render target. */
+void metal_renderer_set_resolution_scale(MetalRenderer *r, int scale);
+
 /* Called by the OT walker callback to submit a command. */
 void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv *env);
 

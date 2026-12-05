@@ -46,6 +46,8 @@ add_library(ape_runtime STATIC
     src/runtime/exe_loader.c
     src/runtime/gamethread.c
     src/runtime/frame_pacer.c
+    src/runtime/perf_signpost.c
+    src/runtime/bench.c
     src/runtime/overlay_mgr.c
     src/runtime/port_settings.c
     "${CMAKE_BINARY_DIR}/gen/overlay_map.c")
@@ -320,3 +322,11 @@ add_test(NAME pgxp COMMAND test_pgxp)
 add_executable(test_tex_filter tests/test_tex_filter.c)
 target_link_libraries(test_tex_filter PRIVATE ape_runtime)
 add_test(NAME tex_filter COMMAND test_tex_filter)
+
+add_executable(test_bench tests/test_bench.c)
+target_link_libraries(test_bench PRIVATE ape_runtime)
+add_test(NAME bench COMMAND test_bench)
+
+add_executable(test_resolution tests/test_resolution.c)
+target_link_libraries(test_resolution PRIVATE ape_runtime)
+add_test(NAME resolution COMMAND test_resolution)

@@ -26,6 +26,7 @@
 #include "mdec.h"
 #include "frame_pacer.h"
 #include "native/mach_time_ns.h"
+#include "native/perf_signpost.h"
 #include "metal_renderer.h"
 #include "vram.h"
 
@@ -165,6 +166,7 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     mdec_init();
     audio_out_start();
     ae_set_vanilla_mode(0);
+    perf_signpost_init();
     frame_pacer_init(50);
 
     /* Create Metal renderer. */

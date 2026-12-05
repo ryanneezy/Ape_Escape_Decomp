@@ -5,6 +5,7 @@
  * voice by (44100/50) samples, and mix into the output ring. */
 #include "spu.h"
 #include "native/psx_mem.h"
+#include "native/perf_signpost.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -345,6 +346,7 @@ void spu_dma_transfer(void) {
 /* ---- Mixing ---- */
 
 void spu_tick(void) {
+    perf_signpost_begin(PERF_AUDIO_MIX);
     spu_sync_regs();
 
     /* Check DMA: if the game triggered a DMA this tick, process it. */
@@ -387,6 +389,7 @@ void spu_tick(void) {
         out_ring[wi * 2 + 1] = (int16_t)mix_r;
         spu.out_write++;
     }
+    perf_signpost_end(PERF_AUDIO_MIX);
 }
 
 uint32_t spu_read_output(int16_t *buf, uint32_t max_pairs) {

@@ -29,6 +29,7 @@ struct PsxUniforms {
     uint   mask_check;      /* GP0 E6: check mask bit before write */
     uint   filter_mode;     /* T83: 0=nearest, 1=bilinear */
     uint   pgxp_enabled;    /* T81: use PGXP float positions when vertex has valid data */
+    uint   resolution_scale; /* T82: 1, 2, 4 */
 };
 
 struct VertexOut {
@@ -37,7 +38,7 @@ struct VertexOut {
     float2 uv;
 };
 
-/* Convert PS1 screen coords to Metal NDC. */
+/* Convert PS1 screen coords to Metal NDC for a (possibly upscaled) render target. */
 vertex VertexOut psx_vertex(PsxVertex in [[stage_in]],
                             constant PsxUniforms &u [[buffer(1)]]) {
     VertexOut out;
@@ -47,6 +48,9 @@ vertex VertexOut psx_vertex(PsxVertex in [[stage_in]],
     } else {
         p = in.pos + u.draw_offset;
     }
+    /* viewport_size is always 1024x512 (PS1 coords).
+     * resolution_scale stretches the render target but NDC is [-1,1]
+     * regardless — the viewport_size→NDC mapping is scale-invariant. */
     out.position = float4(
         (p.x / u.viewport_size.x) * 2.0 - 1.0,
         1.0 - (p.y / u.viewport_size.y) * 2.0,

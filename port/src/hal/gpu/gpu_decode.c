@@ -6,6 +6,7 @@
 #include "gpu_decode.h"
 #include "native/psx_mem.h"
 #include "pgxp.h"
+#include "native/perf_signpost.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -272,6 +273,7 @@ static void apply_env(GpuDrawEnv *env, const GpuCmd *cmd) {
 int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env, gpu_cmd_cb cb, void *user) {
     if (!ot_entry) return 0;
 
+    perf_signpost_begin(PERF_GPU_DECODE);
     int cmd_count = 0;
     uint32_t tag = *ot_entry;
     int safety = 1024 * 1024;
@@ -304,5 +306,6 @@ int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env, gpu_cmd_cb cb, void *
         tag = *ot_entry;
     }
 
+    perf_signpost_end(PERF_GPU_DECODE);
     return cmd_count;
 }

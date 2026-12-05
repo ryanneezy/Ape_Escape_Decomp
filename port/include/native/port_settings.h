@@ -31,6 +31,10 @@ typedef enum {
 AeTouchHudMode ae_touch_hud(void);
 void ae_set_touch_hud(AeTouchHudMode mode);
 
+/* Resolution scale (T82). 1=PS1 (1024x512), 2=2x, 4=4x, 0=native display. */
+int ae_resolution_scale(void);
+void ae_set_resolution_scale(int scale);
+
 /* Texture filtering (T83). 0=nearest (PS1 original), 1=bilinear (PS1-aware). */
 typedef enum {
     AE_TEX_NEAREST  = 0,

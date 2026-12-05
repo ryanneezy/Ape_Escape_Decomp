@@ -57,7 +57,7 @@ Log:
   game-code instrumentation to know arena addresses of vertices in GPU packets).
 
 ### T82 - Resolution scaling and readback correctness
-Status: todo
+Status: doing
 Depends: T23, T21
 Steps:
 1. Upscaled display-area render targets (1x..native), downsample on readback sites from FACTS (T23 inventory).

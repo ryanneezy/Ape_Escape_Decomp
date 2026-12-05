@@ -12,6 +12,7 @@
 #include "metal_renderer.h"
 #include "gpu_types.h"
 #include "native/port_settings.h"
+#include "native/perf_signpost.h"
 
 /* Must match psx_shaders.metal */
 typedef struct {
@@ -32,6 +33,7 @@ typedef struct {
     uint32_t mask_check;
     uint32_t filter_mode;   /* T83: 0=nearest, 1=bilinear */
     uint32_t pgxp_enabled;  /* T81 */
+    uint32_t resolution_scale; /* T82: 1, 2, 4 */
 } MetalPsxUniforms;
 
 /* Batch: a run of triangles sharing the same state. */
@@ -63,6 +65,9 @@ struct MetalRenderer {
 
     /* Display area (from PutDispEnv). */
     uint16_t disp_x, disp_y, disp_w, disp_h;
+
+    /* Resolution scale (T82): 1=PS1, 2=2x, 4=4x. */
+    int      res_scale;
 };
 
 /* ---- Create / Destroy ---- */
@@ -133,10 +138,14 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
     tdesc.storageMode = MTLStorageModeShared;
     r->vram_tex = [device newTextureWithDescriptor:tdesc];
 
-    /* Render target: BGRA8 at 1x (1024x512 for now; presentation crops to display area). */
+    /* Render target: BGRA8 at current resolution scale. */
+    int scale = ae_vanilla_mode() ? 1 : ae_resolution_scale();
+    if (scale < 1) scale = 1;
+    r->res_scale = scale;
+
     MTLTextureDescriptor *rtdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                     width:1024
-                                                                                    height:512
+                                                                                     width:1024 * scale
+                                                                                    height:512 * scale
                                                                                  mipmapped:NO];
     rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     rtdesc.storageMode = MTLStorageModePrivate;
@@ -156,6 +165,20 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
 void metal_renderer_destroy(MetalRenderer *r) {
     if (!r) return;
     free(r);
+}
+
+void metal_renderer_set_resolution_scale(MetalRenderer *r, int scale) {
+    if (!r || scale < 1) return;
+    if (r->res_scale == scale) return;
+    r->res_scale = scale;
+
+    MTLTextureDescriptor *rtdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:1024 * scale
+                                                                                    height:512 * scale
+                                                                                 mipmapped:NO];
+    rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    rtdesc.storageMode = MTLStorageModePrivate;
+    r->render_target = [r->device newTextureWithDescriptor:rtdesc];
 }
 
 /* ---- Helpers ---- */
@@ -181,7 +204,7 @@ static uint32_t make_flags(const GpuCmd *cmd, const GpuDrawEnv *env) {
     return f;
 }
 
-static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env) {
+static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env, int scale) {
     MetalPsxUniforms u;
     u.viewport_size = (simd_float2){1024.0f, 512.0f};
     u.draw_offset = (simd_float2){(float)env->ofs_x, (float)env->ofs_y};
@@ -193,6 +216,7 @@ static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env) 
     u.mask_check = env->check_mask;
     u.filter_mode = ae_vanilla_mode() ? 0 : (uint32_t)ae_tex_filter();
     u.pgxp_enabled = !ae_vanilla_mode();
+    u.resolution_scale = (uint32_t)scale;
     return u;
 }
 
@@ -231,7 +255,7 @@ static void end_batch_vertices(MetalRenderer *r) {
 void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv *env) {
     if (!r) return;
 
-    MetalPsxUniforms u = make_uniforms(cmd, env);
+    MetalPsxUniforms u = make_uniforms(cmd, env, r->res_scale);
 
     /* Start a new batch if state changed. */
     if (r->batch_count == 0 || !uniforms_eq(&u, &r->batches[r->batch_count - 1].uniforms)) {
@@ -298,6 +322,15 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
 void metal_renderer_flush(MetalRenderer *r) {
     if (!r || r->batch_count == 0) return;
 
+    /* Check for dynamic resolution scale change. */
+    int wanted = ae_vanilla_mode() ? 1 : ae_resolution_scale();
+    if (wanted < 1) wanted = 1;
+    if (wanted != r->res_scale) {
+        metal_renderer_set_resolution_scale(r, wanted);
+    }
+
+    perf_signpost_begin(PERF_GPU_ENCODE);
+
     /* Close the last batch. */
     end_batch_vertices(r);
 
@@ -326,6 +359,7 @@ void metal_renderer_flush(MetalRenderer *r) {
 
     [enc endEncoding];
     [cmdBuf commit];
+    perf_signpost_end(PERF_GPU_ENCODE);
 
     /* Reset for next frame. */
     r->vertex_count = 0;

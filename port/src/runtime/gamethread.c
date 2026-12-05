@@ -1,4 +1,5 @@
 #include "native/gamethread.h"
+#include "native/perf_signpost.h"
 
 #include <pthread.h>
 #include <stdatomic.h>
@@ -151,11 +152,13 @@ void rt_step_vblank(void)
            yield again (the next rt_vsync call or thread exit). */
         game_waiting = 0;
         host_waiting = 1;
+        perf_signpost_begin(PERF_TICK);
         pthread_cond_signal(&game_may_run);
 
         while (!game_waiting && !atomic_load(&finished))
             pthread_cond_wait(&host_may_run, &mtx);
         host_waiting = 0;
+        perf_signpost_end(PERF_TICK);
 
         /* The game completed a tick — fire the tick callback while we still
            own the game state (game thread is blocked in rt_vsync). */

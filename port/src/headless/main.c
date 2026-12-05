@@ -13,6 +13,8 @@
 #include "mdec.h"
 #include "input.h"
 #include "mcard.h"
+#include "native/perf_signpost.h"
+#include "bench.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -141,6 +143,7 @@ static uint64_t vbl_counter;
 extern void hal_pad_write_vpad(void);
 
 static void vblank_callback(void) {
+    bench_frame_begin();
     hal_clock_tick();
     hal_cd_pump();
     input_poll();
@@ -149,6 +152,7 @@ static void vblank_callback(void) {
     hal_fire_vsync();
     vbl_counter++;
     trace_on_vblank(vbl_counter);
+    bench_frame_end();
 }
 
 static void tick_callback(uint64_t tick_num, uint64_t vblank) {
@@ -197,6 +201,8 @@ int main(int argc, char **argv) {
     spu_init();
     xa_stream_init();
     mdec_init();
+    perf_signpost_init();
+    bench_init();
     ae_set_vanilla_mode(opts.vanilla);
 
     /* Initialise the state tracer (before the game thread starts) */
@@ -225,6 +231,13 @@ int main(int argc, char **argv) {
     printf("ape_headless: finished after %llu ticks, %llu vblanks\n",
            (unsigned long long)rt_tick_count(),
            (unsigned long long)rt_vblank_count());
+
+    BenchReport br;
+    bench_report(&br);
+    if (br.frames > 0) {
+        printf("ape_headless: bench — avg=%.2fms  p95=%.2fms  p99=%.2fms  max=%.2fms  frames=%u\n",
+               br.avg_ms, br.p95_ms, br.p99_ms, br.max_ms, br.frames);
+    }
 
     trace_close();
     rt_shutdown();

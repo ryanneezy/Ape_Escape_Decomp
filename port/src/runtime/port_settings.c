@@ -14,6 +14,11 @@ void ae_set_interp_mode(AeInterpMode mode) { atomic_store(&interp_mode, (int)mod
 int ae_fps_cap(void) { return atomic_load(&fps_cap); }
 void ae_set_fps_cap(int cap) { atomic_store(&fps_cap, cap); }
 
+static _Atomic int resolution_scale = 1;
+
+int ae_resolution_scale(void) { return atomic_load(&resolution_scale); }
+void ae_set_resolution_scale(int scale) { atomic_store(&resolution_scale, scale); }
+
 static _Atomic int touch_hud = AE_TOUCH_AUTO;
 
 AeTouchHudMode ae_touch_hud(void) { return (AeTouchHudMode)atomic_load(&touch_hud); }

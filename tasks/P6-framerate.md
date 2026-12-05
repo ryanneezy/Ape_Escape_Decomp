@@ -3,7 +3,7 @@
 Vanilla traces must stay identical throughout this phase: interpolation is presentation only.
 
 ### T60 - Frame pacer and camera interpolation
-Status: doing
+Status: review
 Depends: T50, T21
 Context: ARCHITECTURE 7 and 8.6, ADR-004.
 Steps:
@@ -35,8 +35,14 @@ Log:
   - `ae_interp_mode()` / `ae_set_interp_mode()`: off, camera, full.
   - `ae_fps_cap()` / `ae_set_fps_cap()`: 0=display, -1=uncapped, 30/60/120.
 - 2026-12-05: 14/14 ctests, PS1 match green, hazard scan green.
-- TODO: steps 2-4 (camera capture, GTE re-projection, cut detection) need game-code integration.
-  Wire frame_pacer_advance into macOS/iOS display link callbacks (replace fixed rt_step_vblank loop).
+- 2026-12-05: Frame pacer wired into both app shells:
+  - macOS and iOS GameViewController now use frame_pacer_advance(mach_time_ns()) loop
+    instead of fixed rt_step_vblank(). Sleep 1ms when no vblanks needed.
+  - mach_time_ns.h helper for mach_absolute_time → nanoseconds conversion.
+  - iOS: frame_pacer_reset() on didResume for clean re-entry after backgrounding.
+  - 16/16 ctests, PS1 match green, hazard scan green.
+- TODO: steps 2-4 (camera capture, GTE re-projection, cut detection) need game-code
+  integration — requires hooking Camera_LookAt_80046690 / Camera_SetGeomScreen_80046DA0.
 
 ### T60b - Object and effect interpolation
 Status: todo
