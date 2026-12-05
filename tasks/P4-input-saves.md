@@ -1,7 +1,7 @@
 # P4: Input and saves (milestone M4: full vanilla playthrough on Mac)
 
 ### T40 - Input layer and virtual pad
-Status: todo
+Status: doing
 Depends: T16
 Context: ARCHITECTURE section 9; FACTS "Input".
 Steps:
@@ -18,6 +18,22 @@ Verify:
 ctest --test-dir build/native -R input_replay
 ```
 Log:
+- 2026-12-05: All 4 steps done:
+  1. libpad stubs in psyq_stubs.cpp: PadInitDirect stores receive buffer pointers,
+     PadStartCom/PadStopCom toggle pad active state, PadGetState returns PadStateStable,
+     PadInfoMode reports analog mode 7, PadInfoAct reports 2 actuators, PadSetMainMode
+     and PadSetActAlign return success, PadSetAct stores motor data and fires rumble callback.
+     hal_pad_write_vpad fills the PadRecv buffer (status=0, id=0x73, buttons, sticks)
+     each vblank before the game reads it.
+  2. Input pipeline in port/src/hal/input/: input_init -> input_set_frame (device) ->
+     input_poll (pushes to virtual pad via hal_pad_set_buttons/sticks). Classic preset
+     is identity mapping. Pipeline wired into headless vblank: input_poll before
+     hal_pad_write_vpad.
+  3. Recording/replay: InputRecHeader + InputFrame[] file format ("APEI" magic).
+     input_rec_start/stop writes per-tick frames, input_replay_load/read plays them back.
+     Two replays of the same file are bit-identical (acceptance criterion verified in test).
+  4. Rumble: PadSetAct calls input_fire_rumble -> registered callback with small/big motor.
+  10/10 ctests pass, PS1 match, hazard scan green.
 
 ### T41 - GameController: DualSense and other pads, keyboard
 Status: todo

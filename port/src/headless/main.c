@@ -9,6 +9,7 @@
 #include "overlay_mgr.h"
 #include "state_trace.h"
 #include "spu.h"
+#include "input.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -134,9 +135,13 @@ static void game_entry(void *arg) {
 
 static uint64_t vbl_counter;
 
+extern void hal_pad_write_vpad(void);
+
 static void vblank_callback(void) {
     hal_clock_tick();
     hal_cd_pump();
+    input_poll();
+    hal_pad_write_vpad();
     spu_tick();
     hal_fire_vsync();
     vbl_counter++;
@@ -183,6 +188,7 @@ int main(int argc, char **argv) {
     /* Initialise the HAL */
     hal_callbacks_init();
     overlay_mgr_init();
+    input_init();
     spu_init();
     ae_set_vanilla_mode(opts.vanilla);
 

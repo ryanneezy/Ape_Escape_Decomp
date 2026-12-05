@@ -318,45 +318,117 @@ CdlCB CdReadyCallback(CdlCB func) {
     return prev;
 }
 
-void PadInitDirect(u8 *, u8 *) {
-    fprintf(stderr, "STUB: PadInitDirect() called\n");
+/* ---- Virtual pad (T40) ----
+ * PadInitDirect stores the two receive-buffer pointers. Each vblank,
+ * hal_pad_write_vpad fills them with the virtual DualShock state.
+ * PadRecv layout: { u8 status, u8 id, u8 btn[2], u8 rx, ry, lx, ly, ... } */
+
+static u8 *g_pad_buf[2];
+static int g_pad_started;
+
+/* Virtual pad state: written by the input layer, read by hal_pad_write_vpad. */
+static u16 g_vpad_buttons = 0xFFFF; /* active-low: all released */
+static u8  g_vpad_rx = 0x80, g_vpad_ry = 0x80;
+static u8  g_vpad_lx = 0x80, g_vpad_ly = 0x80;
+static u8  g_vpad_motor[2];
+
+void hal_pad_set_buttons(u16 buttons_active_low) {
+    g_vpad_buttons = buttons_active_low;
+}
+
+void hal_pad_set_sticks(u8 lx, u8 ly, u8 rx, u8 ry) {
+    g_vpad_lx = lx; g_vpad_ly = ly;
+    g_vpad_rx = rx; g_vpad_ry = ry;
+}
+
+u8 hal_pad_get_motor(int idx) {
+    return (idx >= 0 && idx < 2) ? g_vpad_motor[idx] : 0;
+}
+
+void hal_pad_write_vpad(void) {
+    if (!g_pad_started || !g_pad_buf[0]) return;
+    u8 *buf = g_pad_buf[0];
+    buf[0] = 0;        /* status: OK */
+    buf[1] = 0x73;     /* id: DualShock analog */
+    buf[2] = (u8)(g_vpad_buttons & 0xFF);       /* btn lo (active-low) */
+    buf[3] = (u8)((g_vpad_buttons >> 8) & 0xFF); /* btn hi */
+    buf[4] = g_vpad_rx;
+    buf[5] = g_vpad_ry;
+    buf[6] = g_vpad_lx;
+    buf[7] = g_vpad_ly;
+
+    /* Port 2: not connected */
+    if (g_pad_buf[1]) {
+        g_pad_buf[1][0] = 0xFF; /* status: NONE */
+    }
+}
+
+void PadInitDirect(u8 *buf1, u8 *buf2) {
+    g_pad_buf[0] = buf1;
+    g_pad_buf[1] = buf2;
+    if (buf1) memset(buf1, 0xFF, 0x22);
+    if (buf2) memset(buf2, 0xFF, 0x22);
 }
 
 void PadStartCom(void) {
-    fprintf(stderr, "STUB: PadStartCom() called\n");
+    g_pad_started = 1;
+    hal_pad_write_vpad();
 }
 
 void PadStopCom(void) {
-    fprintf(stderr, "STUB: PadStopCom() called\n");
+    g_pad_started = 0;
 }
 
-int PadGetState(int) {
-    fprintf(stderr, "STUB: PadGetState() called\n");
-    return 0;
+int PadGetState(int socket) {
+    (void)socket;
+    if (!g_pad_started) return PadStateDiscon;
+    return PadStateStable;
 }
 
-int PadInfoMode(int, int, int) {
-    fprintf(stderr, "STUB: PadInfoMode() called\n");
-    return 0;
+int PadInfoMode(int socket, int term, int offs) {
+    (void)socket;
+    switch (term) {
+    case InfoModeCurID:  return 7;   /* mode 7 = analog */
+    case InfoModeCurExOffs: return 0;
+    case InfoModeIdTable:
+        if (offs == -1) return 1;    /* 1 mode available */
+        if (offs == 0) return 7;     /* mode 0 is analog (id 7) */
+        return -1;
+    default: return 0;
+    }
 }
 
-int PadInfoAct(int, int, int) {
-    fprintf(stderr, "STUB: PadInfoAct() called\n");
-    return 0;
+int PadInfoAct(int socket, int act_no, int term) {
+    (void)socket;
+    if (act_no == -1) return 2; /* 2 actuators */
+    switch (term) {
+    case InfoActFunc: return 1; /* vibration */
+    case InfoActSub:
+        return (act_no == 0) ? 0 : 1; /* small motor, big motor */
+    case InfoActSize: return 1;
+    default: return 0;
+    }
 }
 
-int PadSetActAlign(int, u8 *) {
-    fprintf(stderr, "STUB: PadSetActAlign() called\n");
-    return 0;
+int PadSetActAlign(int socket, u8 *align) {
+    (void)socket; (void)align;
+    return 1; /* success */
 }
 
 int PadSetMainMode(int socket, int offs, int lock) {
-    fprintf(stderr, "STUB: PadSetMainMode() called\n");
-    return 0;
+    (void)socket; (void)offs; (void)lock;
+    return 1; /* success */
 }
 
-void PadSetAct(int, u8 *, int) {
-    fprintf(stderr, "STUB: PadSetAct() called\n");
+extern "C" void input_fire_rumble(uint8_t small_motor, uint8_t big_motor);
+
+void PadSetAct(int socket, u8 *motor, int len) {
+    (void)socket;
+    if (motor && len >= 2) {
+        g_vpad_motor[0] = motor[0];
+        g_vpad_motor[1] = motor[1];
+        input_fire_rumble(motor[0], motor[1]);
+    }
 }
 
 void MemCardInit(s32 val) {
