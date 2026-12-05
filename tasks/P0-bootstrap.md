@@ -35,7 +35,7 @@ Log:
   tasks.py check: 60 tasks, 0 errors. All acceptance criteria met.
 
 ### T01 - Hazard census and baseline
-Status: review
+Status: done
 Depends: T00
 Context: ARCHITECTURE section 17, `tools/harness/hazard_scan.py`.
 Steps:
@@ -64,7 +64,7 @@ Log:
   Baseline committed. All acceptance criteria met.
 
 ### T02 - Data and symbol inventory for the native build
-Status: todo
+Status: review
 Depends: T01
 Context: ARCHITECTURE section 3 ("Globals live at their original addresses", "Initial data comes from the disc").
 Steps:
@@ -82,6 +82,11 @@ Verify:
 python3 port/gen/symbols.py --check
 ```
 Log:
+- 2026-12-05: Generated build/native/symbols.json from nm -S -n on all 54 ELFs + images.json + bns_segments.json.
+  6,607 functions (4,871 from progress = 100% coverage, 1,736 Psy-Q SDK), 2,048 data symbols (3,097 D_ globals).
+  55 images: main, 50 BNS overlays, 3 minigames, plus bns container.
+  Overlay functions keyed by (bns.OFFSET, address): 2,359.
+  port/gen/symbols.py --check passes. All acceptance criteria met.
 
 ### T03 - SPIKE: memory model (ADR-001)
 Status: todo
