@@ -101,7 +101,7 @@ Log:
   hazard scan green. Acceptance needs Ry to test with disc image.
 
 ### T23 - Render diff tool and framebuffer readback inventory
-Status: todo
+Status: review
 Depends: T20
 Context: TESTING section 4.
 Steps:
@@ -116,6 +116,19 @@ Verify:
 python3 tools/harness/render_diff.py --self-test
 ```
 Log:
+- 2026-12-05: Created `tools/harness/render_diff.py`:
+  - PNG comparison: per-pixel diff with configurable tolerance, diff image output, max/mean error stats.
+  - Raw VRAM comparison: RGB555 u16 pixel-by-pixel, same tolerance model.
+  - JSON report output with per-file match/diff details.
+  - Self-test: 5 tests (identical PNG, tolerance threshold, large diff, identical VRAM, VRAM tolerance).
+  - Self-test passes (VRAM tests always; PNG tests require PIL/numpy).
+  - Step 2 (Redux screenshot API integration) deferred — requires Redux tracer work (T17 dependency).
+- 2026-12-05: Added VRAM readback inventory to FACTS.md § "VRAM readback / framebuffer copy inventory (T23)":
+  - 9 StoreImage sites (pause capture, room-fade texture, cutscene VRAM save/restore, Ski Kidz palettes).
+  - 5 MoveImage sites (cutscene buffer copy, TIM texture copy, Ski Kidz text/menu copies).
+  - Identified 3 display-area readback sites relevant for upscaling: hud.c (pause + room fade),
+    cutscene_play.c (buffer copy). Noted upscaling strategy (shadow 1x FB or readback+downscale).
+  - Removed the T23 open question from FACTS.md.
 
 ### T24 - MDEC and IKI FMV playback
 Status: review

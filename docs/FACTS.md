@@ -156,10 +156,46 @@ Source size: 610 C files, ~195k lines.
   because the arena's BSS is zeroed differently from Redux's RAM.
   Documented divergence: not a bug, inherent to the split-memory architecture (ARCHITECTURE §2).
 
+## VRAM readback / framebuffer copy inventory (T23)
+
+Places the game reads VRAM back to RAM (StoreImage) or copies within VRAM (MoveImage) with a source
+in the display area. These need special handling in upscaled rendering (T81+).
+
+**StoreImage (VRAM→RAM):**
+- `src/game/ui/hud.c:493` — `StoreImage(rect, src)`: Room_FadeTexSetup reads a rectangle of VRAM
+  for the room-transition fade effect. Reads texture/CLUT data from the framebuffer area, then
+  LoadImages faded copies at increasing fade levels. Used during stage transitions.
+- `src/game/ui/pause.c:745` — `StoreImage(&rect, 0x801A8000)`: pause screen captures the current
+  framebuffer so it can be shown as a static background behind the pause menu.
+- `src/overlays/cutscene/cutscene_vram.c:104` — `StoreImage(&D_8013C820_savedVramRects[i], p)`:
+  cutscene overlay saves up to N VRAM rectangles (CLUTs/textures that will be overwritten by cutscene
+  graphics) so they can be restored when the cutscene ends.
+- `src/overlays/cutscene/cutscene_text.c:108` — `StoreImage(&r, D_8013C788_savedTextClut)`:
+  saves a CLUT before overwriting it with the cutscene text CLUT.
+- `src/minigames/ski_kidz_racing/game/Ski_Main_801200C0.c:352,389,444,446,448` — Ski Kidz Racing
+  saves palette data (w.pal0-6) from VRAM before modifying them.
+- `src/minigames/banana/psyq/LoadImage_80108B18.c:14` — `StoreImage_80108B78`: Banana minigame's
+  local Psy-Q reimplementation of StoreImage.
+
+**MoveImage (VRAM→VRAM, source may be display area):**
+- `src/overlays/cutscene/cutscene_play.c:408` — `MoveImage(&src, 0, otherBuf.y)`: copies the
+  current display buffer to the other buffer in the double-buffer pair (screen capture for
+  still-frame cutscene backgrounds).
+- `src/game/graphics/tim.c:274` — `MoveImage(&rect, p->x2, p->y2)`: TIM texture loading copies
+  a rectangle within VRAM. Source is typically not the display area (texture page to texture page).
+- `src/minigames/ski_kidz_racing/game/Ski_RenderTextToVram_801011A0.c:25` — MoveImage copies
+  rendered text glyphs from one VRAM location to another.
+- `src/minigames/ski_kidz_racing/game/Ski_InitMenuBackground_80104C60.c:126`,
+  `Ski_PlayMenuBGM_8010A094.c:46` — Ski Kidz copies textures within VRAM.
+
+**Upscaling impact:** The pause-screen capture (hud.c), room-fade capture (hud.c), and cutscene
+buffer copy (cutscene_play.c) read from the display area. At higher resolution these need to
+either: (a) readback and downscale the high-res render, or (b) keep a 1x shadow framebuffer
+for readback and upscale only for final presentation.
+
 ## Open questions (move to a section above once answered)
 - Exact roles of L1, L2, L3, R3 and the face buttons (gadget slots: select vs use).
 - Whether PAL movement constants were scaled for 25 Hz (T61).
-- Which game code reads back the framebuffer (pause backgrounds, transitions) (T23).
 - What the `bns.007000` protection routines guard and what happens if they fail.
 - Where the monkey "alert" state lives (for the DualSense light bar and the tracker).
 - Whether MINI3 (Banana dance) runs to completion when launched from the PAL game.
