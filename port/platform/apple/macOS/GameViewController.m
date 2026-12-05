@@ -9,6 +9,7 @@
 #import "GameViewController.h"
 #import <Metal/Metal.h>
 #import <MetalKit/MetalKit.h>
+#include <unistd.h>
 
 /* C API from the port. */
 #include "native/psx_mem.h"
@@ -23,6 +24,8 @@
 #include "xa_stream.h"
 #include "audio_out.h"
 #include "mdec.h"
+#include "frame_pacer.h"
+#include "native/mach_time_ns.h"
 #include "metal_renderer.h"
 #include "vram.h"
 
@@ -162,6 +165,7 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     mdec_init();
     audio_out_start();
     ae_set_vanilla_mode(0);
+    frame_pacer_init(50);
 
     /* Create Metal renderer. */
     _renderer = metal_renderer_create(_device);
@@ -180,7 +184,15 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     NSLog(@"ApeEscape: game thread started");
 
     while (!rt_finished()) {
-        rt_step_vblank();
+        uint64_t now = mach_time_ns();
+        FramePacerResult r = frame_pacer_advance(now);
+        for (int i = 0; i < r.vblanks_to_step; i++) {
+            rt_step_vblank();
+            if (rt_finished()) break;
+        }
+        if (r.vblanks_to_step == 0) {
+            usleep(1000);
+        }
     }
 
     NSLog(@"ApeEscape: game finished");
