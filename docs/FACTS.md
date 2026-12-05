@@ -1,0 +1,79 @@
+# Verified facts about the decomp
+
+Facts the port depends on, each with evidence. Add to this file whenever a task verifies something
+(file:line, a trace, a Redux measurement). Mark anything not yet re-checked by you as **(harness)**:
+it was read from the code when the harness was written (December 2026, upstream commit "README: wording")
+and must be re-checked if upstream changed.
+
+## The disc and the images (harness)
+- Target: Ape Escape, Europe, SCES-01564, `.bin` SHA-1 `abe619ea253b6af1ceee54d31499f0db2919915d`, LibCrypt
+  protected (keep the `.sbi`). README.md.
+- Images: `SCES_015.64` main EXE (1,908 functions, loads at 0x80010000), `KKIIDDZZ.BNS` (50 overlays, 2,204
+  functions, loaded to the overlay slot), `MINI1.EXE` Ski Kidz Racing, `MINI2.EXE` Specter Boxing, `MINI3.EXE`
+  Banana dance (never launched by the PAL game). README.md, `.github/progress/`.
+- Six handwritten-asm functions remain (`tools/data/handwritten_asm.json`): two crt0 entries (main 0x800A3740,
+  MINI3 0x801075F4), three COP0 debug-register / XOR-decode routines in overlay `bns.007000`
+  (0x80136920 decodes 0x200 words at 0x80136B70 keyed by the BPC register), and an LZ decompressor in
+  `bns.0CF000` (0x801379B0) using unpaired `lwr`/`lwl`.
+- Data: about 230 data objects are still defined only in the disassembly (`extern D_...` without a C
+  definition), so the native build cannot rely on C initialisers for all data. (hazard_scan.py)
+
+## Main loop and modes (harness)
+- `Game_Main_8005BDE0` (`src/game/core/main.c`): sets PAL video mode, loops over the mode table
+  `D_800AFB10_modeTable` of `{handler, fileId}`; a fileId >= 0 is a KKIIDDZZ overlay read to 0x80136000 with
+  `Cd_ReadFile_800112E4` + `Cd_Sync_8001256C` before the handler runs. Handlers are often literal overlay
+  addresses (`(s32 (*)(void))0x80136000`, `0x801368A4`, `0x8013683C`...).
+- The in-stage loop is `Game_InGame_8005BF90` (`src/game/core/ingame.c`): per tick it updates and draws in one
+  pass (projectiles, enemies "ZAKO", monkeys, bosses, room grid, items, room models, effects, mechanisms,
+  collision, sound loops, exits, HUD, texture animation), handles Start (pause ring) and Select (gadget screen),
+  then queues the flip.
+
+## Timing (harness)
+- Vsync callback `Game_VSyncCallback_8005CF54` (`src/game/core/game.c`), every PAL vblank (50 Hz): applies a
+  queued flip (`Gfx_VSyncFlip_8005DE24`), ticks the stage clock (`stageClock`, capped at 0x493DF), samples the
+  sticks (`Pad_ReadSticks_8001300C`) unless a demo plays, ticks the sound driver (`Snd_Tick_8009BB70`) and
+  clears the per-frame SE list.
+- The flip is applied only when at least 2 vblanks passed since the previous one (`count >= 2`), and the
+  game waits for a pending flip before queueing the next (`Gfx_QueueFlip_8005DF10` -> `Gfx_WaitFlip_8005DEBC`).
+  So **logic ticks at 25 Hz** (PAL), with stick sampling, stage clock and sound at 50 Hz.
+- `D_800B9880_vsyncFlip` is `FlipQueue { u16 vsyncCount; u16 pending; s32 drawEnv, dispEnv, ot, ot2; }`:
+  pointers stored as `s32`.
+- `D_800B9870_frameTime` is computed but never read.
+
+## Rendering (harness)
+- Double buffer in `D_800EC410_game.db[2]`, OT of 0x1000 entries (`ClearOTagR(buf->ot, 0x1000)`), primitive
+  cursor `game.prim`; `Gfx_SwapBuffers_8005DF78` swaps. Final `DrawOTag(game.ot + 0xFFF)` happens inside the
+  vsync callback.
+- GTE macros are used about 1,900 times; `src/game/graphics/model.c` alone has ~720 (model projection and
+  primitive emitters `Model_EmitG3/G4/F3/F4/FT3/GT3/FT4/GT4`, subdivision `Model_SubdivGT4/FT4`, env-mapping).
+
+## Input (harness)
+- Pad buttons (`include/padbuttons.h`): L2 0x1, R2 0x2, L1 0x4, R1 0x8, Triangle 0x10, Circle 0x20, Cross 0x40,
+  Square 0x80, Select 0x100, L3 0x200, R3 0x400, Start 0x800, Up 0x1000, Right 0x2000, Down 0x4000, Left 0x8000.
+- Sticks: read every vblank into `D_800E53E0_pad.samples[40]` ring (`head`), stored as right X, right Y,
+  left X, left Y (Y inverted); non-analog pads (id != 0x73) read as centred. A `rightGesture[]` array runs
+  alongside (gadget gestures).
+- Jump is R1 or R2 (`player.c`, e.g. `held & (PAD_R2 | PAD_R1)`). L1/L2 are read by camera look and radar code
+  (`camera.c` lines ~1038-1128). L3 and R3 are read by player code (meaning to verify).
+- Camera d-pad: `Camera_ReadDpad_8004925C` (`camera_follow.c`): left/right = yaw +-0x22 per tick, up/down = eye
+  height +-0x30 within limits from scratchpad; in radar view the left stick also drives it.
+- Rumble: `Pad_Vibrate_8001418C(motor, power, frames)`, `Pad_StopVibrate_8001422C`.
+
+## Audio, CD, FMV (harness)
+- Own sequencer/driver in `src/game/sound/snd.c` (ticked at 50 Hz), game layer in `sound.c`.
+- XA streaming: `Cd_PlayXA_80011F6C`, `Cd_XAManage_80012110`, `Cd_StopXA_8001231C` (`cdload.c`).
+- FMV: overlay `fmv_player`, Sony's movie sample adapted to IKI (`fmv_movie.c`), using `St*` streaming.
+
+## Hazard census (harness, `hazard_scan.py` on upstream)
+scratchpad 397, hw_register 38, fixed_ram_literal 270, ot_24bit_link 38, ptr_to_int 84, int_to_ptr 735
+(regex, noisy), func_ptr_literal 28, gte_macro 1,938, inline_asm 413 (mostly the GTE macro headers),
+psyq_hw_call 1,246, vsync_wait 205, extern_asm_data 230, struct_pointer_field 216, struct_fnptr_field 21.
+Source size: 610 C files, ~195k lines.
+
+## Open questions (move to a section above once answered)
+- Exact roles of L1, L2, L3, R3 and the face buttons (gadget slots: select vs use).
+- Whether PAL movement constants were scaled for 25 Hz (T61).
+- Which game code reads back the framebuffer (pause backgrounds, transitions) (T23).
+- What the `bns.007000` protection routines guard and what happens if they fail.
+- Where the monkey "alert" state lives (for the DualSense light bar and the tracker).
+- Whether MINI3 (Banana dance) runs to completion when launched from the PAL game.

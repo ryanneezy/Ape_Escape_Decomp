@@ -1,0 +1,93 @@
+# P2: Rendering (milestone M2)
+
+Goal: the game drawn correctly at 1x original precision in a macOS window via Metal, verified against
+Redux, with FMVs.
+
+### T20 - GPU HLE: OT walker, packet decoder, VRAM shadow
+Status: todo
+Depends: T16
+Context: ARCHITECTURE 8.1; FACTS "Rendering".
+Steps:
+1. Walk ordering tables in the arena from `DrawOTag(addr)`, following 24-bit links, decoding every GP0 packet into
+   a typed draw list (polys, lines, rects, fills, copies, state changes) with draw-environment state.
+2. Implement `PutDrawEnv/PutDispEnv/SetDispMask/ClearOTagR/DrawSync/ResetGraph/SetGraphDebug/LoadImage/
+   StoreImage/MoveImage/ClearImage` on the VRAM shadow.
+3. A CPU reference rasterizer (slow, 1x, exact) in `port/src/hal/gpu/ref_raster.c` for tests and render diffs.
+Acceptance:
+- [ ] `gpu_decode` covers every GP0 command the game emits (log unseen ones at runtime in Debug).
+- [ ] Reference rasterizer output for scenario frames matches Redux within TESTING tolerance.
+Verify:
+```sh
+ctest --test-dir build/native -R gpu_
+```
+Log:
+
+### T21 - Metal renderer (1x, exact mode)
+Status: todo
+Depends: T20
+Context: ARCHITECTURE 8.2, ADR-003.
+Steps:
+1. `port/src/render/metal/`: VRAM texture (R16Uint), dirty-rect uploads, pipeline states per prim class, shaders for
+   texture page modes, CLUT, texture window, dithering (original pattern), mask bit, semi-transparency via
+   framebuffer fetch.
+2. Batch by state while keeping OT order; one render pass per frame when no readback is needed.
+3. Display-area presentation with correct 4:3 aspect (PAL 320x256/512x256 or whatever modes the game sets; record
+   them in FACTS).
+Acceptance:
+- [ ] Metal output equals the reference rasterizer at 1x for the scenario frames (render diff).
+Verify:
+```sh
+build/native/ape_headless --vanilla --renderer metal --dump-frames build/frames_metal --frames 200,800,1400
+python3 tools/harness/render_diff.py build/frames_ref build/frames_metal
+```
+Log:
+
+### T22 - macOS app shell
+Status: todo
+Depends: T21
+Context: ARCHITECTURE sections 5, 15, 16.
+Steps:
+1. `port/platform/apple/`: shared app code for macOS + iOS; macOS window with `MTKView` or `CAMetalLayer` +
+   `CVDisplayLink`/`CADisplayLink` (macOS 14), keyboard input mapped to the virtual pad (temporary), disc
+   picker, settings JSON.
+2. Threads per ARCHITECTURE section 15 (game thread, display, tick ring).
+Acceptance:
+- [ ] Ry can boot the game in a Mac window, reach the title and watch the attract demos.
+Verify:
+```sh
+xcodebuild -project build/xcode/ApeEscape.xcodeproj -scheme ApeEscape-macOS build
+```
+Log:
+
+### T23 - Render diff tool and framebuffer readback inventory
+Status: todo
+Depends: T20
+Context: TESTING section 4.
+Steps:
+1. Write `tools/harness/render_diff.py` (PNG + raw VRAM, tolerance, diff image, summary JSON).
+2. Verify Redux's screenshot/VRAM-dump API and add frame dumping to the Redux tracer.
+3. Find every place the game reads back VRAM or copies from the display area (`StoreImage`, `MoveImage` sources in
+   display memory): list in FACTS.md with what effect it implements (needed for upscaling later).
+Acceptance:
+- [ ] Tool committed with a self-test; readback inventory in FACTS.md.
+Verify:
+```sh
+python3 tools/harness/render_diff.py --self-test
+```
+Log:
+
+### T24 - MDEC and IKI FMV playback
+Status: todo
+Depends: T15, T21
+Context: ARCHITECTURE section 11; `src/overlays/fmv_player/fmv_movie.c`.
+Steps:
+1. Software MDEC (`DecDCTReset`, `DecDCTin`, `DecDCTout`, VLC decode as the game uses it), `St*` streaming
+   on the CD HAL, frame timing on the virtual clock.
+2. XA audio of FMVs routed to the SPU HLE stub (real audio in P3).
+Acceptance:
+- [ ] Every FMV on the disc plays start to end; frames match Redux within tolerance at 3 sample points each.
+Verify:
+```sh
+ctest --test-dir build/native -R mdec
+```
+Log:

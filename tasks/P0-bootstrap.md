@@ -1,0 +1,143 @@
+# P0: Bootstrap and spikes
+
+Goal: a fork where the PS1 match is green, the hazards are counted, the oracle works, and the two
+architecture decisions that everything else rests on (ADR-001 memory model, ADR-002 game thread) are made
+with evidence.
+
+### T00 - Fork setup and PS1 matching baseline
+Status: review
+Depends: none
+Context: CLAUDE.md, README.md of the decomp, docs/PLAN.md "What Ry provides".
+Steps:
+1. Confirm the harness files sit at the fork's root (CLAUDE.md, docs/, tasks/, tools/harness/, .claude/).
+2. Add to `.gitignore`: `Ape Escape (Europe)/`, `build/`, `traces/*.jsonl`, `port/build*/`, `*.mcr`, `*.state`.
+3. Run `bash tools/setup_toolchain.sh` (once) and `bash build.sh all` with Ry's disc dump in place.
+4. Run `bash tools/harness/check_ps1_match.sh all`; record time taken and the toolchain path.
+5. Add a `make`-style entry script `tools/harness/dev.sh` with subcommands `match`, `hazards`, `tasks`
+   (thin wrappers), so humans and Claude share one entry point.
+Acceptance:
+- [ ] `check_ps1_match.sh all` exits 0 on Ry's Mac, every image "ok".
+- [ ] `.gitignore` covers all disc-derived output; `git status` clean after a full build.
+- [ ] `python3 tools/harness/tasks.py check` passes.
+Verify:
+```sh
+bash tools/harness/check_ps1_match.sh all && git status --porcelain && python3 tools/harness/tasks.py check
+```
+Log:
+- 2026-12-05: Forked LiquidSPU/Ape_Escape_Decomp to ryanneezy/Ape_Escape_Decomp. Cloned and overlaid
+  harness (CLAUDE.md, docs/, tasks/, tools/harness/, .claude/, port/, include/native_compat.h).
+  Updated .gitignore with port/build*/, traces/*.jsonl, *.mcr, *.state.
+  Installed toolchain to ~/ape-tools via setup_toolchain.sh.
+  Initial disc was SLES-01564 (wrong PAL pressing); replaced with SCES-01564
+  (SHA-1 abe619ea253b6af1ceee54d31499f0db2919915d, 427,198,464 bytes).
+  build.sh all: 54/54 images byte-identical. check_ps1_match.sh all: OK in ~2m35s.
+  dev.sh already had match/hazards/tasks/native/parity subcommands; made executable.
+  tasks.py check: 60 tasks, 0 errors. All acceptance criteria met.
+
+### T01 - Hazard census and baseline
+Status: todo
+Depends: T00
+Context: ARCHITECTURE section 17, `tools/harness/hazard_scan.py`.
+Steps:
+1. Run the scanner; write `docs/hazards.md` and `docs/hazards.baseline.json`.
+2. Sample 20 hits of each noisy category (`int_to_ptr`, `ptr_to_int`) and tune the regexes so false positives
+   are under ~20%; note the precision you measured in the report header.
+3. Add a category for **address-aliased globals**: from the PS1 link (`mips-linux-gnu-nm -S -n` on the built
+   ELF/objects; find where build.sh leaves them), list every symbol whose address falls inside another
+   object's [addr, addr+size). Output `docs/aliases.md` (these must keep aliasing natively, see ADR-001).
+4. List every Psy-Q function the game calls (unique names, call counts, which library) into
+   `docs/psyq_surface.md`: this is the HAL's to-do list.
+Acceptance:
+- [ ] Baseline committed; `hazard_scan.py --baseline docs/hazards.baseline.json` passes.
+- [ ] `docs/aliases.md` and `docs/psyq_surface.md` exist with counts.
+Verify:
+```sh
+python3 tools/harness/hazard_scan.py --baseline docs/hazards.baseline.json
+```
+Log:
+
+### T02 - Data and symbol inventory for the native build
+Status: todo
+Depends: T01
+Context: ARCHITECTURE section 3 ("Globals live at their original addresses", "Initial data comes from the disc").
+Steps:
+1. Build one machine-readable symbol table `build/native/symbols.json`: every function and data symbol of every
+   image with address, size (where known), image key, and whether it is defined in C or only in asm.
+   Sources: `tools/data/spim_symbols/`, the PS1 link maps/ELFs, `tools/data/bns_segments.json`.
+2. Confirm the load layout of each image (main at 0x80010000, overlay slot base(s), MINI*.EXE load addresses)
+   from `tools/data/images.json`, and which regions are text, data, bss.
+3. Write `port/gen/symbols.py` that regenerates the table from a built tree (no disc needed beyond the build).
+Acceptance:
+- [ ] `symbols.json` covers 100% of functions listed in `.github/progress/*.md` (5,214) and all `D_` data.
+- [ ] Overlay functions are keyed by (overlay id, address).
+Verify:
+```sh
+python3 port/gen/symbols.py --check
+```
+Log:
+
+### T03 - SPIKE: memory model (ADR-001)
+Status: todo
+Depends: T01, T02
+Context: ARCHITECTURE section 3, DECISIONS ADR-001 (decision rule is in the ADR).
+Steps:
+1. Variant b probe: compile `src/game/**/*.c` as C++ (clang++ -x c++ -std=gnu++17) with a stub
+   `include/native_compat.h` where `PSXPTR(T)` is a 4-byte `PsxPtr<T>` class template. Count errors by
+   category (`implicit void* conversion`, `enum arithmetic`, `goto crosses initialization`, other). Try the
+   cheap automatic fixes (casts inserted by a script) and recount.
+2. Variant a probe: write a libclang (python `clang.cindex`) tool that finds every load/store of pointer-typed
+   struct fields and globals in `src/game/`; count sites and the share it can rewrite automatically.
+3. For both: try the full path on one small file end-to-end (e.g. `src/game/core/main.c` + its headers) and
+   prove the PS1 build still matches with the new macros.
+4. Fill ADR-001 with numbers, pick a variant by the rule; if the numbers are close, ASK RY.
+Acceptance:
+- [ ] ADR-001 status Accepted with measured numbers and the chosen variant.
+- [ ] `include/native_compat.h` committed with the PS1-identity definitions; PS1 match green.
+Verify:
+```sh
+bash tools/harness/check_ps1_match.sh all
+```
+Log:
+
+### T04 - Oracle: PCSX-Redux traces of boot and attract demos
+Status: todo
+Depends: T00
+Context: docs/TESTING.md section 3; `tools/harness/trace/`.
+Steps:
+1. Install/locate PCSX-Redux; verify the Lua API names used in `redux_trace.lua` against its docs and fix the
+   script (event name for vblank, memory pointer access, quitting).
+2. Re-verify every address in `trace_fields.json` against `include/game.h` / `include/player.h`; refine the
+   `ram_hashes` ranges (exclude the stack and anything written by the BIOS).
+3. Read `Demo_NextInput_80013120` and document the demo input format and how a demo starts
+   (`D_800A8B38_demoPlaying`, `D_800A8B30_demoInput`) in FACTS.md: this is how authored inputs will be
+   replayed identically on both sides.
+4. Record scenarios 1 and 2 (boot to title; idle into each attract demo) twice; prove Redux is deterministic
+   (the two runs diff clean). Write `traces/scenarios.json` and the exact commands into TESTING.md.
+Acceptance:
+- [ ] Two Redux runs of each scenario produce identical traces (`trace_diff.py` exit 0).
+- [ ] Demo input format documented in FACTS.md.
+Verify:
+```sh
+python3 tools/harness/trace/trace_diff.py traces/redux_boot_a.jsonl traces/redux_boot_b.jsonl
+```
+Log:
+
+### T05 - SPIKE: game thread and VSync yield (ADR-002)
+Status: todo
+Depends: T00
+Context: ARCHITECTURE section 7, DECISIONS ADR-002, FACTS "Timing".
+Steps:
+0. Start from the skeleton `port/CMakeLists.txt` the harness ships (T10 grows it to the full game).
+1. Prototype in `port/src/runtime/gamethread.c` a game thread whose `VSync(n)` runs n virtual vblanks (calling the
+   registered vblank callback each time) and hands control to the host; host-side API:
+   `rt_step_vblank()`, `rt_run_until_tick()`, `rt_pause_at_tick()`.
+2. Unit test with a toy "game" reproducing the decomp's patterns: a loading loop with `VSync(2)`, a flip
+   queue that applies after 2 vblanks, a callback that ticks a counter at 50 Hz.
+3. Measure handoff cost on macOS (target < 20 us per vblank).
+Acceptance:
+- [ ] ADR-002 Accepted with the measurement; toy test passes 1M vblanks deterministically.
+Verify:
+```sh
+ctest --test-dir build/native -R gamethread
+```
+Log:

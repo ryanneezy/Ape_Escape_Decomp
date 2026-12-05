@@ -1,0 +1,67 @@
+# P4: Input and saves (milestone M4: full vanilla playthrough on Mac)
+
+### T40 - Input layer and virtual pad
+Status: todo
+Depends: T16
+Context: ARCHITECTURE section 9; FACTS "Input".
+Steps:
+1. Implement libpad / `PadRead`-family calls the game uses so they read a virtual DualShock (id 0x73) with analog
+   sticks; sticks sampled per vblank exactly like the original (`Pad_ReadSticks_8001300C` runs in the callback).
+2. Input pipeline stages per ARCHITECTURE 9.2 with a clean API: devices -> mapping -> preset -> intents ->
+   virtual pad. Only the Classic preset exists now (identity mapping).
+3. Input recording/replay file format (per tick) for tests and later ghosts.
+4. Rumble: `Pad_Vibrate_8001418C` events forwarded to an output interface.
+Acceptance:
+- [ ] Replaying a recorded input file twice gives identical traces.
+Verify:
+```sh
+ctest --test-dir build/native -R input_replay
+```
+Log:
+
+### T41 - GameController: DualSense and other pads, keyboard
+Status: todo
+Depends: T40, T22
+Steps:
+1. GameController framework: connect/disconnect, `GCDualSenseGamepad`/`GCExtendedGamepad` profiles, button and
+   stick reading at display rate, latest-state sampling before each tick.
+2. Classic mapping for DualSense, Xbox and MFi pads; keyboard mapping on macOS.
+3. Basic rumble through `GCDeviceHaptics`.
+Acceptance:
+- [ ] Ry plays the first stage on Mac with a DualSense (USB + Bluetooth) and keyboard.
+Verify:
+```sh
+xcodebuild -scheme ApeEscape-macOS build
+```
+Log:
+
+### T42 - Memory cards
+Status: todo
+Depends: T16
+Context: ARCHITECTURE section 12; `src/game/save/card.c`, `src/overlays/memory_card/`.
+Steps:
+1. HAL for `MemCard*`/`_card_*`/`InitCARD` family over 128 KB `.mcr` images in the app's Documents folder
+   (slot 1 and 2), with the event/callback semantics the game expects (new card, timeout, error paths).
+2. Import/export through Files (later UI in P9); compatibility test: a save made in DuckStation or Redux loads.
+Acceptance:
+- [ ] Save in-game, quit, relaunch, load: progress intact. Redux-made `.mcr` loads natively and the reverse.
+Verify:
+```sh
+ctest --test-dir build/native -R mcard
+```
+Log:
+
+### T43 - Full vanilla playthrough on Mac (milestone M4)
+Status: todo
+Depends: T21, T24, T31, T32, T41, T42
+Steps:
+1. Create `docs/PLAYTHROUGH.md` (every stage, boss, minigame, FMV, time attack, save/load).
+2. Ry and Claude (via scripted replays where possible) go through it; every bug gets a task or a fix plus a
+   regression trace scenario.
+Acceptance:
+- [ ] Checklist complete in vanilla on macOS; open bugs triaged into cards.
+Verify:
+```sh
+grep -c "\[x\]" docs/PLAYTHROUGH.md
+```
+Log:

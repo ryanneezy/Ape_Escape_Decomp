@@ -1,0 +1,184 @@
+# P1: Headless native core (milestone M1)
+
+Goal: `ape_headless --vanilla` boots the player's disc on macOS (and Linux CI) with no window, runs the
+unmodified game logic, and its traces match PCSX-Redux tick for tick through boot and the attract demos.
+
+### T10 - Native build skeleton: compile every game file
+Status: todo
+Depends: T03
+Context: ARCHITECTURE sections 3-5; ADR-001 outcome.
+Steps:
+1. Grow `port/CMakeLists.txt`: targets `ape_core`, `ape_headless`, `ape_tests`; flags `-O2 -g -fwrapv
+   -fno-strict-aliasing -fsigned-char -DAPE_NATIVE=1`; Debug config with ASan + UBSan.
+2. Generate the native globals binding (`port/gen/globals.py` -> `build/native/gen/ape_globals.h`) from
+   `symbols.json`: every data symbol bound to its arena address.
+3. Provide stub implementations (abort with the function name) for every Psy-Q function in
+   `docs/psyq_surface.md`, in `port/src/hal/stubs/`, so the whole game links.
+4. Apply the ADR-001 transformation to all of `src/` and `include/` (tool-driven), keeping PS1 match green.
+5. Handle overlay symbol clashes (same names/addresses across overlays): per-overlay compile with a
+   generated prefix map.
+Acceptance:
+- [ ] `cmake --build build/native` compiles and links every file under `src/` with zero errors; warnings
+      listed and triaged in the Log.
+- [ ] PS1 match green; hazard baseline passes (counts went down).
+Verify:
+```sh
+cmake -S port -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Debug && cmake --build build/native
+bash tools/harness/check_ps1_match.sh all
+python3 tools/harness/hazard_scan.py --baseline docs/hazards.baseline.json
+```
+Log:
+
+### T11 - Arena, EXE loader and globals
+Status: todo
+Depends: T10
+Context: ARCHITECTURE section 3.
+Steps:
+1. `port/src/runtime/arena.c`: allocate the arena (2 MB + scratchpad + guard pages), `PSX_ADDR/PSX_LOAD/
+   PSX_STORE` implementations, mirror handling (0x00/0x80/0xA0 segments), bounds checks in Debug.
+2. EXE loader: read `SCES_015.64` from the disc (via the CD HAL from T15, or a temporary file path), parse the
+   PS-EXE header, copy text+data to the arena, zero bss, set the initial `$gp`-relative assumptions if any.
+3. Debug self-check: for every C-initialised global in `src/`, compare the compiled initialiser with the bytes
+   loaded from the EXE; report mismatches (they reveal binding or decomp mistakes).
+Acceptance:
+- [ ] Unit test: after load, known values match (`D_800AFB10_modeTable` entries, string tables).
+- [ ] Self-check reports zero mismatches, or each one is explained in the Log.
+Verify:
+```sh
+ctest --test-dir build/native -R arena
+```
+Log:
+
+### T12 - Dispatch table and overlay manager
+Status: todo
+Depends: T11
+Context: ARCHITECTURE section 3 ("Function pointers", "Overlays"); FACTS "Main loop and modes".
+Steps:
+1. `port/gen/dispatch.py` -> `build/native/gen/dispatch.c`: map PS1 code address -> native function for the main
+   EXE, and (overlay id, address) -> function for overlays and minigame EXEs.
+2. Overlay manager: hook the end of `Cd_ReadFile` into the overlay slot; identify the overlay by file id and
+   verify by hash of its first bytes; switch the active sub-table. Same for minigame EXE loads
+   (`Cd_LoadExe_80011C1C`, `Minigame_Run_80011A2C`).
+3. `PSX_CALL` implementation with a clear fatal error naming the address and resident overlay on a miss.
+4. Unit test: every mode-table handler in `D_800AFB10_modeTable` resolves with the right overlay resident.
+Acceptance:
+- [ ] `dispatch` test passes; zero unresolved addresses among all `func_ptr_literal` sites and data tables
+      holding code pointers (scan the arena for words in code ranges that are function starts).
+Verify:
+```sh
+ctest --test-dir build/native -R dispatch
+```
+Log:
+
+### T13 - Hardware registers, interrupts, timers
+Status: todo
+Depends: T10
+Context: hazard class `hw_register` (38 sites), Psy-Q `SetRCnt/GetRCnt/StartRCnt`, `EnterCriticalSection`,
+event and callback functions.
+Steps:
+1. List each hardware-register access site with its purpose (in FACTS.md). Replace with HAL calls under
+   `#ifdef APE_NATIVE`.
+2. Root counters: emulate on the virtual clock (the game reads them for timing, e.g. `VSync(1)` deltas).
+3. Interrupt/callback API: `VSyncCallback`, `DrawSyncCallback`, `CdReadyCallback`, events: run on the game
+   thread at the right virtual times.
+Acceptance:
+- [ ] No hardware-register literal remains outside `#ifdef` blocks in native compilation (`-Werror` on a check macro).
+- [ ] PS1 match green.
+Verify:
+```sh
+bash tools/harness/check_ps1_match.sh all && ctest --test-dir build/native -R timers
+```
+Log:
+
+### T14 - Software GTE (bit-exact)
+Status: todo
+Depends: T10
+Context: ARCHITECTURE 8.5; `include/inline_n.h`, `include/gte_extra.h`, `include/gte_macros.inc`.
+Steps:
+1. Capture vectors: a Redux Lua or GDB script that logs GTE command inputs/outputs while the attract demos
+   run (registers before/after, flags). Store under `build/` (not git: derived from game execution).
+2. Implement `port/src/hal/gte/gte.c`: registers, all commands used, flag computation, UNR divide table.
+3. Map every `gte_*` macro to the C implementation natively.
+4. Leave the precision side-table hooks (8.3) as no-ops for now, but in the API.
+Acceptance:
+- [ ] 100% of captured vectors match bit-for-bit, including FLAG.
+Verify:
+```sh
+ctest --test-dir build/native -R gte
+```
+Log:
+
+### T15 - CD HAL: CUE/BIN, ISO9660, file table, XA sectors
+Status: todo
+Depends: T10
+Context: ARCHITECTURE section 6; `src/game/core/cdload.c`.
+Steps:
+1. CUE parser, MODE2/2352 reader with subheader access (XA), ISO9660 reader.
+2. Implement the Psy-Q `Cd*` calls the game uses (`CdControl`, `CdRead`, `CdSync`, `CdReady`, `CdSearchFile`,
+   ...: list from psyq_surface.md) with callback semantics on the virtual clock.
+3. Timing modes: instant (default) and emulated (approximate 2x drive speed) for vanilla-timing tests.
+4. SHA-1 verification of the dump; `.sbi` loading for LibCrypt answers.
+5. Native versions of the handwritten-asm functions (ARCHITECTURE section 6), with tests.
+Acceptance:
+- [ ] `iso_cue` test: file table matches `tools/data/images.json` sizes/LBAs.
+- [ ] Overlay loads produce byte-identical slot contents vs the extracted files in `orig/`.
+Verify:
+```sh
+ctest --test-dir build/native -R "iso_cue|lz_bns0CF000|cd_"
+```
+Log:
+
+### T16 - Game thread, virtual clock and boot
+Status: todo
+Depends: T05, T11, T12, T13, T15
+Context: ADR-002, ARCHITECTURE section 7.
+Steps:
+1. Production version of the T05 game thread; `VSync(0/1/n)` semantics exactly as Psy-Q (return values used by
+   the game: `VSync(1)` returns the horizontal counter / time, check usage in FACTS).
+2. Boot: load the EXE, run `Game_Main_8005BDE0` on the game thread (the crt0 replacement sets up whatever
+   the crt0 did: bss clear done by the loader, stack is native).
+3. `ape_headless`: options from ARCHITECTURE section 5; stub GPU (accept and discard OTs) and silent SPU so logic runs.
+4. Run until the title screen; fix every stub abort on the way (implement or justify a no-op in the Log).
+Acceptance:
+- [ ] `ape_headless --ticks 1500` reaches the title mode (`game.gameMode` == title) without aborts.
+Verify:
+```sh
+build/native/ape_headless --disc "Ape Escape (Europe)/Ape Escape (Europe).cue" --vanilla --ticks 1500 --print-mode
+```
+Log:
+
+### T17 - Trace parity with PCSX-Redux (milestone M1)
+Status: todo
+Depends: T04, T14, T16
+Context: docs/TESTING.md section 3.
+Steps:
+1. `port/src/debug/state_trace.c`: same JSONL schema and FNV hash as `redux_trace.lua`, emitted at the same point
+   (flip applied).
+2. Diff scenario 1 and 2 traces; for each divergence find the root cause (missing HAL behaviour, timing, a
+   wrong binding) and fix it; record each cause in FACTS.md.
+3. Add the parity run to `tools/harness/dev.sh parity` and make it part of the review checklist.
+Acceptance:
+- [ ] Boot-to-title and every attract demo: `trace_diff.py` exit 0 over the full scenario length.
+- [ ] Hash ranges agree too, or each difference is documented and excluded with a reason.
+Verify:
+```sh
+bash tools/harness/dev.sh parity
+```
+Log:
+
+### T17b - Import PCSX-Redux save states into the native arena
+Status: todo
+Depends: T17
+Context: lets traces start anywhere in the game (TESTING scenario 4).
+Steps:
+1. Read Redux's save-state format (version you use), extract RAM, scratchpad, VRAM, SPU RAM/registers, GTE regs,
+   CD state; map into native state; restart the game thread per ADR-007 (needs T91a's mechanism or a simpler
+   "start of in-game tick" restart).
+2. Trace from a mid-stage Redux state on both sides.
+Acceptance:
+- [ ] A mid-stage scenario traces identically for 1,000 ticks.
+Verify:
+```sh
+bash tools/harness/dev.sh parity --scenario midstage_1
+```
+Log:

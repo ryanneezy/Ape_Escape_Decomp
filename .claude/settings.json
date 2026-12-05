@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/harness/*)",
+      "Bash(bash tools/harness/*)",
+      "Bash(bash build.sh*)",
+      "Bash(bash tools/run.sh*)",
+      "Bash(python3 tools/ape.py *)",
+      "Bash(cmake *)",
+      "Bash(ctest *)",
+      "Bash(ninja *)",
+      "Bash(xcodebuild *)",
+      "Bash(build/native/ape_headless *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git worktree *)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf src*)",
+      "Bash(rm -rf include*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/harness/hooks/post_edit.py\"" }
+        ]
+      }
+    ]
+  }
+}

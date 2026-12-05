@@ -1,0 +1,28 @@
+{
+  "_doc": [
+    "Fields sampled once per game tick by BOTH tracers: the PCSX-Redux Lua tracer (redux_trace.lua) and the",
+    "native tracer (port/src/debug/state_trace.c, task T17). Addresses are PS1 RAM addresses. Under the",
+    "PSX memory model (docs/DECISIONS.md ADR-001) the native build keeps the same addresses inside its arena,",
+    "so both sides read the very same bytes. Offsets come from include/game.h and include/player.h; T04 must",
+    "re-verify each one against the headers before the first trace is trusted, and add fields as phases need them.",
+    "type: u8 s8 u16 s16 u32 s32. tol: allowed absolute difference (0 = exact)."
+  ],
+  "tick_source": "Game_VSyncCallback_8005CF54 runs every vblank (50 Hz); a game tick is one Gfx_QueueFlip_8005DF10 (every 2 vblanks).",
+  "fields": [
+    {"name": "game.gameMode",    "addr": "0x800F4538", "type": "u16", "tol": 0, "note": "D_800EC410_game + 0x8128"},
+    {"name": "game.stage",       "addr": "0x800F453C", "type": "u16", "tol": 0, "note": "+0x812C"},
+    {"name": "game.room",        "addr": "0x800F453E", "type": "u16", "tol": 0, "note": "+0x812E"},
+    {"name": "game.lives",       "addr": "0x800F4554", "type": "u16", "tol": 0, "note": "+0x8144"},
+    {"name": "game.stageClock",  "addr": "0x800F4558", "type": "s32", "tol": 0, "note": "+0x8148, PAL vblanks"},
+    {"name": "game.freezeFlags", "addr": "0x800F4510", "type": "s32", "tol": 0, "note": "+0x8100"},
+    {"name": "game.playerMode",  "addr": "0x800F4568", "type": "u16", "tol": 0, "note": "+0x8158"},
+    {"name": "player.posX",      "addr": "0x800EC2C4", "type": "s32", "tol": 0, "note": "D_800EC2A0_player + 0x24"},
+    {"name": "player.posY",      "addr": "0x800EC2C8", "type": "s32", "tol": 0, "note": "+0x28"},
+    {"name": "player.posZ",      "addr": "0x800EC2CC", "type": "s32", "tol": 0, "note": "+0x2C"},
+    {"name": "player.state",     "addr": "0x800EC2FE", "type": "u16", "tol": 0, "note": "D_800EC2FE_playerState"}
+  ],
+  "ram_hashes": [
+    {"name": "main_bss_data", "from": "0x800A5000", "to": "0x80100000", "note": "main EXE data + bss + heap start; refine in T04"},
+    {"name": "overlay_slot",  "from": "0x80136000", "to": "0x80180000", "note": "KKIIDDZZ overlay code+data slot"}
+  ]
+}

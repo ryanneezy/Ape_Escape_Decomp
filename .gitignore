@@ -9,3 +9,11 @@
 /asm/
 .DS_Store
 __pycache__/
+
+# Native port
+/port/build*/
+/traces/*.jsonl
+
+# Save data
+*.mcr
+*.state
