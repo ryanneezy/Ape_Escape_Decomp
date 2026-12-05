@@ -4,7 +4,7 @@ Goal: the game drawn correctly at 1x original precision in a macOS window via Me
 Redux, with FMVs.
 
 ### T20 - GPU HLE: OT walker, packet decoder, VRAM shadow
-Status: doing
+Status: review
 Depends: T16
 Context: ARCHITECTURE 8.1; FACTS "Rendering".
 Steps:
@@ -29,7 +29,7 @@ Log:
   new gpu test. PS1 match all, hazard scan green. Next: reference rasterizer.
 
 ### T21 - Metal renderer (1x, exact mode)
-Status: todo
+Status: doing
 Depends: T20
 Context: ARCHITECTURE 8.2, ADR-003.
 Steps:
@@ -47,6 +47,24 @@ build/native/ape_headless --vanilla --renderer metal --dump-frames build/frames_
 python3 tools/harness/render_diff.py build/frames_ref build/frames_metal
 ```
 Log:
+- 2026-12-05: Steps 1-3 implemented in port/src/render/metal/:
+  1. Metal shaders (psx_shaders.metal): vertex shader converts PS1 screen coords
+     to NDC; fragment shader handles 4-bit/8-bit CLUT and 15-bit direct texture
+     modes, texture windows, transparent black discard, vertex color modulation
+     (or raw texture), PS1 semi-transparency via framebuffer fetch (all 4 blend
+     modes: B/2+F/2, B+F, B-F, B+F/4), mask bit support.
+  2. CPU-side batcher (metal_renderer.m): receives GpuCmd from OT walker,
+     batches by uniform state, emits triangles (tris, quads split to 2 tris,
+     rects as 2 tris, lines expanded to thin quads). One render pass per flush.
+     Max 64K vertices, 4K batches. VRAM texture is R16Uint 1024x512 with
+     dirty-rect upload. Render target is BGRA8 1024x512 at 1x.
+  3. Display: render target holds full VRAM; presentation crops to display area
+     (PutDispEnv x/y/w/h). PAL 320x256 is the game's primary mode.
+  .metal shader compiles and links with xcrun metal/metallib. Obj-C renderer
+  compiles with -fobjc-arc. CMake adds ape_metal static library (Apple only),
+  compiles metallib from .metal source. Metal framework linked.
+  Render diff acceptance needs T22 app shell to run with --renderer metal.
+  11/11 ctests pass, PS1 match, hazard scan green.
 
 ### T22 - macOS app shell
 Status: todo

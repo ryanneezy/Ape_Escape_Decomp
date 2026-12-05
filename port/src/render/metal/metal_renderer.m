@@ -1,0 +1,345 @@
+/* metal_renderer.m: Metal PS1 GPU renderer (T21).
+ *
+ * Creates pipeline states, manages the VRAM texture, batches
+ * GPU commands into vertex buffers, and renders with the PSX
+ * fragment shader (framebuffer fetch for semi-transparency). */
+
+#import <Metal/Metal.h>
+#import <simd/simd.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "metal_renderer.h"
+#include "gpu_types.h"
+
+/* Must match psx_shaders.metal */
+typedef struct {
+    simd_float2 pos;
+    simd_float4 color;
+    simd_float2 uv;
+} MetalPsxVertex;
+
+typedef struct {
+    simd_float2 viewport_size;
+    simd_float2 draw_offset;
+    uint32_t texpage;
+    uint32_t clut;
+    uint32_t tex_window;
+    uint32_t flags;
+    uint32_t mask_set;
+    uint32_t mask_check;
+} MetalPsxUniforms;
+
+/* Batch: a run of triangles sharing the same state. */
+typedef struct {
+    MetalPsxUniforms uniforms;
+    uint32_t first_vertex;
+    uint32_t vertex_count;
+} MetalBatch;
+
+#define MAX_VERTICES (64 * 1024)
+#define MAX_BATCHES  4096
+
+struct MetalRenderer {
+    id<MTLDevice>              device;
+    id<MTLCommandQueue>        queue;
+    id<MTLRenderPipelineState> pipeline;
+    id<MTLTexture>             vram_tex;      /* 1024x512 R16Uint */
+    id<MTLTexture>             render_target;  /* BGRA8 for display */
+    id<MTLBuffer>              vertex_buf;
+    id<MTLBuffer>              uniform_buf;
+
+    MetalPsxVertex  *vertices;
+    uint32_t         vertex_count;
+    MetalBatch       batches[MAX_BATCHES];
+    uint32_t         batch_count;
+
+    /* Current draw state. */
+    MetalPsxUniforms cur_uniforms;
+
+    /* Display area (from PutDispEnv). */
+    uint16_t disp_x, disp_y, disp_w, disp_h;
+};
+
+/* ---- Create / Destroy ---- */
+
+MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
+    MetalRenderer *r = calloc(1, sizeof(MetalRenderer));
+    if (!r) return NULL;
+
+    r->device = device;
+    r->queue = [device newCommandQueue];
+
+    /* Load shader library from default. */
+    NSError *err = nil;
+    NSString *shaderPath = [[NSBundle mainBundle] pathForResource:@"psx_shaders" ofType:@"metallib"];
+    id<MTLLibrary> lib = nil;
+    if (shaderPath) {
+        NSURL *shaderURL = [NSURL fileURLWithPath:shaderPath];
+        lib = [device newLibraryWithURL:shaderURL error:&err];
+    }
+    if (!lib) {
+        /* Try default library (shaders compiled into the binary). */
+        lib = [device newDefaultLibrary];
+    }
+
+    id<MTLFunction> vertFunc = [lib newFunctionWithName:@"psx_vertex"];
+    id<MTLFunction> fragFunc = [lib newFunctionWithName:@"psx_fragment"];
+
+    /* Vertex descriptor. */
+    MTLVertexDescriptor *vdesc = [MTLVertexDescriptor vertexDescriptor];
+    vdesc.attributes[0].format = MTLVertexFormatFloat2;
+    vdesc.attributes[0].offset = offsetof(MetalPsxVertex, pos);
+    vdesc.attributes[0].bufferIndex = 0;
+    vdesc.attributes[1].format = MTLVertexFormatFloat4;
+    vdesc.attributes[1].offset = offsetof(MetalPsxVertex, color);
+    vdesc.attributes[1].bufferIndex = 0;
+    vdesc.attributes[2].format = MTLVertexFormatFloat2;
+    vdesc.attributes[2].offset = offsetof(MetalPsxVertex, uv);
+    vdesc.attributes[2].bufferIndex = 0;
+    vdesc.layouts[0].stride = sizeof(MetalPsxVertex);
+    vdesc.layouts[0].stepFunction = MTLVertexStepFunctionPerVertex;
+
+    /* Pipeline. */
+    MTLRenderPipelineDescriptor *pdesc = [[MTLRenderPipelineDescriptor alloc] init];
+    pdesc.vertexFunction = vertFunc;
+    pdesc.fragmentFunction = fragFunc;
+    pdesc.vertexDescriptor = vdesc;
+    pdesc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+    /* Enable blending only for programmable blending via framebuffer fetch —
+     * the actual blending is done in the shader, so we disable fixed-function. */
+    pdesc.colorAttachments[0].blendingEnabled = NO;
+
+    r->pipeline = [device newRenderPipelineStateWithDescriptor:pdesc error:&err];
+    if (!r->pipeline) {
+        NSLog(@"metal_renderer: pipeline creation failed: %@", err);
+        free(r);
+        return NULL;
+    }
+
+    /* VRAM texture: 1024x512, R16Uint. */
+    MTLTextureDescriptor *tdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Uint
+                                                                                    width:1024
+                                                                                   height:512
+                                                                                mipmapped:NO];
+    tdesc.usage = MTLTextureUsageShaderRead;
+    tdesc.storageMode = MTLStorageModeShared;
+    r->vram_tex = [device newTextureWithDescriptor:tdesc];
+
+    /* Render target: BGRA8 at 1x (1024x512 for now; presentation crops to display area). */
+    MTLTextureDescriptor *rtdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:1024
+                                                                                    height:512
+                                                                                 mipmapped:NO];
+    rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    rtdesc.storageMode = MTLStorageModePrivate;
+    r->render_target = [device newTextureWithDescriptor:rtdesc];
+
+    /* Vertex buffer. */
+    r->vertex_buf = [device newBufferWithLength:MAX_VERTICES * sizeof(MetalPsxVertex)
+                                        options:MTLResourceStorageModeShared];
+    r->vertices = (MetalPsxVertex *)[r->vertex_buf contents];
+
+    r->disp_x = 0; r->disp_y = 0;
+    r->disp_w = 320; r->disp_h = 240;
+
+    return r;
+}
+
+void metal_renderer_destroy(MetalRenderer *r) {
+    if (!r) return;
+    free(r);
+}
+
+/* ---- Helpers ---- */
+
+static inline simd_float4 color_to_float4(uint8_t r, uint8_t g, uint8_t b) {
+    return (simd_float4){r / 255.0f, g / 255.0f, b / 255.0f, 1.0f};
+}
+
+static uint32_t pack_tex_window(const GpuDrawEnv *env) {
+    return (uint32_t)env->tex_win_mask_x
+         | ((uint32_t)env->tex_win_mask_y << 5)
+         | ((uint32_t)env->tex_win_ofs_x << 10)
+         | ((uint32_t)env->tex_win_ofs_y << 15);
+}
+
+static uint32_t make_flags(const GpuCmd *cmd, const GpuDrawEnv *env) {
+    uint32_t f = 0;
+    if (cmd->textured)   f |= 1;
+    if (cmd->semi_trans)  f |= 2;
+    if (cmd->shade_tex)   f |= 4; /* raw texture = no vertex color modulation */
+    if (env->dither)      f |= 8;
+    f |= ((uint32_t)(env->tpage >> 5) & 3) << 4; /* STP mode from tpage bits 5-6 */
+    return f;
+}
+
+static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env) {
+    MetalPsxUniforms u;
+    u.viewport_size = (simd_float2){1024.0f, 512.0f};
+    u.draw_offset = (simd_float2){(float)env->ofs_x, (float)env->ofs_y};
+    u.texpage = env->tpage;
+    u.clut = (cmd->n_verts > 0) ? cmd->v[0].clut : 0;
+    u.tex_window = pack_tex_window(env);
+    u.flags = make_flags(cmd, env);
+    u.mask_set = env->set_mask;
+    u.mask_check = env->check_mask;
+    return u;
+}
+
+static int uniforms_eq(const MetalPsxUniforms *a, const MetalPsxUniforms *b) {
+    return memcmp(a, b, sizeof(MetalPsxUniforms)) == 0;
+}
+
+static void emit_vertex(MetalRenderer *r, float x, float y,
+                        uint8_t cr, uint8_t cg, uint8_t cb,
+                        float u, float v) {
+    if (r->vertex_count >= MAX_VERTICES) return;
+    MetalPsxVertex *vt = &r->vertices[r->vertex_count++];
+    vt->pos = (simd_float2){x, y};
+    vt->color = color_to_float4(cr, cg, cb);
+    vt->uv = (simd_float2){u, v};
+}
+
+static void start_batch(MetalRenderer *r, const MetalPsxUniforms *u) {
+    if (r->batch_count >= MAX_BATCHES) return;
+    MetalBatch *b = &r->batches[r->batch_count++];
+    b->uniforms = *u;
+    b->first_vertex = r->vertex_count;
+    b->vertex_count = 0;
+}
+
+static void end_batch_vertices(MetalRenderer *r) {
+    if (r->batch_count == 0) return;
+    MetalBatch *b = &r->batches[r->batch_count - 1];
+    b->vertex_count = r->vertex_count - b->first_vertex;
+}
+
+/* ---- Submit commands ---- */
+
+void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv *env) {
+    if (!r) return;
+
+    MetalPsxUniforms u = make_uniforms(cmd, env);
+
+    /* Start a new batch if state changed. */
+    if (r->batch_count == 0 || !uniforms_eq(&u, &r->batches[r->batch_count - 1].uniforms)) {
+        if (r->batch_count > 0) end_batch_vertices(r);
+        start_batch(r, &u);
+    }
+
+    const GpuVertex *v = cmd->v;
+    int is_tri = (cmd->kind == GPU_CMD_POLY_F3 || cmd->kind == GPU_CMD_POLY_FT3 ||
+                  cmd->kind == GPU_CMD_POLY_G3 || cmd->kind == GPU_CMD_POLY_GT3);
+    int is_quad = (cmd->kind == GPU_CMD_POLY_F4 || cmd->kind == GPU_CMD_POLY_FT4 ||
+                   cmd->kind == GPU_CMD_POLY_G4 || cmd->kind == GPU_CMD_POLY_GT4);
+    int is_rect = (cmd->kind == GPU_CMD_RECT || cmd->kind == GPU_CMD_RECT_1 ||
+                   cmd->kind == GPU_CMD_RECT_8 || cmd->kind == GPU_CMD_RECT_16 ||
+                   cmd->kind == GPU_CMD_SPRT || cmd->kind == GPU_CMD_SPRT_8 ||
+                   cmd->kind == GPU_CMD_SPRT_16);
+    int is_line = (cmd->kind == GPU_CMD_LINE_F2 || cmd->kind == GPU_CMD_LINE_G2);
+
+    if (is_tri) {
+        for (int i = 0; i < 3; i++)
+            emit_vertex(r, v[i].x, v[i].y, v[i].r, v[i].g, v[i].b, v[i].u, v[i].v);
+    } else if (is_quad) {
+        /* PS1 quad vertex order: 0,1,2 and 1,2,3. */
+        emit_vertex(r, v[0].x, v[0].y, v[0].r, v[0].g, v[0].b, v[0].u, v[0].v);
+        emit_vertex(r, v[1].x, v[1].y, v[1].r, v[1].g, v[1].b, v[1].u, v[1].v);
+        emit_vertex(r, v[2].x, v[2].y, v[2].r, v[2].g, v[2].b, v[2].u, v[2].v);
+        emit_vertex(r, v[1].x, v[1].y, v[1].r, v[1].g, v[1].b, v[1].u, v[1].v);
+        emit_vertex(r, v[2].x, v[2].y, v[2].r, v[2].g, v[2].b, v[2].u, v[2].v);
+        emit_vertex(r, v[3].x, v[3].y, v[3].r, v[3].g, v[3].b, v[3].u, v[3].v);
+    } else if (is_rect) {
+        float x0 = v[0].x, y0 = v[0].y;
+        float x1 = x0 + cmd->rect_w, y1 = y0 + cmd->rect_h;
+        uint8_t cr = v[0].r, cg = v[0].g, cb = v[0].b;
+        float u0 = v[0].u, v0_ = v[0].v;
+        float u1 = u0 + cmd->rect_w, v1 = v0_ + cmd->rect_h;
+
+        emit_vertex(r, x0, y0, cr, cg, cb, u0, v0_);
+        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_);
+        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1);
+        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_);
+        emit_vertex(r, x1, y1, cr, cg, cb, u1, v1);
+        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1);
+    } else if (is_line) {
+        float dx = v[1].x - v[0].x;
+        float dy = v[1].y - v[0].y;
+        float len = sqrtf(dx*dx + dy*dy);
+        if (len < 0.001f) len = 1.0f;
+        float nx = -dy / len * 0.5f;
+        float ny =  dx / len * 0.5f;
+
+        emit_vertex(r, v[0].x + nx, v[0].y + ny, v[0].r, v[0].g, v[0].b, 0, 0);
+        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0);
+        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0);
+        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0);
+        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0);
+        emit_vertex(r, v[1].x - nx, v[1].y - ny, v[1].r, v[1].g, v[1].b, 0, 0);
+    }
+    /* GPU_CMD_FILL, GPU_CMD_COPY_VRAM, GPU_CMD_LOAD_IMAGE, GPU_CMD_STORE_IMAGE,
+     * GPU_CMD_DRAW_MODE..GPU_CMD_MASK_BIT are handled by VRAM ops, not draws. */
+}
+
+/* ---- Flush: encode and submit the render pass ---- */
+
+void metal_renderer_flush(MetalRenderer *r) {
+    if (!r || r->batch_count == 0) return;
+
+    /* Close the last batch. */
+    end_batch_vertices(r);
+
+    id<MTLCommandBuffer> cmdBuf = [r->queue commandBuffer];
+
+    MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+    rpd.colorAttachments[0].texture = r->render_target;
+    rpd.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+    id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
+    [enc setRenderPipelineState:r->pipeline];
+    [enc setVertexBuffer:r->vertex_buf offset:0 atIndex:0];
+    [enc setFragmentTexture:r->vram_tex atIndex:0];
+
+    for (uint32_t i = 0; i < r->batch_count; i++) {
+        MetalBatch *b = &r->batches[i];
+        if (b->vertex_count == 0) continue;
+
+        [enc setVertexBytes:&b->uniforms length:sizeof(MetalPsxUniforms) atIndex:1];
+        [enc setFragmentBytes:&b->uniforms length:sizeof(MetalPsxUniforms) atIndex:1];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle
+                vertexStart:b->first_vertex
+                vertexCount:b->vertex_count];
+    }
+
+    [enc endEncoding];
+    [cmdBuf commit];
+
+    /* Reset for next frame. */
+    r->vertex_count = 0;
+    r->batch_count = 0;
+}
+
+/* ---- VRAM texture upload ---- */
+
+void metal_renderer_upload_vram(MetalRenderer *r, int x, int y, int w, int h) {
+    if (!r) return;
+    extern uint16_t *vram_ptr(void);
+    uint16_t *vram = vram_ptr();
+    if (!vram) return;
+
+    MTLRegion region = MTLRegionMake2D(x, y, w, h);
+    [r->vram_tex replaceRegion:region
+                   mipmapLevel:0
+                     withBytes:&vram[y * 1024 + x]
+                   bytesPerRow:1024 * sizeof(uint16_t)];
+}
+
+void metal_renderer_upload_vram_full(MetalRenderer *r) {
+    metal_renderer_upload_vram(r, 0, 0, 1024, 512);
+}
+
+void *metal_renderer_display_texture(MetalRenderer *r) {
+    return (__bridge void *)r->render_target;
+}

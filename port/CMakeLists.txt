@@ -119,6 +119,35 @@ target_compile_options(ape_core PRIVATE
 # Compile with -fcommon so tentative data defs merge, and use linker dedup.
 set_source_files_properties(${GAME_OVERLAY_SRC} PROPERTIES COMPILE_OPTIONS "-fcommon")
 
+# --- Metal renderer (Apple only, not in headless) ---
+if(APPLE)
+    file(GLOB METAL_RENDER_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal/*.m")
+    add_library(ape_metal STATIC ${METAL_RENDER_SRC})
+    target_link_libraries(ape_metal PUBLIC ape_flags)
+    target_include_directories(ape_metal PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu")
+    target_link_libraries(ape_metal PUBLIC "-framework Metal" "-framework Foundation")
+    set_source_files_properties(${METAL_RENDER_SRC} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+
+    # Compile .metal shaders into a metallib.
+    set(METAL_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal/psx_shaders.metal")
+    set(METAL_AIR "${CMAKE_BINARY_DIR}/psx_shaders.air")
+    set(METAL_LIB "${CMAKE_BINARY_DIR}/psx_shaders.metallib")
+    add_custom_command(
+        OUTPUT ${METAL_AIR}
+        COMMAND xcrun -sdk macosx metal -c ${METAL_SHADER} -o ${METAL_AIR}
+        DEPENDS ${METAL_SHADER}
+        COMMENT "Compiling Metal shaders")
+    add_custom_command(
+        OUTPUT ${METAL_LIB}
+        COMMAND xcrun -sdk macosx metallib ${METAL_AIR} -o ${METAL_LIB}
+        DEPENDS ${METAL_AIR}
+        COMMENT "Linking Metal shader library")
+    add_custom_target(metal_shaders DEPENDS ${METAL_LIB})
+    add_dependencies(ape_metal metal_shaders)
+endif()
+
 # --- Headless runner ---
 add_executable(ape_headless src/headless/main.c)
 target_link_libraries(ape_headless PRIVATE ape_core)
