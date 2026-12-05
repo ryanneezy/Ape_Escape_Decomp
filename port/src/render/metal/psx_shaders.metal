@@ -12,6 +12,7 @@ struct PsxVertex {
     float2 pos      [[attribute(0)]];  /* screen position (PS1 coords) */
     float4 color    [[attribute(1)]];  /* RGBA, 0-1 */
     float2 uv       [[attribute(2)]];  /* texcoord in texpage pixel space */
+    float4 pgxp     [[attribute(3)]];  /* T81: xyz = float pos + 1/z, w = valid flag */
 };
 
 /* Per-draw uniforms pushed via constant buffer. */
@@ -26,6 +27,8 @@ struct PsxUniforms {
                                bits 4-5: semi-transparency mode */
     uint   mask_set;        /* GP0 E6: set mask bit on write */
     uint   mask_check;      /* GP0 E6: check mask bit before write */
+    uint   filter_mode;     /* T83: 0=nearest, 1=bilinear */
+    uint   pgxp_enabled;    /* T81: use PGXP float positions when vertex has valid data */
 };
 
 struct VertexOut {
@@ -38,7 +41,12 @@ struct VertexOut {
 vertex VertexOut psx_vertex(PsxVertex in [[stage_in]],
                             constant PsxUniforms &u [[buffer(1)]]) {
     VertexOut out;
-    float2 p = in.pos + u.draw_offset;
+    float2 p;
+    if (u.pgxp_enabled && in.pgxp.w > 0.5) {
+        p = float2(in.pgxp.x, in.pgxp.y) + u.draw_offset;
+    } else {
+        p = in.pos + u.draw_offset;
+    }
     out.position = float4(
         (p.x / u.viewport_size.x) * 2.0 - 1.0,
         1.0 - (p.y / u.viewport_size.y) * 2.0,
@@ -110,6 +118,47 @@ inline half4 sample_texel(texture2d<uint, access::read> vram,
     return half4(r, g, b, a);
 }
 
+/* T83: Bilinear texture filtering with PS1-aware transparency handling.
+ * Samples 4 neighbors; transparent texels get zero weight and their
+ * share is redistributed among opaque neighbors. If all are transparent,
+ * returns transparent. */
+inline half4 sample_texel_filtered(texture2d<uint, access::read> vram,
+                                   float2 uv, uint texpage, uint clut_packed,
+                                   uint tex_window, uint filter_mode) {
+    if (filter_mode == 0u)
+        return sample_texel(vram, uv, texpage, clut_packed, tex_window);
+
+    float fu = uv.x - 0.5f;
+    float fv = uv.y - 0.5f;
+    float u0 = floor(fu);
+    float v0 = floor(fv);
+    float frac_u = fu - u0;
+    float frac_v = fv - v0;
+
+    half4 s00 = sample_texel(vram, float2(u0,       v0),       texpage, clut_packed, tex_window);
+    half4 s10 = sample_texel(vram, float2(u0 + 1.0f, v0),      texpage, clut_packed, tex_window);
+    half4 s01 = sample_texel(vram, float2(u0,       v0 + 1.0f), texpage, clut_packed, tex_window);
+    half4 s11 = sample_texel(vram, float2(u0 + 1.0f, v0 + 1.0f), texpage, clut_packed, tex_window);
+
+    half w00 = half((1.0f - frac_u) * (1.0f - frac_v));
+    half w10 = half(frac_u * (1.0f - frac_v));
+    half w01 = half((1.0f - frac_u) * frac_v);
+    half w11 = half(frac_u * frac_v);
+
+    if (s00.a < 0.5h) w00 = 0.0h;
+    if (s10.a < 0.5h) w10 = 0.0h;
+    if (s01.a < 0.5h) w01 = 0.0h;
+    if (s11.a < 0.5h) w11 = 0.0h;
+
+    half wsum = w00 + w10 + w01 + w11;
+    if (wsum < 0.001h)
+        return half4(0.0h, 0.0h, 0.0h, 0.0h);
+
+    half inv = 1.0h / wsum;
+    half3 rgb = (s00.rgb * w00 + s10.rgb * w10 + s01.rgb * w01 + s11.rgb * w11) * inv;
+    return half4(rgb, 1.0h);
+}
+
 /* Encode a color back to R5G5B5 for VRAM write. */
 inline uint encode_r5g5b5(half4 c, uint mask_set) {
     uint r = uint(clamp(c.r * 31.0h + 0.5h, 0.0h, 31.0h));
@@ -147,8 +196,9 @@ fragment FragOut psx_fragment(VertexOut in [[stage_in]],
 
     half4 color;
     if (textured) {
-        half4 texel = sample_texel(vram, in.uv, u.texpage, u.clut, u.tex_window);
-        if (texel.a < 0.5h) discard_fragment(); /* transparent black texel */
+        half4 texel = sample_texel_filtered(vram, in.uv, u.texpage, u.clut,
+                                              u.tex_window, u.filter_mode);
+        if (texel.a < 0.5h) discard_fragment();
 
         if (raw_tex) {
             color = texel;

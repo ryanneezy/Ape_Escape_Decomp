@@ -11,12 +11,14 @@
 
 #include "metal_renderer.h"
 #include "gpu_types.h"
+#include "native/port_settings.h"
 
 /* Must match psx_shaders.metal */
 typedef struct {
     simd_float2 pos;
     simd_float4 color;
     simd_float2 uv;
+    simd_float4 pgxp;      /* T81: xyz = float pos + 1/z, w = valid flag */
 } MetalPsxVertex;
 
 typedef struct {
@@ -28,6 +30,8 @@ typedef struct {
     uint32_t flags;
     uint32_t mask_set;
     uint32_t mask_check;
+    uint32_t filter_mode;   /* T83: 0=nearest, 1=bilinear */
+    uint32_t pgxp_enabled;  /* T81 */
 } MetalPsxUniforms;
 
 /* Batch: a run of triangles sharing the same state. */
@@ -97,6 +101,9 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
     vdesc.attributes[2].format = MTLVertexFormatFloat2;
     vdesc.attributes[2].offset = offsetof(MetalPsxVertex, uv);
     vdesc.attributes[2].bufferIndex = 0;
+    vdesc.attributes[3].format = MTLVertexFormatFloat4;
+    vdesc.attributes[3].offset = offsetof(MetalPsxVertex, pgxp);
+    vdesc.attributes[3].bufferIndex = 0;
     vdesc.layouts[0].stride = sizeof(MetalPsxVertex);
     vdesc.layouts[0].stepFunction = MTLVertexStepFunctionPerVertex;
 
@@ -184,6 +191,8 @@ static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env) 
     u.flags = make_flags(cmd, env);
     u.mask_set = env->set_mask;
     u.mask_check = env->check_mask;
+    u.filter_mode = ae_vanilla_mode() ? 0 : (uint32_t)ae_tex_filter();
+    u.pgxp_enabled = !ae_vanilla_mode();
     return u;
 }
 
@@ -193,12 +202,14 @@ static int uniforms_eq(const MetalPsxUniforms *a, const MetalPsxUniforms *b) {
 
 static void emit_vertex(MetalRenderer *r, float x, float y,
                         uint8_t cr, uint8_t cg, uint8_t cb,
-                        float u, float v) {
+                        float u, float v,
+                        float pgxp_x, float pgxp_y, float pgxp_w, int pgxp_valid) {
     if (r->vertex_count >= MAX_VERTICES) return;
     MetalPsxVertex *vt = &r->vertices[r->vertex_count++];
     vt->pos = (simd_float2){x, y};
     vt->color = color_to_float4(cr, cg, cb);
     vt->uv = (simd_float2){u, v};
+    vt->pgxp = (simd_float4){pgxp_x, pgxp_y, pgxp_w, pgxp_valid ? 1.0f : 0.0f};
 }
 
 static void start_batch(MetalRenderer *r, const MetalPsxUniforms *u) {
@@ -239,17 +250,16 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
                    cmd->kind == GPU_CMD_SPRT_16);
     int is_line = (cmd->kind == GPU_CMD_LINE_F2 || cmd->kind == GPU_CMD_LINE_G2);
 
+    #define EMIT_V(idx) emit_vertex(r, v[idx].x, v[idx].y, v[idx].r, v[idx].g, v[idx].b, \
+        v[idx].u, v[idx].v, v[idx].pgxp_x, v[idx].pgxp_y, v[idx].pgxp_w, v[idx].pgxp_valid)
+
     if (is_tri) {
         for (int i = 0; i < 3; i++)
-            emit_vertex(r, v[i].x, v[i].y, v[i].r, v[i].g, v[i].b, v[i].u, v[i].v);
+            EMIT_V(i);
     } else if (is_quad) {
         /* PS1 quad vertex order: 0,1,2 and 1,2,3. */
-        emit_vertex(r, v[0].x, v[0].y, v[0].r, v[0].g, v[0].b, v[0].u, v[0].v);
-        emit_vertex(r, v[1].x, v[1].y, v[1].r, v[1].g, v[1].b, v[1].u, v[1].v);
-        emit_vertex(r, v[2].x, v[2].y, v[2].r, v[2].g, v[2].b, v[2].u, v[2].v);
-        emit_vertex(r, v[1].x, v[1].y, v[1].r, v[1].g, v[1].b, v[1].u, v[1].v);
-        emit_vertex(r, v[2].x, v[2].y, v[2].r, v[2].g, v[2].b, v[2].u, v[2].v);
-        emit_vertex(r, v[3].x, v[3].y, v[3].r, v[3].g, v[3].b, v[3].u, v[3].v);
+        EMIT_V(0); EMIT_V(1); EMIT_V(2);
+        EMIT_V(1); EMIT_V(2); EMIT_V(3);
     } else if (is_rect) {
         float x0 = v[0].x, y0 = v[0].y;
         float x1 = x0 + cmd->rect_w, y1 = y0 + cmd->rect_h;
@@ -257,12 +267,12 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
         float u0 = v[0].u, v0_ = v[0].v;
         float u1 = u0 + cmd->rect_w, v1 = v0_ + cmd->rect_h;
 
-        emit_vertex(r, x0, y0, cr, cg, cb, u0, v0_);
-        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_);
-        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1);
-        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_);
-        emit_vertex(r, x1, y1, cr, cg, cb, u1, v1);
-        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1);
+        emit_vertex(r, x0, y0, cr, cg, cb, u0, v0_, 0, 0, 0, 0);
+        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_, 0, 0, 0, 0);
+        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1,  0, 0, 0, 0);
+        emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_, 0, 0, 0, 0);
+        emit_vertex(r, x1, y1, cr, cg, cb, u1, v1,  0, 0, 0, 0);
+        emit_vertex(r, x0, y1, cr, cg, cb, u0, v1,  0, 0, 0, 0);
     } else if (is_line) {
         float dx = v[1].x - v[0].x;
         float dy = v[1].y - v[0].y;
@@ -271,13 +281,14 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
         float nx = -dy / len * 0.5f;
         float ny =  dx / len * 0.5f;
 
-        emit_vertex(r, v[0].x + nx, v[0].y + ny, v[0].r, v[0].g, v[0].b, 0, 0);
-        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0);
-        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0);
-        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0);
-        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0);
-        emit_vertex(r, v[1].x - nx, v[1].y - ny, v[1].r, v[1].g, v[1].b, 0, 0);
+        emit_vertex(r, v[0].x + nx, v[0].y + ny, v[0].r, v[0].g, v[0].b, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, v[0].x - nx, v[0].y - ny, v[0].r, v[0].g, v[0].b, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, v[1].x + nx, v[1].y + ny, v[1].r, v[1].g, v[1].b, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, v[1].x - nx, v[1].y - ny, v[1].r, v[1].g, v[1].b, 0, 0, 0, 0, 0, 0);
     }
+    #undef EMIT_V
     /* GPU_CMD_FILL, GPU_CMD_COPY_VRAM, GPU_CMD_LOAD_IMAGE, GPU_CMD_STORE_IMAGE,
      * GPU_CMD_DRAW_MODE..GPU_CMD_MASK_BIT are handled by VRAM ops, not draws. */
 }

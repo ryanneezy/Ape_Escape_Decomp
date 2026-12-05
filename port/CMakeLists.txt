@@ -310,3 +310,13 @@ target_link_libraries(test_frame_pacer PRIVATE ape_runtime)
 target_include_directories(test_frame_pacer PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime")
 add_test(NAME frame_pacer COMMAND test_frame_pacer)
+
+add_executable(test_pgxp tests/test_pgxp.c)
+target_link_libraries(test_pgxp PRIVATE ape_core)
+target_include_directories(test_pgxp PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte")
+add_test(NAME pgxp COMMAND test_pgxp)
+
+add_executable(test_tex_filter tests/test_tex_filter.c)
+target_link_libraries(test_tex_filter PRIVATE ape_runtime)
+add_test(NAME tex_filter COMMAND test_tex_filter)

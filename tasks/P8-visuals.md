@@ -20,7 +20,7 @@ build/native/ape_headless --aspect 19.5:9 --dump-frames build/ws --frames 300,90
 Log:
 
 ### T81 - Subpixel precision and perspective-correct texturing
-Status: todo
+Status: review
 Depends: T21, T14
 Context: ARCHITECTURE 8.3.
 Steps:
@@ -35,6 +35,26 @@ Verify:
 build/native/ape_headless --precision subpixel_perspective --resolution 4x --dump-frames build/prec --frames 300,900
 ```
 Log:
+- 2026-12-05: Step 1 — PGXP side table implemented:
+  - `port/src/hal/gte/pgxp.h/.c`: open-addressed hash table (4096 slots), keyed by arena address
+    of projected SXY word. Stores float x, y, w (1/z) alongside integer xy for staleness detection.
+  - API: pgxp_init, pgxp_invalidate_frame, pgxp_store_vertex, pgxp_lookup_vertex,
+    pgxp_set_target_addr/pgxp_get_target_addr.
+  - Staleness: lookup fails if stored integer xy doesn't match (game modified vertex after projection).
+- 2026-12-05: Step 1b — GTE hook:
+  - After rtp_project() in gte.c, computes float projection (H / SZ3 in float, OFX/OFY in float)
+    and stores via pgxp_store_vertex. Integer math completely untouched.
+- 2026-12-05: Step 2 — GPU + renderer integration:
+  - GpuVertex in gpu_types.h: added pgxp_x, pgxp_y, pgxp_w, pgxp_valid fields.
+  - Metal vertex struct: added float4 pgxp attribute (attribute 3).
+  - Vertex shader: when pgxp_enabled uniform set and vertex has valid PGXP data (w > 0.5),
+    uses float position instead of integer. Eliminates PS1 vertex wobble.
+  - Disabled in vanilla mode (pgxp_enabled = !ae_vanilla_mode()).
+- 2026-12-05: Test: 6 tests (store/lookup, staleness, frame invalidation, overwrite, target_addr, miss).
+  GTE bit-exact test passes. PS1 match green, hazard scan green.
+- TODO: step 3 (perspective-correct UVs on GPU) needs pgxp_w passed to fragment shader.
+  GPU decode needs to call pgxp_lookup_vertex to populate GpuVertex PGXP fields (requires
+  game-code instrumentation to know arena addresses of vertices in GPU packets).
 
 ### T82 - Resolution scaling and readback correctness
 Status: todo

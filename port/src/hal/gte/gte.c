@@ -7,6 +7,7 @@
  * are bit-exact with the hardware.
  */
 #include "gte.h"
+#include "pgxp.h"
 #include <string.h>
 
 GteState gte;
@@ -357,6 +358,22 @@ static void rtp_project(int sf, int lm) {
     check_mac0_overflow(mac0);
     MAC0 = (int32_t)mac0;
     set_ir0(mac0 >> 12);
+
+    /* PGXP: record float-precision projection alongside bit-exact integers. */
+    {
+        uint32_t tgt = pgxp_get_target_addr();
+        if (tgt) {
+            float sz3f = (float)(uint16_t)SZ3;
+            float fw = (sz3f > 0.0f) ? 1.0f / sz3f : 0.0f;
+            float fdiv = (sz3f > 0.0f) ? ((float)H / sz3f) : 0.0f;
+            float fx = (float)OFX / 65536.0f + (float)(int16_t)IR1 * fdiv;
+            float fy = (float)OFY / 65536.0f + (float)(int16_t)IR2 * fdiv;
+            int16_t ix = (int16_t)(SXY2 & 0xFFFF);
+            int16_t iy = (int16_t)(SXY2 >> 16);
+            pgxp_store_vertex(tgt, ix, iy, fx, fy, fw);
+            pgxp_set_target_addr(0);
+        }
+    }
 }
 
 /* ---- RTPS (0x01): Perspective transform single ---- */

@@ -46,6 +46,8 @@ typedef struct {
     uint8_t u, v;
     uint16_t clut;          /* CLUT x/y packed */
     uint16_t tpage;         /* texture page */
+    float pgxp_x, pgxp_y, pgxp_w;  /* PGXP float position + 1/z (T81) */
+    int   pgxp_valid;               /* nonzero if pgxp data is usable */
 } GpuVertex;
 
 /* One decoded GPU command.  Polygons use 3 or 4 vertices. */
