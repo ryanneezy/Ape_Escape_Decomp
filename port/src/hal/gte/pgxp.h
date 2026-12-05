@@ -30,8 +30,15 @@ void pgxp_store_vertex(uint32_t arena_addr, int16_t ix, int16_t iy,
 int pgxp_lookup_vertex(uint32_t arena_addr, int16_t ix, int16_t iy,
                         float *fx, float *fy, float *fw);
 
-void pgxp_set_target_addr(uint32_t addr);
-uint32_t pgxp_get_target_addr(void);
+/* Called by gte_stsxy* macros: transfer float data for SXY register `reg`
+ * (0=SXY0, 1=SXY1, 2=SXY2) to the PGXP hash table, keyed by the host pointer
+ * `dest` (converted to arena address internally). `sxy_val` is the integer
+ * SXY word just written, used for staleness checks at lookup time. */
+void pgxp_store_from_gte(int reg, void *dest, uint32_t sxy_val);
+
+/* Get per-register float data stored by the GTE during projection.
+ * Returns 1 if valid data exists, 0 otherwise. */
+int pgxp_get_gte_sxy(int reg, float *fx, float *fy, float *fw);
 
 #ifdef __cplusplus
 }

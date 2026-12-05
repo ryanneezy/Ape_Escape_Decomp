@@ -5,17 +5,16 @@
  * xy that the GTE wrote, so the GPU HLE can detect stale entries
  * (game modified the integer after projection). */
 #include "pgxp.h"
+#include "native/psx_mem.h"
 #include <string.h>
 
 #define PGXP_TABLE_SIZE  4096
 #define PGXP_TABLE_MASK (PGXP_TABLE_SIZE - 1)
 
 static PgxpVertex table[PGXP_TABLE_SIZE];
-static uint32_t target_addr;
 
 void pgxp_init(void) {
     memset(table, 0, sizeof(table));
-    target_addr = 0;
 }
 
 void pgxp_invalidate_frame(void) {
@@ -74,10 +73,13 @@ int pgxp_lookup_vertex(uint32_t arena_addr, int16_t ix, int16_t iy,
     return 0;
 }
 
-void pgxp_set_target_addr(uint32_t addr) {
-    target_addr = addr;
-}
-
-uint32_t pgxp_get_target_addr(void) {
-    return target_addr;
+void pgxp_store_from_gte(int reg, void *dest, uint32_t sxy_val) {
+    if (!dest) return;
+    float fx, fy, fw;
+    if (!pgxp_get_gte_sxy(reg, &fx, &fy, &fw)) return;
+    int16_t ix = (int16_t)(sxy_val & 0xFFFF);
+    int16_t iy = (int16_t)(sxy_val >> 16);
+    psx_addr_t addr = psx_from_host(dest);
+    if (!addr) return;
+    pgxp_store_vertex(addr, ix, iy, fx, fy, fw);
 }

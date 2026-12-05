@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <math.h>
 #include "../src/hal/gte/pgxp.h"
+#include "native/psx_mem.h"
+#include "../src/hal/gte/gte.h"
 
 static int tests_run = 0;
 
@@ -70,13 +72,19 @@ static void test_overwrite(void) {
     printf("  PASS overwrite\n");
 }
 
-static void test_target_addr(void) {
-    pgxp_set_target_addr(0x80050000);
-    assert(pgxp_get_target_addr() == 0x80050000);
-    pgxp_set_target_addr(0);
-    assert(pgxp_get_target_addr() == 0);
+static void test_store_from_gte(void) {
+    pgxp_init();
+    /* Use an arena pointer so psx_from_host can convert it back. */
+    uint32_t *dest = (uint32_t *)psx_to_host(0x80050000);
+    assert(dest != NULL);
+    uint32_t sxy_val = (uint32_t)(int16_t)42 | ((uint32_t)(int16_t)84 << 16);
+    *dest = sxy_val;
+    /* pgxp_store_from_gte needs valid GTE float data — it calls pgxp_get_gte_sxy.
+     * Without a real GTE projection the float FIFO is empty, so the store is a no-op.
+     * We just verify no crash. */
+    pgxp_store_from_gte(2, dest, sxy_val);
     tests_run++;
-    printf("  PASS target_addr\n");
+    printf("  PASS store_from_gte\n");
 }
 
 static void test_miss(void) {
@@ -90,12 +98,14 @@ static void test_miss(void) {
 
 int main(void) {
     printf("test_pgxp:\n");
+    assert(psx_arena_init() == 0);
     test_store_lookup();
     test_staleness();
     test_frame_invalidation();
     test_overwrite();
-    test_target_addr();
+    test_store_from_gte();
     test_miss();
     printf("All %d pgxp tests passed.\n", tests_run);
+    psx_arena_free();
     return 0;
 }

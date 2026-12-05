@@ -5,6 +5,7 @@
  * same walk; we do it on the CPU. */
 #include "gpu_decode.h"
 #include "native/psx_mem.h"
+#include "pgxp.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -20,9 +21,17 @@
 #define W_CLUT(w)  ((uint16_t)((w) >> 16))
 #define W_TPAGE(w) ((uint16_t)((w) >> 16))
 
-static void set_vert_xy(GpuVertex *v, uint32_t w) {
+static void set_vert_xy(GpuVertex *v, uint32_t w, const uint32_t *src) {
     v->x = W_X(w);
     v->y = W_Y(w);
+    v->pgxp_valid = 0;
+    if (src) {
+        psx_addr_t addr = psx_from_host(src);
+        if (addr) {
+            v->pgxp_valid = pgxp_lookup_vertex(addr, v->x, v->y,
+                                                &v->pgxp_x, &v->pgxp_y, &v->pgxp_w);
+        }
+    }
 }
 
 static void set_vert_rgb(GpuVertex *v, uint32_t w) {
@@ -73,7 +82,7 @@ static int decode_poly(const uint32_t *w, int n, GpuCmd *c, int gouraud, int tex
             c->v[v].b = c->v[0].b;
         }
         if (i >= n) break;
-        set_vert_xy(&c->v[v], w[i++]);
+        set_vert_xy(&c->v[v], w[i], &w[i]); i++;
         if (textured && i < n) {
             set_vert_uv(&c->v[v], w[i]);
             if (v == 0) c->v[v].clut = W_CLUT(w[i]);
@@ -94,10 +103,10 @@ static int decode_line(const uint32_t *w, int n, GpuCmd *c, int gouraud) {
     c->n_verts = 2;
     int i = 0;
     set_vert_rgb(&c->v[0], w[i++]);
-    if (i < n) set_vert_xy(&c->v[0], w[i++]);
+    if (i < n) { set_vert_xy(&c->v[0], w[i], &w[i]); i++; }
     if (gouraud && i < n) set_vert_rgb(&c->v[1], w[i++]);
     else { c->v[1].r = c->v[0].r; c->v[1].g = c->v[0].g; c->v[1].b = c->v[0].b; }
-    if (i < n) set_vert_xy(&c->v[1], w[i++]);
+    if (i < n) { set_vert_xy(&c->v[1], w[i], &w[i]); i++; }
     return 1;
 }
 
@@ -108,7 +117,7 @@ static int decode_rect(const uint32_t *w, int n, GpuCmd *c, GpuCmdKind kind,
     c->textured = textured;
     int i = 0;
     set_vert_rgb(&c->v[0], w[i++]);
-    if (i < n) set_vert_xy(&c->v[0], w[i++]);
+    if (i < n) { set_vert_xy(&c->v[0], w[i], &w[i]); i++; }
     if (textured && i < n) {
         set_vert_uv(&c->v[0], w[i]);
         c->v[0].clut = W_CLUT(w[i]);

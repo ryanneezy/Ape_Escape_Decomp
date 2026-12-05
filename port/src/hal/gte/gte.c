@@ -302,6 +302,18 @@ static void set_ir0(int64_t val) {
     gte.d[GTE_IR0] = clamp_ir0(val);
 }
 
+/* PGXP per-register float data (SXY0/1/2 FIFO). */
+static struct { float x, y, w; int valid; } pgxp_sxy[3];
+
+static void push_pgxp_sxy(float fx, float fy, float fw) {
+    pgxp_sxy[0] = pgxp_sxy[1];
+    pgxp_sxy[1] = pgxp_sxy[2];
+    pgxp_sxy[2].x = fx;
+    pgxp_sxy[2].y = fy;
+    pgxp_sxy[2].w = fw;
+    pgxp_sxy[2].valid = 1;
+}
+
 /* Push SXY FIFO. */
 static void push_sxy(int32_t sx, int32_t sy) {
     SXY0 = SXY1;
@@ -359,20 +371,14 @@ static void rtp_project(int sf, int lm) {
     MAC0 = (int32_t)mac0;
     set_ir0(mac0 >> 12);
 
-    /* PGXP: record float-precision projection alongside bit-exact integers. */
+    /* PGXP: always record float-precision projection in the per-register FIFO. */
     {
-        uint32_t tgt = pgxp_get_target_addr();
-        if (tgt) {
-            float sz3f = (float)(uint16_t)SZ3;
-            float fw = (sz3f > 0.0f) ? 1.0f / sz3f : 0.0f;
-            float fdiv = (sz3f > 0.0f) ? ((float)H / sz3f) : 0.0f;
-            float fx = (float)OFX / 65536.0f + (float)(int16_t)IR1 * fdiv;
-            float fy = (float)OFY / 65536.0f + (float)(int16_t)IR2 * fdiv;
-            int16_t ix = (int16_t)(SXY2 & 0xFFFF);
-            int16_t iy = (int16_t)(SXY2 >> 16);
-            pgxp_store_vertex(tgt, ix, iy, fx, fy, fw);
-            pgxp_set_target_addr(0);
-        }
+        float sz3f = (float)(uint16_t)SZ3;
+        float fw = (sz3f > 0.0f) ? 1.0f / sz3f : 0.0f;
+        float fdiv = (sz3f > 0.0f) ? ((float)H / sz3f) : 0.0f;
+        float fx = (float)OFX / 65536.0f + (float)(int16_t)IR1 * fdiv;
+        float fy = (float)OFY / 65536.0f + (float)(int16_t)IR2 * fdiv;
+        push_pgxp_sxy(fx, fy, fw);
     }
 }
 
@@ -1092,4 +1098,12 @@ void gte_execute(uint32_t op) {
     case 0x3E: gte_cmd_gpl(sf, lm); break;
     default: break;
     }
+}
+
+int pgxp_get_gte_sxy(int reg, float *fx, float *fy, float *fw) {
+    if (reg < 0 || reg > 2 || !pgxp_sxy[reg].valid) return 0;
+    *fx = pgxp_sxy[reg].x;
+    *fy = pgxp_sxy[reg].y;
+    *fw = pgxp_sxy[reg].w;
+    return 1;
 }

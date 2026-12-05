@@ -71,7 +71,7 @@ build/native/ape_headless --resolution native --dump-frames build/res --frames 3
 Log:
 
 ### T83 - Texture filtering and HD texture packs
-Status: doing
+Status: review
 Depends: T21
 Context: ARCHITECTURE 8.7, 8.8.
 Steps:

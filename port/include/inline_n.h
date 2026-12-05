@@ -5,6 +5,7 @@
 #define NATIVE_INLINE_N_H
 
 #include "gte.h"
+#include "pgxp.h"
 #include <string.h>
 
 /* ================================================================
@@ -270,36 +271,58 @@
  * Register store macros (swc2 / mfc2 / cfc2)
  * ================================================================ */
 
-#define gte_stsxy(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(14); } while(0)
-#define gte_stsxy0(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(12); } while(0)
-#define gte_stsxy1(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(13); } while(0)
-#define gte_stsxy2(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(14); } while(0)
+#define gte_stsxy(r0) do { \
+    uint32_t _v = gte_read_data(14); *(int32_t *)(r0) = (int32_t)_v; \
+    pgxp_store_from_gte(2, (void *)(r0), _v); \
+} while(0)
+#define gte_stsxy0(r0) do { \
+    uint32_t _v = gte_read_data(12); *(int32_t *)(r0) = (int32_t)_v; \
+    pgxp_store_from_gte(0, (void *)(r0), _v); \
+} while(0)
+#define gte_stsxy1(r0) do { \
+    uint32_t _v = gte_read_data(13); *(int32_t *)(r0) = (int32_t)_v; \
+    pgxp_store_from_gte(1, (void *)(r0), _v); \
+} while(0)
+#define gte_stsxy2(r0) do { \
+    uint32_t _v = gte_read_data(14); *(int32_t *)(r0) = (int32_t)_v; \
+    pgxp_store_from_gte(2, (void *)(r0), _v); \
+} while(0)
 
 #define gte_stsxy01(r0, r1) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(12); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(13); \
+    uint32_t _v0 = gte_read_data(12); *(int32_t *)(r0) = (int32_t)_v0; \
+    pgxp_store_from_gte(0, (void *)(r0), _v0); \
+    uint32_t _v1 = gte_read_data(13); *(int32_t *)(r1) = (int32_t)_v1; \
+    pgxp_store_from_gte(1, (void *)(r1), _v1); \
 } while(0)
 
 #define gte_stsxy01c(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(12); _p[1] = gte_read_data(13); \
+    _p[0] = gte_read_data(12); pgxp_store_from_gte(0, &_p[0], _p[0]); \
+    _p[1] = gte_read_data(13); pgxp_store_from_gte(1, &_p[1], _p[1]); \
 } while(0)
 
 #define gte_stsxy3(r0, r1, r2) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(12); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(13); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(14); \
+    uint32_t _v0 = gte_read_data(12); *(int32_t *)(r0) = (int32_t)_v0; \
+    pgxp_store_from_gte(0, (void *)(r0), _v0); \
+    uint32_t _v1 = gte_read_data(13); *(int32_t *)(r1) = (int32_t)_v1; \
+    pgxp_store_from_gte(1, (void *)(r1), _v1); \
+    uint32_t _v2 = gte_read_data(14); *(int32_t *)(r2) = (int32_t)_v2; \
+    pgxp_store_from_gte(2, (void *)(r2), _v2); \
 } while(0)
 
 #define gte_stsxy3c(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(12); _p[1] = gte_read_data(13); _p[2] = gte_read_data(14); \
+    _p[0] = gte_read_data(12); pgxp_store_from_gte(0, &_p[0], _p[0]); \
+    _p[1] = gte_read_data(13); pgxp_store_from_gte(1, &_p[1], _p[1]); \
+    _p[2] = gte_read_data(14); pgxp_store_from_gte(2, &_p[2], _p[2]); \
 } while(0)
 
 /* SXY store into primitive structs (F3, F4, FT3, FT4, G3, G4, GT3, GT4). */
 #define gte_stsxy3_f3(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[1] = gte_read_data(12); _p[2] = gte_read_data(13); _p[3] = gte_read_data(14); \
+    _p[1] = gte_read_data(12); pgxp_store_from_gte(0, &_p[1], _p[1]); \
+    _p[2] = gte_read_data(13); pgxp_store_from_gte(1, &_p[2], _p[2]); \
+    _p[3] = gte_read_data(14); pgxp_store_from_gte(2, &_p[3], _p[3]); \
 } while(0)
 
 #define gte_stsxy3_f4(r0)  gte_stsxy3_f3(r0)
