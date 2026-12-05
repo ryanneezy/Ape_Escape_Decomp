@@ -5,6 +5,7 @@
 #include "hal_cd.h"
 #include "cd_image.h"
 #include "iso9660.h"
+#include "xa_stream.h"
 
 #include "native/psx_mem.h"
 #include "hal_callbacks.h"
@@ -59,6 +60,10 @@ static uint8_t  sector_buf[CD_SECTOR_RAW]; /* one-sector buffer for CdGetSector 
 static int      pending_read_sectors;    /* sectors left to deliver via callback */
 static uint32_t pending_read_lba;        /* next LBA to deliver */
 
+/* XA filter stored from CdlSetfilter. */
+static uint8_t  xa_filter_file;
+static uint8_t  xa_filter_chan;
+
 /* ---- BCD conversion (matches the macros in libcd.h) ---- */
 
 static uint8_t to_bcd(int v) { return (uint8_t)(((v / 10) << 4) | (v % 10)); }
@@ -103,6 +108,8 @@ void hal_cd_unmount(void) {
 }
 
 int hal_cd_is_mounted(void) { return disc != NULL; }
+
+CdImage *hal_cd_get_image(void) { return disc; }
 
 /* ---- Psy-Q CD function implementations ---- */
 
@@ -192,17 +199,31 @@ int CdControl(u8 com, u8 *param, u8 *result) {
         last_status |= CdlStatRead;
         pending_read_lba = seek_lba;
         pending_read_sectors = 0x7FFFFFFF;
+        /* If mode has ADPCM filter bit (0x08), start XA streaming. */
+        if (com == CdlReadS && (read_mode & 0x08)) {
+            xa_stream_start(seek_lba, xa_filter_file, xa_filter_chan);
+        }
         break;
     case CdlPause:
         last_status &= ~(CdlStatRead | CdlStatPlay);
         pending_read_sectors = 0;
+        xa_stream_stop();
         break;
     case CdlStop:
         last_status = 0;
+        xa_stream_stop();
         break;
     case CdlMute:
+        xa_stream_set_mute(1);
+        break;
     case CdlDemute:
+        xa_stream_set_mute(0);
+        break;
     case CdlSetfilter:
+        if (param) {
+            xa_filter_file = param[0];
+            xa_filter_chan = param[1];
+        }
         break;
     case CdlSeekL:
     case CdlSeekP:
@@ -311,6 +332,8 @@ int CdSync(int mode, u8 *result) {
 }
 
 void hal_cd_pump(void) {
+    xa_stream_pump();
+
     while (pending_read_sectors > 0 && disc && hal_has_cdready_callback()) {
         if (cd_image_read_sector_raw(disc, pending_read_lba, sector_buf) != 0) {
             pending_read_sectors = 0;

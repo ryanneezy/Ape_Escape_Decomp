@@ -8,12 +8,24 @@
 
 #include "audio_out.h"
 #include "spu.h"
+#include "xa_stream.h"
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdatomic.h>
 #include <string.h>
 
 static AudioComponentInstance s_audioUnit = NULL;
 static atomic_int s_muted = 0;
+
+/* Temporary buffer for XA mixing. */
+#define MAX_AUDIO_FRAMES 4096
+static int16_t s_xa_mix_buf[MAX_AUDIO_FRAMES * 2];
+
+static int16_t mix_clamp(int32_t a, int32_t b) {
+    int32_t sum = a + b;
+    if (sum < -32768) return -32768;
+    if (sum >  32767) return  32767;
+    return (int16_t)sum;
+}
 
 static OSStatus render_callback(
     void                        *inRefCon,
@@ -27,17 +39,23 @@ static OSStatus render_callback(
 
     int16_t *out = (int16_t *)ioData->mBuffers[0].mData;
     uint32_t frames = inNumberFrames;
+    if (frames > MAX_AUDIO_FRAMES) frames = MAX_AUDIO_FRAMES;
 
     if (atomic_load_explicit(&s_muted, memory_order_relaxed)) {
         memset(out, 0, frames * 2 * sizeof(int16_t));
         return noErr;
     }
 
+    /* Read SPU output. */
     uint32_t got = spu_read_output(out, frames);
-
-    /* If the SPU didn't have enough samples, zero the rest. */
     if (got < frames) {
         memset(out + got * 2, 0, (frames - got) * 2 * sizeof(int16_t));
+    }
+
+    /* Mix in XA audio. */
+    uint32_t xa_got = xa_stream_read(s_xa_mix_buf, frames);
+    for (uint32_t i = 0; i < xa_got * 2; i++) {
+        out[i] = mix_clamp(out[i], s_xa_mix_buf[i]);
     }
 
     return noErr;

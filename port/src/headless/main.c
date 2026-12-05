@@ -9,6 +9,7 @@
 #include "overlay_mgr.h"
 #include "state_trace.h"
 #include "spu.h"
+#include "xa_stream.h"
 #include "input.h"
 #include "mcard.h"
 
@@ -193,6 +194,7 @@ int main(int argc, char **argv) {
     mcard_set_dir(".");
     mcard_init();
     spu_init();
+    xa_stream_init();
     ae_set_vanilla_mode(opts.vanilla);
 
     /* Initialise the state tracer (before the game thread starts) */

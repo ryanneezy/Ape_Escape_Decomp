@@ -252,3 +252,9 @@ target_link_libraries(test_mcard PRIVATE ape_core)
 target_include_directories(test_mcard PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard")
 add_test(NAME mcard COMMAND test_mcard)
+
+add_executable(test_xa_adpcm tests/test_xa_adpcm.c)
+target_link_libraries(test_xa_adpcm PRIVATE ape_core)
+target_include_directories(test_xa_adpcm PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio")
+add_test(NAME xa_adpcm COMMAND test_xa_adpcm)

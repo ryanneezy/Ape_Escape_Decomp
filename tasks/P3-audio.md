@@ -37,7 +37,7 @@ Log:
   Acceptance items need Ry to listen and compare with Redux — blocked on audio output (T22 app shell).
 
 ### T31 - XA music streaming
-Status: todo
+Status: doing
 Depends: T30, T15
 Context: FACTS "Audio, CD, FMV"; `Cd_PlayXA_80011F6C`, `Cd_XAManage_80012110`.
 Steps:
@@ -50,9 +50,30 @@ Verify:
 ctest --test-dir build/native -R xa_adpcm
 ```
 Log:
+- 2026-12-05: Steps 1-2 done.
+  1. port/src/hal/audio/xa_decode.{h,c}: XA-ADPCM decoder.
+     Decodes Mode 2 Form 2 sectors. 18 sound groups per sector,
+     4-bit ADPCM with 5 filter coefficients (k0/k1 tables from
+     ECMA-130 annex B). Mono and stereo (interleaved L/R units),
+     18.9 and 37.8 kHz. Test: silence, nonzero, stereo, non-audio
+     skip — all pass.
+  2. port/src/hal/audio/xa_stream.{h,c}: XA streaming pipeline.
+     Lock-free ring buffer (8192 stereo pairs). xa_stream_start()
+     from CdlReadS when mode has ADPCM filter bit (0x08).
+     xa_stream_pump() reads up to 4 raw sectors per vblank from
+     hal_cd_get_image(), filters by file/channel from CdlSetfilter,
+     decodes XA-ADPCM, resamples 37800/18900 -> 44100 Hz via linear
+     interpolation, writes to ring. xa_stream_read() consumed by
+     audio render callback.
+  CD HAL (hal_cd.c): CdlSetfilter stores file/channel, CdlReadS
+  starts xa_stream when mode & 0x08. CdlPause/CdlStop stop stream.
+  CdlMute/CdlDemute control xa_stream_set_mute.
+  Audio output: render callback mixes SPU + XA with clamping.
+  12/12 ctests pass, PS1 match, hazard scan green.
+  Acceptance needs Ry to hear stage music.
 
 ### T32 - Audio output and sync
-Status: doing
+Status: review
 Depends: T30, T22
 Steps:
 1. AudioUnit output (macOS now, RemoteIO in P5), lock-free ring, underrun handling, latency target < 40 ms.

@@ -22,6 +22,10 @@ int hal_cd_is_mounted(void);
  * per vblank through the CdReady callback. */
 void hal_cd_pump(void);
 
+/* Get the mounted disc image handle (for XA streaming). */
+struct CdImage;
+struct CdImage *hal_cd_get_image(void);
+
 #ifdef __cplusplus
 }
 #endif
