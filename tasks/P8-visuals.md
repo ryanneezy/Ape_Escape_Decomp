@@ -57,7 +57,7 @@ Log:
   game-code instrumentation to know arena addresses of vertices in GPU packets).
 
 ### T82 - Resolution scaling and readback correctness
-Status: doing
+Status: review
 Depends: T23, T21
 Steps:
 1. Upscaled display-area render targets (1x..native), downsample on readback sites from FACTS (T23 inventory).
@@ -69,6 +69,18 @@ Verify:
 build/native/ape_headless --resolution native --dump-frames build/res --frames 300,900
 ```
 Log:
+- 2026-12-05: Step 1 — resolution scaling implemented:
+  - `port/include/native/port_settings.h/.c`: ae_resolution_scale()/ae_set_resolution_scale() (1, 2, 4, 0=native).
+  - Metal renderer: render target allocated at 1024*scale x 512*scale, dynamic re-creation on setting change.
+    metal_renderer_set_resolution_scale() for runtime changes. Flush checks for scale mismatch each frame.
+  - PsxUniforms: added resolution_scale field (Metal shader + C side). Vertex shader NDC mapping is
+    scale-invariant (PS1 coords → [-1,1] regardless of render target size).
+  - Readback verified safe: all StoreImage/MoveImage paths go through CPU-side vram shadow (1024x512 u16 array),
+    never the Metal texture. No downsample needed — VRAM shadow is always at 1x.
+  - Vanilla mode forces scale=1 in both renderer and uniforms.
+  - Also fixed T52 perf_signpost.h include path: moved header to port/include/native/ for project-wide visibility.
+  - 18/18 ctests, PS1 match green, hazard scan green.
+- TODO: step 2 (dynamic resolution for thermal pressure) needs os_thermal_state monitoring.
 
 ### T83 - Texture filtering and HD texture packs
 Status: review
