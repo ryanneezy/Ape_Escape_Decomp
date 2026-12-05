@@ -39,6 +39,9 @@ typedef volatile s32 vs32;
 #define offsetof(T, m) ((u32)&((T *)0)->m)
 #endif
 
+/* portability macros for the native build (all identity on PS1; see ADR-001) */
+#include "native_compat.h"
+
 /* the game's hand-written 24-bit P_TAG address macros (uses u8/u32 above) */
 #include "tag24.h"
 

@@ -16,20 +16,30 @@ the original code did, and upstream decomp fixes (names, comments) can still be 
 Consequence: the guard script runs on every task that touches game code.
 
 ## ADR-001: Memory model
-Status: **Proposed: PSX arena (ARCHITECTURE section 3). Confirm in T03, pick variant a or b.**
+Status: **Accepted (T03): PSX arena, variant b (C++ PsxPtr\<T\>).**
 
-Options:
-- **Arena (recommended).** PS1 addresses preserved inside a 2 MB arena; globals at original addresses; data
-  loaded from the player's EXE; in-memory pointers stay 32-bit handles; dispatch table for code addresses.
-  - **a: C with explicit `PSX_LOAD/PSX_STORE`**, applied by a libclang rewriter.
-  - **b: compile game code as C++ natively** with `PsxPtr<T>` / `PsxFn<Sig>` field types; header-only change.
-- **Native pointers everywhere.** Widen fields, convert data at load, recreate aliasing by hand. Rejected unless
-  T03 finds a blocker in the arena model.
+Options evaluated:
+- **Arena variant a** (C + libclang rewriter inserting PSX_LOAD/PSX_STORE):
+  libclang probe found **6,304 pointer sites** in src/game/ (76 files): 3,369 struct-field accesses,
+  2,935 global accesses (5,781 loads, 523 stores). Top files: monkey.c (1,931), model.c (1,597),
+  collision.c (521). Auto-rewriting covers simple patterns; complex patterns (casts, nested chains)
+  need manual review — estimated 10-20% manual = 630-1,260 sites.
+- **Arena variant b** (compile game code as C++ with PsxPtr\<T\>):
+  C++ probe on src/game/ (76 files, clang++ -std=gnu++17): **496 raw errors**. Breakdown:
+  226 ptr-to-int casts (absorbed by PsxPtr explicit conversion operators with C-style casts),
+  35 void\* implicit conversions (auto-fixable cast insertion), 40 memset/printf declarations
+  (fixable with proper includes), 20 inline asm MIPS register names (need #ifdef, same in both
+  variants), ~21 other (incomplete types, function call mismatches). After auto-fixes: **~40
+  errors needing manual attention**, well under the 1,500 threshold.
+- **Native pointers everywhere.** Not pursued: 0 aliased data symbols simplifies the arena but
+  doesn't eliminate the need for it (code addresses, overlay loading, trace oracle all depend on
+  PS1 address identity).
 
-Spike T03 measures for variant b: number of C++ compile errors on `src/game/` with a stub `PsxPtr`, and the
-categories; for variant a: number of rewrite sites the libclang tool finds and how many need a human.
-Decision rule: pick b if its error count after automatic fixes (casts) is under ~1,500 and none need semantic
-changes; otherwise a.
+Decision rule was: pick b if error count after auto-fixes < ~1,500 with no semantic changes.
+Result: ~40 << 1,500, no semantic changes needed. **Variant b chosen.**
+
+Implementation: `PSXPTR(T)` = `T*` on PS1, `PsxPtr<T>` on native (port/include/native/psx_ptr.hpp).
+`native_compat.h` wired into ctx.h; PS1 match confirmed green.
 
 ## ADR-002: Game thread with VSync as the yield point
 Status: **Accepted (T05)**

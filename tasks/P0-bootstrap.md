@@ -89,7 +89,7 @@ Log:
   port/gen/symbols.py --check passes. All acceptance criteria met.
 
 ### T03 - SPIKE: memory model (ADR-001)
-Status: doing
+Status: done
 Depends: T01, T02
 Context: ARCHITECTURE section 3, DECISIONS ADR-001 (decision rule is in the ADR).
 Steps:
@@ -110,6 +110,14 @@ Verify:
 bash tools/harness/check_ps1_match.sh all
 ```
 Log:
+- 2026-12-05: Variant b probe (C++ with PsxPtr stub, clang++ -std=gnu++17 on src/game/): 496 raw errors.
+  Categories: 226 ptr-to-int (absorbed by PsxPtr operators), 35 void* (auto-fixable), 40 memset/printf
+  (includes fix), 20 inline asm (MIPS, same in both variants), ~21 other. After auto-fixes: ~40 manual.
+  Variant a probe (libclang): 6,304 pointer sites (3,369 struct, 2,935 global; 5,781 loads, 523 stores).
+  Decision rule: b wins (~40 << 1,500 threshold).
+  Wrote port/include/native/psx_ptr.hpp (PsxPtr<T> template, 4-byte, void specialization).
+  Wired native_compat.h into ctx.h. Updated guard in check_ps1_match.sh to allow native_compat.h.
+  PS1 match green (main). ADR-001 accepted: variant b.
 
 ### T04 - Oracle: PCSX-Redux traces of boot and attract demos
 Status: blocked
@@ -142,7 +150,7 @@ Log:
   0 (continue). Steps 1 and 4 blocked on PCSX-Redux installation (not found on this machine).
 
 ### T05 - SPIKE: game thread and VSync yield (ADR-002)
-Status: doing
+Status: done
 Depends: T00
 Context: ARCHITECTURE section 7, DECISIONS ADR-002, FACTS "Timing".
 Steps:

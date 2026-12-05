@@ -8,9 +8,8 @@
  * before they can be passed to PSX_CALL. Keep this branch free of anything else. Use GNU-style named variadic macros
  * (`args...`): the PS1 compilers are GCC 2.7.2 / 2.8.1 and predate reliable C99 `__VA_ARGS__`.
  *
- * Memory model: docs/ARCHITECTURE.md section 3 and docs/DECISIONS.md ADR-001. The native branch below is the
- * variant-a (C, explicit loads/stores) shape; if T03 picks variant b, PSXPTR/PSXFN become C++ templates in
- * port/include/native/psx_ptr.hpp and PSX_LOAD/PSX_STORE become identity there too.
+ * Memory model: docs/ARCHITECTURE.md section 3 and docs/DECISIONS.md ADR-001.
+ * T03 picked variant b: game code compiles as C++ natively with PsxPtr<T> for pointer fields.
  */
 #ifndef NATIVE_COMPAT_H
 #define NATIVE_COMPAT_H
@@ -27,10 +26,18 @@
 #else
 /* ------------------------------------------------------------------ native build */
 #include "native/psx_mem.h"
+#ifdef __cplusplus
+#include "native/psx_ptr.hpp"
+#endif
 
-/* A pointer stored in arena memory: a 32-bit PS1 address. */
+/* A pointer stored in arena memory: a 32-bit PS1 address (C) or PsxPtr<T> (C++). */
+#ifdef __cplusplus
+#define PSXPTR(T)               PsxPtr<T>
+#define PSXFN(ret, params)      psx_addr_t
+#else
 #define PSXPTR(T)               psx_addr_t
 #define PSXFN(ret, params)      psx_addr_t
+#endif
 /* A literal PS1 address used as a pointer. */
 #define PSX_ADDR(a)             psx_to_host((psx_addr_t)(a))
 /* Arena handle -> host pointer, and host pointer -> arena handle. */

@@ -37,9 +37,10 @@ fi
 
 # Native-only code must never reach the PS1 build: every APE_NATIVE block is invisible there by definition,
 # but native-only files must not be picked up by the PS1 source globbing either.
-if git ls-files src include | grep -E '(^|/)native_|\.(cpp|mm|m|swift|metal)$' >/dev/null; then
+native_hits=$(git ls-files src include | grep -E '(^|/)native_|\.(cpp|mm|m|swift|metal)$' | grep -v '^include/native_compat\.h$' || true)
+if [ -n "$native_hits" ]; then
     echo "native-only files found under src/ or include/ (they belong in port/):" >&2
-    git ls-files src include | grep -E '(^|/)native_|\.(cpp|mm|m|swift|metal)$' >&2
+    echo "$native_hits" >&2
     exit 1
 fi
 
