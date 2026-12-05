@@ -23,9 +23,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_options(ape_flags INTERFACE -fsanitize=address,undefined)
 endif()
 
-# Runtime (arena now; dispatch, overlays, game thread, save states later).
+# Runtime (arena, game thread; dispatch, overlays, save states later).
 add_library(ape_runtime STATIC
-    src/runtime/arena.c)
+    src/runtime/arena.c
+    src/runtime/gamethread.c)
 target_link_libraries(ape_runtime PUBLIC ape_flags)
 
 # ape_core (T10): file(GLOB_RECURSE ...) over ${APE_ROOT}/src minus handwritten-asm units, plus src/hal/**.
@@ -35,3 +36,7 @@ enable_testing()
 add_executable(test_arena tests/test_arena.c)
 target_link_libraries(test_arena PRIVATE ape_runtime)
 add_test(NAME arena COMMAND test_arena)
+
+add_executable(test_gamethread tests/test_gamethread.c)
+target_link_libraries(test_gamethread PRIVATE ape_runtime)
+add_test(NAME gamethread COMMAND test_gamethread)

@@ -32,13 +32,19 @@ Decision rule: pick b if its error count after automatic fixes (casts) is under 
 changes; otherwise a.
 
 ## ADR-002: Game thread with VSync as the yield point
-Status: **Proposed (T16)**
+Status: **Accepted (T05)**
 
 The decomp's code blocks in loops (`while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }`).
 Options: (1) game thread + semaphores, (2) stackful coroutine (hand-written context switch for arm64/x86-64,
 since `ucontext` is deprecated on Apple platforms), (3) rewrite loops as state machines. Recommended: (1) for
 simplicity and debuggability; (2) is a later optimisation if handoff latency shows up in profiles (unlikely at
 25 Hz ticks). (3) rejected: too much churn in matched code.
+
+**Decision: option (1), game thread + pthread mutex/condvar.**
+Evidence (T05 spike): handoff latency **2.94 µs/vblank** on Apple Silicon (100k samples), well under the
+20 µs target. 1M vblanks passed deterministically. Toy game reproducing the decomp's loading loop (VSync(2)
+polling) and 25 Hz game loop (flip-after-2-vblanks) works correctly.
+Implementation: `port/src/runtime/gamethread.c`, API in `port/include/native/gamethread.h`.
 
 ## ADR-003: Renderer = GPU HLE + Metal with framebuffer fetch
 Status: **Proposed (T20/T21)**

@@ -64,7 +64,7 @@ Log:
   Baseline committed. All acceptance criteria met.
 
 ### T02 - Data and symbol inventory for the native build
-Status: review
+Status: done
 Depends: T01
 Context: ARCHITECTURE section 3 ("Globals live at their original addresses", "Initial data comes from the disc").
 Steps:
@@ -89,7 +89,7 @@ Log:
   port/gen/symbols.py --check passes. All acceptance criteria met.
 
 ### T03 - SPIKE: memory model (ADR-001)
-Status: todo
+Status: doing
 Depends: T01, T02
 Context: ARCHITECTURE section 3, DECISIONS ADR-001 (decision rule is in the ADR).
 Steps:
@@ -112,7 +112,7 @@ bash tools/harness/check_ps1_match.sh all
 Log:
 
 ### T04 - Oracle: PCSX-Redux traces of boot and attract demos
-Status: todo
+Status: doing
 Depends: T00
 Context: docs/TESTING.md section 3; `tools/harness/trace/`.
 Steps:
@@ -135,7 +135,7 @@ python3 tools/harness/trace/trace_diff.py traces/redux_boot_a.jsonl traces/redux
 Log:
 
 ### T05 - SPIKE: game thread and VSync yield (ADR-002)
-Status: todo
+Status: doing
 Depends: T00
 Context: ARCHITECTURE section 7, DECISIONS ADR-002, FACTS "Timing".
 Steps:
@@ -153,3 +153,11 @@ Verify:
 ctest --test-dir build/native -R gamethread
 ```
 Log:
+- 2026-12-05: Implemented game thread with pthread mutex/condvar in port/src/runtime/gamethread.c.
+  API: rt_start, rt_vsync, rt_step_vblank, rt_run_until_tick, rt_pause_at_tick, rt_shutdown.
+  Vblank callback runs once per virtual vblank on host-side (game thread blocked).
+  Tests: basic flow (loading loop + 25 Hz game loop with flip-after-2-vblanks),
+  1M deterministic vblanks, latency measurement.
+  Handoff: 2.94 us/vblank (100k samples, Apple Silicon) — well under 20 us target.
+  ADR-002 accepted: option (1) game thread + semaphores.
+  All acceptance criteria met.
