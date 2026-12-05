@@ -1,7 +1,7 @@
 # P5: iOS bring-up (milestone M5)
 
 ### T50 - iOS app target and lifecycle
-Status: todo
+Status: review
 Depends: T22, T32, T41
 Context: ARCHITECTURE section 16; FEATURES section 10.
 Steps:
@@ -21,6 +21,23 @@ Verify:
 xcodebuild -scheme ApeEscape-iOS -destination 'generic/platform=iOS' build
 ```
 Log:
+- 2026-12-05: Created iOS app target (T50):
+  - `port/platform/apple/iOS/`: main.m, AppDelegate.h/.m, GameViewController.h/.m, Info.plist.
+  - CMakeLists.txt: ApeEscape-iOS MACOSX_BUNDLE target, iOS 17+, arm64, links UIKit/Metal/MetalKit/
+    QuartzCore/GameController/CoreHaptics/AVFoundation/UniformTypeIdentifiers.
+  - GameViewController: MTKView, CADisplayLink with ProMotion (50-120 Hz via CAFrameRateRange),
+    disc picker (UIDocumentPickerViewController), copies .cue+.bin to sandbox Documents/.
+  - Lifecycle: ApeEscapePause/Resume notifications from AppDelegate, pause game thread loop
+    and mute audio on resign-active, resume on become-active, AVAudioSession interruption handling.
+  - UI: status bar hidden, home indicator auto-hidden during play, all screen edges defer system gestures,
+    landscape-only orientation, UIRequiresFullScreen.
+  - Info.plist: CADisableMinimumFrameDurationOnPhone, UIFileSharingEnabled, LSSupportsOpeningDocumentsInPlace,
+    GCSupportedGameControllers, CFBundleDocumentTypes for .cue/.bin/.img.
+  - Memory cards stored in Documents/MemoryCards/ (visible in Files app).
+  - Shared code: input_gc.m (GameController) reused between macOS and iOS targets.
+  - `xcodebuild -scheme ApeEscape-iOS -destination 'generic/platform=iOS' build` succeeds.
+  - 13/13 ctests, PS1 match green, hazard scan green (macOS unaffected).
+  - Follow-up: on-device testing with Ry's iPhone and DualSense needed for acceptance (ASK RY).
 
 ### T51 - Basic touch HUD (bring-up version)
 Status: todo

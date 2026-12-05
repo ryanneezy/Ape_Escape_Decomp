@@ -187,6 +187,43 @@ if(APPLE)
                 $<TARGET_BUNDLE_DIR:ApeEscape>/Contents/Resources/psx_shaders.metallib)
         add_dependencies(ApeEscape metal_shaders)
     endif()
+
+    # --- iOS app (T50) ---
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        file(GLOB IOS_APP_SRC "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/iOS/*.m")
+        file(GLOB APPLE_SHARED_SRC_IOS "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/*.m")
+        add_executable(ApeEscape-iOS MACOSX_BUNDLE ${IOS_APP_SRC} ${APPLE_SHARED_SRC_IOS})
+        target_link_libraries(ApeEscape-iOS PRIVATE ape_core ape_metal)
+        target_include_directories(ApeEscape-iOS PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/debug"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/input"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/iOS"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple")
+        target_link_libraries(ApeEscape-iOS PRIVATE
+            "-framework UIKit" "-framework Metal" "-framework MetalKit"
+            "-framework QuartzCore" "-framework GameController" "-framework CoreHaptics"
+            "-framework AVFoundation" "-framework UniformTypeIdentifiers")
+        set_source_files_properties(${IOS_APP_SRC} ${APPLE_SHARED_SRC_IOS}
+            PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+        set_target_properties(ApeEscape-iOS PROPERTIES
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/iOS/Info.plist"
+            MACOSX_BUNDLE_BUNDLE_NAME "Ape Escape"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "com.ape-escape.native"
+            XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+            XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "17.0")
+
+        # Copy metallib into the iOS app bundle.
+        add_custom_command(TARGET ApeEscape-iOS POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${METAL_LIB}
+                $<TARGET_BUNDLE_DIR:ApeEscape-iOS>/psx_shaders.metallib)
+        add_dependencies(ApeEscape-iOS metal_shaders)
+    endif()
 endif()
 
 # --- Headless runner ---
