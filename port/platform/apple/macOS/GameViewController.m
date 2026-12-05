@@ -1,10 +1,10 @@
-/* GameViewController.m: MTKView + game thread integration (T22).
+/* GameViewController.m: MTKView + game thread integration (T22, T41).
  *
  * Runs the game on a background thread. Each vblank callback renders
  * via the Metal renderer. The MTKView display link drives presentation.
  *
- * Keyboard input is mapped to the virtual pad (temporary until T41
- * wires GameController framework). */
+ * Input is handled via GameController framework (input_gc): DualSense,
+ * Xbox, MFi controllers and keyboard are all supported. */
 
 #import "GameViewController.h"
 #import <Metal/Metal.h>
@@ -43,8 +43,8 @@ extern int exe_load_mem(const void *buf, size_t size, uint32_t *pc, uint32_t *gp
 /* Pad write. */
 extern void hal_pad_write_vpad(void);
 
-/* Keyboard -> virtual pad mapping. */
-#include "padbuttons.h"
+/* GameController integration (T41). */
+#include "input_gc.h"
 
 static __weak GameViewController *s_activeVC = nil;
 
@@ -62,14 +62,17 @@ static void mac_vblank_callback(void) {
     if (vc) [vc vblankCallback];
 }
 
+static void mac_rumble_cb(const InputRumble *rumble, void *user) {
+    (void)user;
+    gc_input_set_rumble(rumble->small_motor, rumble->big_motor);
+}
+
 @implementation GameViewController {
     MTKView *_mtkView;
     id<MTLDevice> _device;
     id<MTLCommandQueue> _queue;
     MetalRenderer *_renderer;
     BOOL _gameRunning;
-    uint16_t _keyButtons; /* active-low bitmap */
-    uint8_t _keyLX, _keyLY, _keyRX, _keyRY;
 }
 
 - (void)loadView {
@@ -81,8 +84,6 @@ static void mac_vblank_callback(void) {
     self.view = _mtkView;
 
     _queue = [_device newCommandQueue];
-    _keyButtons = 0xFFFF;
-    _keyLX = _keyLY = _keyRX = _keyRY = 0x80;
 }
 
 - (void)loadDiscAtPath:(NSString *)path {
@@ -141,6 +142,8 @@ static void mac_vblank_callback(void) {
     hal_callbacks_init();
     overlay_mgr_init();
     input_init();
+    gc_input_init();
+    input_set_rumble_cb(mac_rumble_cb, NULL);
 
     /* Memory card: use app support directory. */
     NSString *appSupport = [NSSearchPathForDirectoriesInDomains(
@@ -183,13 +186,7 @@ static void mac_vblank_callback(void) {
     hal_clock_tick();
     hal_cd_pump();
 
-    /* Push keyboard state to virtual pad. */
-    InputFrame f;
-    f.buttons = _keyButtons;
-    f.lx = _keyLX; f.ly = _keyLY;
-    f.rx = _keyRX; f.ry = _keyRY;
-    f._pad[0] = 0; f._pad[1] = 0;
-    input_set_frame(&f);
+    gc_input_sample();
     input_poll();
     hal_pad_write_vpad();
 
@@ -236,58 +233,6 @@ static void mac_vblank_callback(void) {
 
     [cmdBuf presentDrawable:drawable];
     [cmdBuf commit];
-}
-
-/* ---- Keyboard input ---- */
-
-- (BOOL)acceptsFirstResponder { return YES; }
-
-- (void)keyDown:(NSEvent *)event {
-    [self handleKey:event pressed:YES];
-}
-
-- (void)keyUp:(NSEvent *)event {
-    [self handleKey:event pressed:NO];
-}
-
-- (void)handleKey:(NSEvent *)event pressed:(BOOL)pressed {
-    uint16_t bit = 0;
-    uint16_t keyCode = event.keyCode;
-
-    /* Arrow keys -> D-pad. */
-    switch (keyCode) {
-    case 126: bit = PAD_UP;       break; /* up arrow */
-    case 125: bit = PAD_DOWN;     break; /* down arrow */
-    case 123: bit = PAD_LEFT;     break; /* left arrow */
-    case 124: bit = PAD_RIGHT;    break; /* right arrow */
-    case 0:   bit = PAD_CROSS;    break; /* A -> cross */
-    case 1:   bit = PAD_CIRCLE;   break; /* S -> circle */
-    case 2:   bit = PAD_SQUARE;   break; /* D -> square */
-    case 13:  bit = PAD_TRIANGLE; break; /* W -> triangle */
-    case 36:  bit = PAD_START;    break; /* return -> start */
-    case 48:  bit = PAD_SELECT;   break; /* tab -> select */
-    case 12:  bit = PAD_L1;       break; /* Q -> L1 */
-    case 14:  bit = PAD_R1;       break; /* E -> R1 */
-    case 15:  bit = PAD_L2;       break; /* R -> L2 */
-    case 17:  bit = PAD_R2;       break; /* T -> R2 */
-    default: break;
-    }
-
-    if (bit) {
-        if (pressed)
-            _keyButtons &= ~bit; /* active-low: 0 = pressed */
-        else
-            _keyButtons |= bit;
-    }
-
-    /* IJKL -> right stick (for gadgets). */
-    switch (keyCode) {
-    case 34: _keyRY = pressed ? 0x00 : 0x80; break; /* I -> up */
-    case 40: _keyRY = pressed ? 0xFF : 0x80; break; /* K -> down */
-    case 38: _keyRX = pressed ? 0x00 : 0x80; break; /* J -> left */
-    case 37: _keyRX = pressed ? 0xFF : 0x80; break; /* L -> right */
-    default: break;
-    }
 }
 
 @end

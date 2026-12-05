@@ -36,7 +36,7 @@ Log:
   10/10 ctests pass, PS1 match, hazard scan green.
 
 ### T41 - GameController: DualSense and other pads, keyboard
-Status: todo
+Status: doing
 Depends: T40, T22
 Steps:
 1. GameController framework: connect/disconnect, `GCDualSenseGamepad`/`GCExtendedGamepad` profiles, button and
@@ -50,9 +50,25 @@ Verify:
 xcodebuild -scheme ApeEscape-macOS build
 ```
 Log:
+- 2026-12-05: Steps 1-3 done.
+  1. port/platform/apple/input_gc.m: GameController framework integration.
+     GCControllerDidConnect/Disconnect observers. Controller priority:
+     most-recently-connected gamepad wins; DualSense preferred; keyboard
+     fallback via GCKeyboard.coalescedKeyboard.
+  2. Classic mapping: GCExtendedGamepad profile covers DualSense, Xbox,
+     and MFi controllers. D-pad, face buttons (A=Cross, B=Circle, X=Square,
+     Y=Triangle), shoulders, triggers, thumbstick buttons, menu/options.
+     Keyboard: same mapping as T22 (arrows, WASD, QERT, IJKL, Return, Tab).
+  3. Rumble via CHHapticEngine from GCDeviceHaptics. Big motor -> intensity,
+     small motor -> sharpness. Continuous events at 250ms duration.
+  GameViewController.m updated to call gc_input_sample() each vblank
+  instead of manual keyboard keyDown/keyUp. Rumble callback wired.
+  CMake: added platform/apple/*.m sources, GameController + CoreHaptics
+  frameworks. 11/11 ctests pass, PS1 match, hazard scan green.
+  Acceptance needs Ry to test with DualSense (USB + BT) and keyboard.
 
 ### T42 - Memory cards
-Status: doing
+Status: review
 Depends: T16
 Context: ARCHITECTURE section 12; `src/game/save/card.c`, `src/overlays/memory_card/`.
 Steps:

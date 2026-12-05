@@ -150,7 +150,8 @@ if(APPLE)
     # --- macOS app (T22) ---
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
         file(GLOB MACOS_APP_SRC "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS/*.m")
-        add_executable(ApeEscape MACOSX_BUNDLE ${MACOS_APP_SRC})
+        file(GLOB APPLE_SHARED_SRC "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/*.m")
+        add_executable(ApeEscape MACOSX_BUNDLE ${MACOS_APP_SRC} ${APPLE_SHARED_SRC})
         target_link_libraries(ApeEscape PRIVATE ape_core ape_metal)
         target_include_directories(ApeEscape PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime"
@@ -160,11 +161,13 @@ if(APPLE)
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal"
-            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS")
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple")
         target_link_libraries(ApeEscape PRIVATE
             "-framework Cocoa" "-framework Metal" "-framework MetalKit"
-            "-framework QuartzCore")
-        set_source_files_properties(${MACOS_APP_SRC} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+            "-framework QuartzCore" "-framework GameController" "-framework CoreHaptics")
+        set_source_files_properties(${MACOS_APP_SRC} ${APPLE_SHARED_SRC}
+            PROPERTIES COMPILE_FLAGS "-fobjc-arc")
         set_target_properties(ApeEscape PROPERTIES
             MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS/Info.plist"
             MACOSX_BUNDLE_BUNDLE_NAME "Ape Escape"
