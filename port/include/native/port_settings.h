@@ -44,4 +44,37 @@ typedef enum {
 AeTexFilter ae_tex_filter(void);
 void ae_set_tex_filter(AeTexFilter mode);
 
+/* MSAA samples (T84). 1=off, 2=2x, 4=4x. Vanilla forces 1. */
+int ae_msaa_samples(void);
+void ae_set_msaa_samples(int samples);
+
+/* Dithering mode (T84). */
+typedef enum {
+    AE_DITHER_OFF      = 0,
+    AE_DITHER_ORIGINAL = 1,  /* PS1 4x4 Bayer, quantize to 5bpc */
+    AE_DITHER_SCALED   = 2,  /* same pattern at display resolution */
+} AeDitherMode;
+
+AeDitherMode ae_dither_mode(void);
+void ae_set_dither_mode(AeDitherMode mode);
+
+/* CRT filter (T84). */
+typedef enum {
+    AE_CRT_OFF       = 0,
+    AE_CRT_SCANLINES = 1,
+    AE_CRT_APERTURE  = 2,
+} AeCrtFilter;
+
+AeCrtFilter ae_crt_filter(void);
+void ae_set_crt_filter(AeCrtFilter filter);
+
+/* Aspect ratio (T80). Stored as numerator/denominator. Default 4:3. */
+int ae_aspect_ratio_num(void);
+int ae_aspect_ratio_den(void);
+void ae_set_aspect_ratio(int num, int den);
+
+/* Draw distance (T80). 0=original, 1=far, 2=ultra. */
+int ae_draw_distance(void);
+void ae_set_draw_distance(int level);
+
 #endif

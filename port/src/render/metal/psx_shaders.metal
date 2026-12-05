@@ -30,6 +30,7 @@ struct PsxUniforms {
     uint   filter_mode;     /* T83: 0=nearest, 1=bilinear */
     uint   pgxp_enabled;    /* T81: use PGXP float positions when vertex has valid data */
     uint   resolution_scale; /* T82: 1, 2, 4 */
+    uint   dither_mode;     /* T84: 0=off, 1=original (5bpc quantize), 2=scaled */
 };
 
 struct VertexOut {
@@ -221,6 +222,29 @@ fragment FragOut psx_fragment(VertexOut in [[stage_in]],
         if (semi_trans) {
             color = half4(semi_blend(fb_color, color, stp_mode).rgb, 1.0h);
         }
+    }
+
+    /* T84: PS1 dithering — 4x4 Bayer matrix, quantize to 5 bits per channel. */
+    if (u.dither_mode != 0u && (u.flags & 8u) != 0u) {
+        const int dither_table[4][4] = {
+            {-4,  0, -3,  1},
+            { 2, -2,  3, -1},
+            {-3,  1, -4,  0},
+            { 3, -1,  2, -2}
+        };
+        int2 dxy;
+        if (u.dither_mode == 2u) {
+            dxy = int2(in.position.xy);
+        } else {
+            dxy = int2(in.position.xy) / int2(max(u.resolution_scale, 1u));
+        }
+        int dx = dxy.x & 3;
+        int dy = dxy.y & 3;
+        int d = dither_table[dy][dx];
+        half3 c31 = color.rgb * 31.0h;
+        c31 += half(d);
+        c31 = clamp(round(c31), 0.0h, 31.0h);
+        color.rgb = c31 / 31.0h;
     }
 
     out.color = color;

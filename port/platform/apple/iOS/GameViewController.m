@@ -376,6 +376,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     if (!_renderer) return;
 
     metal_renderer_flush(_renderer);
+    metal_renderer_post_process(_renderer);
 
     id<CAMetalDrawable> drawable = view.currentDrawable;
     if (!drawable) return;

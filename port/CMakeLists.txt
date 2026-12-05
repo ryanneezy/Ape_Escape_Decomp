@@ -34,6 +34,7 @@ target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hud"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -48,6 +49,8 @@ add_library(ape_runtime STATIC
     src/runtime/frame_pacer.c
     src/runtime/perf_signpost.c
     src/runtime/bench.c
+    src/runtime/interp_identity.c
+    src/runtime/tick_ring.c
     src/runtime/overlay_mgr.c
     src/runtime/port_settings.c
     "${CMAKE_BINARY_DIR}/gen/overlay_map.c")
@@ -105,13 +108,14 @@ file(GLOB HAL_INPUT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/input/*.c")
 file(GLOB HAL_MCARD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard/*.c")
 file(GLOB HAL_AUDIO_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio/*.c")
 file(GLOB HAL_MDEC_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec/*.c")
+file(GLOB HAL_HUD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hud/*.c")
 file(GLOB DEBUG_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.c")
 
 # --- ape_core: the game compiled natively ---
 # Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
 set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
 
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${HAL_MDEC_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${HAL_MDEC_SRC} ${HAL_HUD_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 if(APPLE)
     target_link_libraries(ape_core PUBLIC "-framework AudioToolbox")
@@ -141,18 +145,25 @@ if(APPLE)
     set_source_files_properties(${METAL_RENDER_SRC} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 
     # Compile .metal shaders into a metallib.
-    set(METAL_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal/psx_shaders.metal")
-    set(METAL_AIR "${CMAKE_BINARY_DIR}/psx_shaders.air")
+    set(METAL_PSX_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal/psx_shaders.metal")
+    set(METAL_POST_SHADER "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal/post_process.metal")
+    set(METAL_PSX_AIR "${CMAKE_BINARY_DIR}/psx_shaders.air")
+    set(METAL_POST_AIR "${CMAKE_BINARY_DIR}/post_process.air")
     set(METAL_LIB "${CMAKE_BINARY_DIR}/psx_shaders.metallib")
     add_custom_command(
-        OUTPUT ${METAL_AIR}
-        COMMAND xcrun -sdk macosx metal -c ${METAL_SHADER} -o ${METAL_AIR}
-        DEPENDS ${METAL_SHADER}
-        COMMENT "Compiling Metal shaders")
+        OUTPUT ${METAL_PSX_AIR}
+        COMMAND xcrun -sdk macosx metal -c ${METAL_PSX_SHADER} -o ${METAL_PSX_AIR}
+        DEPENDS ${METAL_PSX_SHADER}
+        COMMENT "Compiling PSX Metal shaders")
+    add_custom_command(
+        OUTPUT ${METAL_POST_AIR}
+        COMMAND xcrun -sdk macosx metal -c ${METAL_POST_SHADER} -o ${METAL_POST_AIR}
+        DEPENDS ${METAL_POST_SHADER}
+        COMMENT "Compiling post-process Metal shaders")
     add_custom_command(
         OUTPUT ${METAL_LIB}
-        COMMAND xcrun -sdk macosx metallib ${METAL_AIR} -o ${METAL_LIB}
-        DEPENDS ${METAL_AIR}
+        COMMAND xcrun -sdk macosx metallib ${METAL_PSX_AIR} ${METAL_POST_AIR} -o ${METAL_LIB}
+        DEPENDS ${METAL_PSX_AIR} ${METAL_POST_AIR}
         COMMENT "Linking Metal shader library")
     add_custom_target(metal_shaders DEPENDS ${METAL_LIB})
     add_dependencies(ape_metal metal_shaders)
@@ -330,3 +341,20 @@ add_test(NAME bench COMMAND test_bench)
 add_executable(test_resolution tests/test_resolution.c)
 target_link_libraries(test_resolution PRIVATE ape_runtime)
 add_test(NAME resolution COMMAND test_resolution)
+
+add_executable(test_postprocess tests/test_postprocess.c)
+target_link_libraries(test_postprocess PRIVATE ape_runtime)
+add_test(NAME postprocess COMMAND test_postprocess)
+
+add_executable(test_interp tests/test_interp.c)
+target_link_libraries(test_interp PRIVATE ape_runtime)
+target_include_directories(test_interp PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime")
+add_test(NAME interp COMMAND test_interp)
+
+add_executable(test_widescreen tests/test_widescreen.c
+    src/hal/gte/widescreen.c)
+target_link_libraries(test_widescreen PRIVATE ape_runtime)
+target_include_directories(test_widescreen PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte")
+add_test(NAME widescreen COMMAND test_widescreen)

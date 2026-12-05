@@ -39,7 +39,10 @@ void metal_renderer_upload_vram(MetalRenderer *r, int x, int y, int w, int h);
 /* Full VRAM upload (e.g. on init). */
 void metal_renderer_upload_vram_full(MetalRenderer *r);
 
-/* Get the display texture for presentation. */
+/* Run the CRT/scanline post-process pass (T84). Call after flush. */
+void metal_renderer_post_process(MetalRenderer *r);
+
+/* Get the display texture for presentation (post-processed if CRT is on). */
 void *metal_renderer_display_texture(MetalRenderer *r);
 
 #ifdef __cplusplus

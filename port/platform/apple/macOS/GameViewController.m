@@ -231,8 +231,9 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
 
     /* Flush any pending draws to the render target. */
     metal_renderer_flush(_renderer);
+    metal_renderer_post_process(_renderer);
 
-    /* Present: blit the render target's display area to the drawable. */
+    /* Present: blit the display texture to the drawable. */
     id<CAMetalDrawable> drawable = view.currentDrawable;
     if (!drawable) return;
 

@@ -34,6 +34,7 @@ typedef struct {
     uint32_t filter_mode;   /* T83: 0=nearest, 1=bilinear */
     uint32_t pgxp_enabled;  /* T81 */
     uint32_t resolution_scale; /* T82: 1, 2, 4 */
+    uint32_t dither_mode;   /* T84: 0=off, 1=original, 2=scaled */
 } MetalPsxUniforms;
 
 /* Batch: a run of triangles sharing the same state. */
@@ -46,12 +47,22 @@ typedef struct {
 #define MAX_VERTICES (64 * 1024)
 #define MAX_BATCHES  4096
 
+/* T84: Post-process uniform (must match post_process.metal). */
+typedef struct {
+    uint32_t filter_mode;
+    float    strength;
+    float    output_w;
+    float    output_h;
+} MetalPostUniforms;
+
 struct MetalRenderer {
     id<MTLDevice>              device;
     id<MTLCommandQueue>        queue;
     id<MTLRenderPipelineState> pipeline;
+    id<MTLRenderPipelineState> post_pipeline;  /* T84: CRT/scanline */
     id<MTLTexture>             vram_tex;      /* 1024x512 R16Uint */
     id<MTLTexture>             render_target;  /* BGRA8 for display */
+    id<MTLTexture>             post_target;    /* T84: post-process output */
     id<MTLBuffer>              vertex_buf;
     id<MTLBuffer>              uniform_buf;
 
@@ -129,6 +140,20 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
         return NULL;
     }
 
+    /* T84: Post-process pipeline (CRT/scanline). */
+    id<MTLFunction> postVert = [lib newFunctionWithName:@"post_vertex"];
+    id<MTLFunction> postFrag = [lib newFunctionWithName:@"post_fragment"];
+    if (postVert && postFrag) {
+        MTLRenderPipelineDescriptor *postDesc = [[MTLRenderPipelineDescriptor alloc] init];
+        postDesc.vertexFunction = postVert;
+        postDesc.fragmentFunction = postFrag;
+        postDesc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+        r->post_pipeline = [device newRenderPipelineStateWithDescriptor:postDesc error:&err];
+        if (!r->post_pipeline) {
+            NSLog(@"metal_renderer: post-process pipeline failed: %@", err);
+        }
+    }
+
     /* VRAM texture: 1024x512, R16Uint. */
     MTLTextureDescriptor *tdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Uint
                                                                                     width:1024
@@ -150,6 +175,15 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
     rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     rtdesc.storageMode = MTLStorageModePrivate;
     r->render_target = [device newTextureWithDescriptor:rtdesc];
+
+    /* T84: Post-process output texture (same size as render target). */
+    MTLTextureDescriptor *ptdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:1024 * scale
+                                                                                    height:512 * scale
+                                                                                 mipmapped:NO];
+    ptdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    ptdesc.storageMode = MTLStorageModePrivate;
+    r->post_target = [device newTextureWithDescriptor:ptdesc];
 
     /* Vertex buffer. */
     r->vertex_buf = [device newBufferWithLength:MAX_VERTICES * sizeof(MetalPsxVertex)
@@ -179,6 +213,14 @@ void metal_renderer_set_resolution_scale(MetalRenderer *r, int scale) {
     rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     rtdesc.storageMode = MTLStorageModePrivate;
     r->render_target = [r->device newTextureWithDescriptor:rtdesc];
+
+    MTLTextureDescriptor *ptdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:1024 * scale
+                                                                                    height:512 * scale
+                                                                                 mipmapped:NO];
+    ptdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    ptdesc.storageMode = MTLStorageModePrivate;
+    r->post_target = [r->device newTextureWithDescriptor:ptdesc];
 }
 
 /* ---- Helpers ---- */
@@ -217,6 +259,7 @@ static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env, 
     u.filter_mode = ae_vanilla_mode() ? 0 : (uint32_t)ae_tex_filter();
     u.pgxp_enabled = !ae_vanilla_mode();
     u.resolution_scale = (uint32_t)scale;
+    u.dither_mode = ae_vanilla_mode() ? 1 : (uint32_t)ae_dither_mode();
     return u;
 }
 
@@ -385,6 +428,37 @@ void metal_renderer_upload_vram_full(MetalRenderer *r) {
     metal_renderer_upload_vram(r, 0, 0, 1024, 512);
 }
 
+void metal_renderer_post_process(MetalRenderer *r) {
+    if (!r || !r->post_pipeline) return;
+
+    int crt = ae_vanilla_mode() ? AE_CRT_OFF : (int)ae_crt_filter();
+    if (crt == AE_CRT_OFF) return;
+
+    id<MTLCommandBuffer> cmdBuf = [r->queue commandBuffer];
+    MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+    rpd.colorAttachments[0].texture = r->post_target;
+    rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+    id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
+    [enc setRenderPipelineState:r->post_pipeline];
+
+    MetalPostUniforms pu;
+    pu.filter_mode = (uint32_t)crt;
+    pu.strength = 0.3f;
+    pu.output_w = (float)r->post_target.width;
+    pu.output_h = (float)r->post_target.height;
+    [enc setFragmentBytes:&pu length:sizeof(pu) atIndex:0];
+    [enc setFragmentTexture:r->render_target atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+
+    [cmdBuf commit];
+}
+
 void *metal_renderer_display_texture(MetalRenderer *r) {
+    int crt = ae_vanilla_mode() ? AE_CRT_OFF : (int)ae_crt_filter();
+    if (crt != AE_CRT_OFF && r->post_target)
+        return (__bridge void *)r->post_target;
     return (__bridge void *)r->render_target;
 }

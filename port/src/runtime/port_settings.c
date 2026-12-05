@@ -28,3 +28,42 @@ static _Atomic int tex_filter = AE_TEX_NEAREST;
 
 AeTexFilter ae_tex_filter(void) { return (AeTexFilter)atomic_load(&tex_filter); }
 void ae_set_tex_filter(AeTexFilter mode) { atomic_store(&tex_filter, (int)mode); }
+
+static _Atomic int msaa_samples = 1;
+
+int ae_msaa_samples(void) { return atomic_load(&msaa_samples); }
+void ae_set_msaa_samples(int samples) {
+    if (samples != 1 && samples != 2 && samples != 4) samples = 1;
+    atomic_store(&msaa_samples, samples);
+}
+
+static _Atomic int dither_mode = AE_DITHER_ORIGINAL;
+
+AeDitherMode ae_dither_mode(void) { return (AeDitherMode)atomic_load(&dither_mode); }
+void ae_set_dither_mode(AeDitherMode mode) { atomic_store(&dither_mode, (int)mode); }
+
+static _Atomic int crt_filter = AE_CRT_OFF;
+
+AeCrtFilter ae_crt_filter(void) { return (AeCrtFilter)atomic_load(&crt_filter); }
+void ae_set_crt_filter(AeCrtFilter filter) { atomic_store(&crt_filter, (int)filter); }
+
+static _Atomic int aspect_num = 4;
+static _Atomic int aspect_den = 3;
+
+int ae_aspect_ratio_num(void) { return atomic_load(&aspect_num); }
+int ae_aspect_ratio_den(void) { return atomic_load(&aspect_den); }
+void ae_set_aspect_ratio(int num, int den) {
+    if (num <= 0) num = 4;
+    if (den <= 0) den = 3;
+    atomic_store(&aspect_num, num);
+    atomic_store(&aspect_den, den);
+}
+
+static _Atomic int draw_distance = 0;
+
+int ae_draw_distance(void) { return atomic_load(&draw_distance); }
+void ae_set_draw_distance(int level) {
+    if (level < 0) level = 0;
+    if (level > 2) level = 2;
+    atomic_store(&draw_distance, level);
+}
