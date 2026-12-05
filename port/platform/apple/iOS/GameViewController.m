@@ -25,6 +25,7 @@
 #include "spu.h"
 #include "xa_stream.h"
 #include "audio_out.h"
+#include "mdec.h"
 #include "metal_renderer.h"
 #include "vram.h"
 
@@ -260,6 +261,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
 
     spu_init();
     xa_stream_init();
+    mdec_init();
     audio_out_start();
     ae_set_vanilla_mode(0);
 
