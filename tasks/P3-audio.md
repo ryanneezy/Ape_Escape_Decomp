@@ -1,7 +1,7 @@
 # P3: Audio (milestone M3)
 
 ### T30 - SPU HLE
-Status: todo
+Status: doing
 Depends: T16
 Context: ARCHITECTURE section 10, ADR-006; `src/game/sound/snd.c`, `sound.c`.
 Steps:
@@ -18,6 +18,23 @@ Verify:
 ctest --test-dir build/native -R spu
 ```
 Log:
+- 2026-12-05: Step 1 done — inventoried SPU usage in snd.c, written into FACTS.md. Game does NOT
+  use libspu; writes directly to SpuRegs at 0x1F801C00. DMA via channel 4 (MADR/BCR/CHCR). SPU RAM
+  banks at 0x41810 (BGM) and 0x69010 (stage). Reverb preset STUDIO_C.
+- 2026-12-05: Steps 2-3 done — implemented full SPU HLE in port/src/hal/spu/:
+  - 24 ADPCM voices with 4-bit nibble decode, 5 filter coefficients, loop flags
+  - ADSR envelope (attack/decay/sustain/release phases, exponential modes)
+  - Pitch-based sample advance with linear interpolation
+  - Per-voice volume (L/R), main volume mixing
+  - 512 KB SPU RAM with DMA transfer intercept (CPU->SPU and SPU->CPU)
+  - Key on/off processing from register writes
+  - Noise, reverb-on, endx flag tracking
+  - Output ring buffer: 882 samples/vblank (44100/50 PAL)
+  - Wired into headless vblank callback (spu_tick before hal_fire_vsync)
+  - 4 unit tests: init, DMA transfer, silence decode, mixing
+  Reverb DSP not yet implemented (tracked, but processing not done). Noise generator placeholder.
+  9/9 ctests pass, PS1 match all, hazard scan green.
+  Acceptance items need Ry to listen and compare with Redux — blocked on audio output (T22 app shell).
 
 ### T31 - XA music streaming
 Status: todo

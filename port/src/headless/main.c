@@ -8,6 +8,7 @@
 #include "hal_cd.h"
 #include "overlay_mgr.h"
 #include "state_trace.h"
+#include "spu.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -136,6 +137,7 @@ static uint64_t vbl_counter;
 static void vblank_callback(void) {
     hal_clock_tick();
     hal_cd_pump();
+    spu_tick();
     hal_fire_vsync();
     vbl_counter++;
     trace_on_vblank(vbl_counter);
@@ -181,6 +183,7 @@ int main(int argc, char **argv) {
     /* Initialise the HAL */
     hal_callbacks_init();
     overlay_mgr_init();
+    spu_init();
     ae_set_vanilla_mode(opts.vanilla);
 
     /* Initialise the state tracer (before the game thread starts) */

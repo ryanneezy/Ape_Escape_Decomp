@@ -29,6 +29,7 @@ target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/cd"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -92,13 +93,14 @@ file(GLOB HAL_HW_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw/*.c")
 file(GLOB HAL_CD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/cd/*.c")
 file(GLOB HAL_GTE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte/*.c")
 file(GLOB HAL_GPU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu/*.c")
+file(GLOB HAL_SPU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu/*.c")
 file(GLOB DEBUG_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.c")
 
 # --- ape_core: the game compiled natively ---
 # Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
 set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
 
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 # Force-include the native prelude (section attrs, stdint).
 target_compile_options(ape_core PRIVATE
@@ -118,7 +120,8 @@ add_executable(ape_headless src/headless/main.c)
 target_link_libraries(ape_headless PRIVATE ape_core)
 target_include_directories(ape_headless PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/debug")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/debug"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu")
 
 # --- Tests ---
 enable_testing()
@@ -157,3 +160,9 @@ target_link_libraries(test_gpu PRIVATE ape_core)
 target_include_directories(test_gpu PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu")
 add_test(NAME gpu COMMAND test_gpu)
+
+add_executable(test_spu tests/test_spu.c)
+target_link_libraries(test_spu PRIVATE ape_core)
+target_include_directories(test_spu PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu")
+add_test(NAME spu COMMAND test_spu)

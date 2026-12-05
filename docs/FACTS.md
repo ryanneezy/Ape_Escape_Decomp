@@ -92,6 +92,18 @@ and must be re-checked if upstream changed.
 - Own sequencer/driver in `src/game/sound/snd.c` (ticked at 50 Hz), game layer in `sound.c`.
 - XA streaming: `Cd_PlayXA_80011F6C`, `Cd_XAManage_80012110`, `Cd_StopXA_8001231C` (`cdload.c`).
 - FMV: overlay `fmv_player`, Sony's movie sample adapted to IKI (`fmv_movie.c`), using `St*` streaming.
+- SPU interface (T30, verified from snd.c): the game does NOT use Psy-Q `libspu` high-level API. It writes
+  directly to `SpuRegs` at `0x1F801C00` (memory-mapped I/O in the arena). `SpuVoiceRegs` is 16 bytes per
+  voice (volL, volR, pitch, addr, adsr1, adsr2, adsrVol, repeatAddr). Global registers at offsets 0x180+
+  (mainVol, reverbVol, keyOn/Off, noiseOn, reverbOn, endx, ctrl, xferAddr, cdVol, extVol).
+- SPU DMA: `Snd_StartSpuDma_800A132C` programs DMA channel 4 (MADR at 0x1F8010C0, BCR at 0x1F8010C4,
+  CHCR at 0x1F8010C8) for CPU-to-SPU transfers. 16 words per block, variable block count.
+  `Snd_DmaDoneCallback_800A07E0` registered via `DMACallback(4, ...)`. SPU RAM starts at address 0x1010
+  (the first 0x1010 bytes reserved; a 16-byte dummy ADPCM block at 0x1010).
+- SPU sample banks: BGM bank samples DMA'd to SPU 0x41810, stage bank to SPU 0x69010 (`sound.c:99-100`).
+  `Snd_OpenBank_800A1B3C` loads `SndBankHdr` headers. Reverb preset: `SPU_REV_MODE_STUDIO_C` (default).
+- ADPCM format: 16-byte blocks, 28 samples per block. Byte 0: shift (low 4) + filter (high 4).
+  Byte 1: flags (bit 0 = loop end, bit 1 = repeat, bit 2 = loop start). Bytes 2-15: 4-bit signed nibbles.
 
 ## Hazard census (harness, `hazard_scan.py` on upstream)
 scratchpad 397, hw_register 38, fixed_ram_literal 270, ot_24bit_link 38, ptr_to_int 84, int_to_ptr 735
