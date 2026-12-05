@@ -17,6 +17,9 @@
 #include "ctx.h"
 #include "pad.h"
 #include "game.h"
+#ifdef APE_NATIVE
+#include "native/port_settings.h"
+#endif
 #include "libgpu.h"
 #include "cd.h"
 #include "sound.h"
@@ -75,15 +78,17 @@ s32 Boot_ShowPadNotice_801366FC(void);
 // and sets mode 0x1A with cutscene 2 (TITLE) and demoIdx 4.
 s32 Boot_Main_80136000(void) {
 #ifdef APE_NATIVE
-    Load_StartList_80011194(D_80136B50_bootLoadList);
-    while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
-    Gfx_InitBuffers_8005D00C();
-    Load_StartTable_80011104(LOAD_FROM_TABLE, 0xC);
-    while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
-    D_800EC410_game.gameMode = GAME_MODE_CUTSCENE;
-    D_800EC410_game.cutscene = CUTSCENE_TITLE;
-    D_800EC410_game.demoIdx = 4;
-    return 0;
+    if (!ae_vanilla_mode()) {
+        Load_StartList_80011194(D_80136B50_bootLoadList);
+        while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
+        Gfx_InitBuffers_8005D00C();
+        Load_StartTable_80011104(LOAD_FROM_TABLE, 0xC);
+        while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
+        D_800EC410_game.gameMode = GAME_MODE_CUTSCENE;
+        D_800EC410_game.cutscene = CUTSCENE_TITLE;
+        D_800EC410_game.demoIdx = 4;
+        return 0;
+    }
 #endif
     RECT r;
     s32 t;

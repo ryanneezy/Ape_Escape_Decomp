@@ -2,10 +2,12 @@
  * Boots the game from a disc image with no window and no audio. */
 #include "native/psx_mem.h"
 #include "native/gamethread.h"
+#include "native/port_settings.h"
 #include "exe_loader.h"
 #include "hal_callbacks.h"
 #include "hal_cd.h"
 #include "overlay_mgr.h"
+#include "state_trace.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,6 +43,7 @@ static void crash_handler(int sig, siginfo_t *si, void *ctx) {
 
 static struct {
     const char *disc_path;
+    const char *trace_path;
     uint64_t ticks;
     int print_mode;
     int vanilla;
@@ -51,6 +54,7 @@ static void usage(const char *argv0) {
         "Usage: %s --disc <path.cue> [options]\n"
         "  --disc PATH     Path to .cue file (required)\n"
         "  --ticks N       Run for N game ticks then exit (default: unlimited)\n"
+        "  --trace PATH    Write per-tick state trace (JSONL) to PATH\n"
         "  --print-mode    Print game mode transitions\n"
         "  --vanilla       Vanilla mode (no QoL changes)\n",
         argv0);
@@ -61,6 +65,7 @@ static void parse_args(int argc, char **argv) {
     static struct option long_opts[] = {
         { "disc",       required_argument, NULL, 'd' },
         { "ticks",      required_argument, NULL, 't' },
+        { "trace",      required_argument, NULL, 'T' },
         { "print-mode", no_argument,       NULL, 'p' },
         { "vanilla",    no_argument,       NULL, 'v' },
         { "help",       no_argument,       NULL, 'h' },
@@ -68,10 +73,11 @@ static void parse_args(int argc, char **argv) {
     };
 
     int c;
-    while ((c = getopt_long(argc, argv, "d:t:pvh", long_opts, NULL)) != -1) {
+    while ((c = getopt_long(argc, argv, "d:t:T:pvh", long_opts, NULL)) != -1) {
         switch (c) {
         case 'd': opts.disc_path = optarg; break;
         case 't': opts.ticks = (uint64_t)atoll(optarg); break;
+        case 'T': opts.trace_path = optarg; break;
         case 'p': opts.print_mode = 1; break;
         case 'v': opts.vanilla = 1; break;
         default:  usage(argv[0]); break;
@@ -125,10 +131,18 @@ static void game_entry(void *arg) {
     Game_Main_8005BDE0();
 }
 
+static uint64_t vbl_counter;
+
 static void vblank_callback(void) {
     hal_clock_tick();
     hal_cd_pump();
     hal_fire_vsync();
+    vbl_counter++;
+    trace_on_vblank(vbl_counter);
+}
+
+static void tick_callback(uint64_t tick_num, uint64_t vblank) {
+    trace_on_tick(tick_num, vblank);
 }
 
 int main(int argc, char **argv) {
@@ -167,9 +181,16 @@ int main(int argc, char **argv) {
     /* Initialise the HAL */
     hal_callbacks_init();
     overlay_mgr_init();
+    ae_set_vanilla_mode(opts.vanilla);
+
+    /* Initialise the state tracer (before the game thread starts) */
+    if (opts.trace_path)
+        trace_init(opts.trace_path, "tools/harness/trace/trace_fields.json", opts.ticks);
 
     /* Set up the game thread */
     rt_set_vblank_callback(vblank_callback);
+    if (opts.trace_path)
+        rt_set_tick_callback(tick_callback);
     rt_start(game_entry, NULL);
 
     printf("ape_headless: game thread started, running");
@@ -189,6 +210,7 @@ int main(int argc, char **argv) {
            (unsigned long long)rt_tick_count(),
            (unsigned long long)rt_vblank_count());
 
+    trace_close();
     rt_shutdown();
     hal_cd_unmount();
 

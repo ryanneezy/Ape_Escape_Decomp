@@ -236,7 +236,7 @@ Log:
   from native-only #ifdef blocks in boot.c, title.c, cutscene_main.c).
 
 ### T17 - Trace parity with PCSX-Redux (milestone M1)
-Status: todo
+Status: doing
 Depends: T04, T14, T16
 Context: docs/TESTING.md section 3.
 Steps:
@@ -253,6 +253,22 @@ Verify:
 bash tools/harness/dev.sh parity
 ```
 Log:
+- 2026-12-05: State tracer implemented in `port/src/debug/state_trace.c`. Reads 11 fields via
+  C struct access (not PS1 addresses — pointer sizes differ on 64-bit). FNV-1a hashes read from
+  the PSX arena via `psx_to_host()`. Tick callback fires from `rt_step_vblank` after each game
+  tick. trace_diff.py exit 0 on boot_a 200 ticks (fields agree, hashes diverge as documented).
+  Findings:
+  1. PS1 address offsets unusable on native (struct layout differs), fixed with extern + direct access
+  2. Tick detection: tick callback approach (1 rt_vsync = 1 tick) works; vblank-based detection
+     has cadence mismatch (VSync(0) = 1 vblank but 0.5 Redux ticks in fallback mode)
+  3. Boot path: vanilla mode runs full boot data-load + logo wait, but cutscene/title still
+     skipped (cutscene crashes on PS1 pointers, title loops forever)
+  4. Memory hashes: main_bss_data diverges (C globals at native addresses, not arena); overlay_slot
+     matches at tick 1
+  5. dev.sh parity command wired up, fixed to use scenario id (not name with spaces)
+  6. Added port_settings.h/c for ae_vanilla_mode() runtime flag
+  Blockers: need 1500-tick Redux traces (existing boot_a/boot_b are only 200 ticks, all during
+  BIOS boot with all-zero fields). Full parity test requires Ry to record them.
 
 ### T17b - Import PCSX-Redux save states into the native arena
 Status: todo

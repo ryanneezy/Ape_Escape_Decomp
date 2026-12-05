@@ -4,10 +4,14 @@
 #include <stdint.h>
 
 typedef void (*rt_vblank_cb)(void);
+typedef void (*rt_tick_cb)(uint64_t tick, uint64_t vblank);
 typedef void (*rt_game_entry)(void *arg);
 
 /* Register the vblank callback (called once per virtual vblank, on the game thread). */
 void rt_set_vblank_callback(rt_vblank_cb cb);
+
+/* Register a tick callback (called once per game tick, after the game thread yields). */
+void rt_set_tick_callback(rt_tick_cb cb);
 
 /* Start the game thread. entry(arg) runs on it; returns immediately. */
 void rt_start(rt_game_entry entry, void *arg);

@@ -107,6 +107,33 @@ Source size: 610 C files, ~195k lines.
   system (slot-based, 16 slots), virtual clock (50 Hz vblank counter + hcounter). Psy-Q names wired in
   `port/src/hal/stubs/psyq_stubs.cpp`.
 
+## State trace parity (T17)
+- **PS1 addresses ≠ native offsets**: on PS1, `Game.gameMode` is at `0x800EC410 + 0x8128`.
+  On native (64-bit), pointer-typed fields in `Game` and `DrawBuffer` shift all subsequent members.
+  The native tracer reads fields through C struct access (`D_800EC410_game.gameMode`) instead of
+  PS1 address arithmetic. Evidence: PS1 offset-based reads returned 0 for `gameMode` while the
+  game had already transitioned; direct struct reads returned the correct value.
+  Source: `port/src/debug/state_trace.c` field accessors.
+- **Tick detection**: on native, each `rt_vsync()` call in the game thread is one game tick.
+  The tick callback fires from `rt_step_vblank` after the game thread yields. This differs from
+  Redux's vblank-based detection (flip-pending transition or every-2-vblanks fallback) but produces
+  the same tick boundaries: each `VSync(2)` = one tick on both sides.
+  Source: `port/src/runtime/gamethread.c` tick callback, `tools/harness/trace/redux_trace.lua`.
+- **Boot path divergence**: the native fast boot (`#ifdef APE_NATIVE` in boot.c) skips the logo
+  display wait, cutscene, and title screen. In vanilla mode, boot.c runs the full data-load and
+  logo-wait sequence but cutscene/title are still skipped (cutscene code uses PS1 pointers that
+  crash on 64-bit; title loops forever waiting for input). This means the native boot reaches
+  gameMode 3 (title) faster than Redux. Use `trace_diff.py --align-on game.gameMode` for
+  post-boot comparisons.
+  Source: `src/overlays/boot/boot.c:77`, `src/overlays/cutscene/cutscene_main.c:20`.
+- **Memory hashes differ**: the arena hash ranges (`main_bss_data` 0x800A5000-0x80100000,
+  `overlay_slot` 0x80136000-0x80180000) cover the PSX arena, which on native is a separate
+  allocation from the C globals. Game code writes to C globals at linker-assigned addresses,
+  leaving the arena's copy of those bytes at their initial EXE-loaded values. The overlay_slot
+  hash matches at tick 1 (before any overlay loads), but main_bss_data diverges immediately
+  because the arena's BSS is zeroed differently from Redux's RAM.
+  Documented divergence: not a bug, inherent to the split-memory architecture (ARCHITECTURE §2).
+
 ## Open questions (move to a section above once answered)
 - Exact roles of L1, L2, L3, R3 and the face buttons (gadget slots: select vs use).
 - Whether PAL movement constants were scaled for 25 Hz (T61).

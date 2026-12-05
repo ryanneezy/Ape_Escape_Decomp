@@ -46,7 +46,7 @@ case "$cmd" in
     done < <(python3 -c '
 import json
 for s in json.load(open("traces/scenarios.json"))["scenarios"]:
-    print("%s\t%d\t%s" % (s["name"], s["ticks"], s.get("native_args", "")))')
+    print("%s\t%d\t%s" % (s["id"], s["ticks"], s.get("native_args", "")))')
     exit $fail ;;
   *) sed -n 2,9p "$0" ;;
 esac

@@ -29,6 +29,7 @@ static pthread_t       game_tid;
 static int             game_started;
 
 static rt_vblank_cb    vblank_cb;
+static rt_tick_cb      tick_cb;
 static rt_game_entry   game_entry;
 static void           *game_arg;
 
@@ -46,6 +47,7 @@ static int                  host_waiting;
 static uint64_t             pause_at_tick;
 
 void rt_set_vblank_callback(rt_vblank_cb cb) { vblank_cb = cb; }
+void rt_set_tick_callback(rt_tick_cb cb)     { tick_cb = cb; }
 
 static void *game_thread_fn(void *unused)
 {
@@ -154,6 +156,11 @@ void rt_step_vblank(void)
         while (!game_waiting && !atomic_load(&finished))
             pthread_cond_wait(&host_may_run, &mtx);
         host_waiting = 0;
+
+        /* The game completed a tick — fire the tick callback while we still
+           own the game state (game thread is blocked in rt_vsync). */
+        if (tick_cb && !atomic_load(&finished))
+            tick_cb(atomic_load(&tick_count), atomic_load(&vbl_count));
     } else {
         /* More vblanks needed; just signal host_may_run so rt_step_vblank
            returns to the caller, who will call us again. */
