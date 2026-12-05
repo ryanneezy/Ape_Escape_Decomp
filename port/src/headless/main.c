@@ -10,6 +10,7 @@
 #include "state_trace.h"
 #include "spu.h"
 #include "input.h"
+#include "mcard.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -189,6 +190,8 @@ int main(int argc, char **argv) {
     hal_callbacks_init();
     overlay_mgr_init();
     input_init();
+    mcard_set_dir(".");
+    mcard_init();
     spu_init();
     ae_set_vanilla_mode(opts.vanilla);
 

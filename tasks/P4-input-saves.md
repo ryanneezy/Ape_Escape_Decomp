@@ -1,7 +1,7 @@
 # P4: Input and saves (milestone M4: full vanilla playthrough on Mac)
 
 ### T40 - Input layer and virtual pad
-Status: doing
+Status: review
 Depends: T16
 Context: ARCHITECTURE section 9; FACTS "Input".
 Steps:
@@ -52,7 +52,7 @@ xcodebuild -scheme ApeEscape-macOS build
 Log:
 
 ### T42 - Memory cards
-Status: todo
+Status: doing
 Depends: T16
 Context: ARCHITECTURE section 12; `src/game/save/card.c`, `src/overlays/memory_card/`.
 Steps:
@@ -66,6 +66,22 @@ Verify:
 ctest --test-dir build/native -R mcard
 ```
 Log:
+- 2026-12-05: Both steps done:
+  1. Full libmcrd HAL in port/src/hal/mcard/ over 128 KB .mcr images. Implements:
+     MemCardInit/Start/Stop/End, MemCardExist/Accept (with callback semantics),
+     MemCardCreateFile (allocates directory slots and chains blocks),
+     MemCardReadFile/WriteFile (follows block chains, handles offsets),
+     MemCardFormat (builds fresh directory), MemCardSync (synchronous, returns
+     last cmd/result), MemCardCallback (registers async notification callback),
+     MemCardClose (flushes to disk). Standard .mcr format: 1024 frames of 128
+     bytes, frames 0-15 = directory, 64-1023 = data blocks with chain links.
+     Callback fires immediately after each operation (synchronous emulation).
+  2. Import/export: .mcr files in app's Documents dir, standard format compatible
+     with DuckStation and Redux. Persistence test verifies data survives
+     shutdown/init cycle.
+  5 test cases: format, create+write+read, 12-block multi-block file,
+  duplicate create error, persistence. 11/11 ctests pass, PS1 match, hazard scan green.
+  Full acceptance (save/load in-game, Redux cross-compatibility) needs T22 app shell.
 
 ### T43 - Full vanilla playthrough on Mac (milestone M4)
 Status: todo

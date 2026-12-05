@@ -431,57 +431,54 @@ void PadSetAct(int socket, u8 *motor, int len) {
     }
 }
 
-void MemCardInit(s32 val) {
-    fprintf(stderr, "STUB: MemCardInit() called\n");
+/* ---- Memory card (T42) ---- */
+extern "C" {
+    void mcard_MemCardInit(int val);
+    void mcard_MemCardStart(void);
+    void mcard_MemCardStop(void);
+    void mcard_MemCardEnd(void);
+    int  mcard_MemCardExist(int chan);
+    int  mcard_MemCardAccept(int chan);
+    void mcard_MemCardClose(void);
+    int  mcard_MemCardReadFile(int chan, const char *file, void *adrs, int ofs, int bytes);
+    int  mcard_MemCardWriteFile(int chan, const char *file, const void *adrs, int ofs, int bytes);
+    int  mcard_MemCardCreateFile(int chan, const char *file, int blocks);
+    int  mcard_MemCardFormat(int chan);
+    int  mcard_MemCardSync(int mode, int *cmds, int *rslt);
+    typedef void (*MemCB_c)(int, int);
+    MemCB_c mcard_MemCardCallback(MemCB_c func);
 }
 
-void MemCardStart(void) {
-    fprintf(stderr, "STUB: MemCardStart() called\n");
-}
-
-s32 MemCardExist(s32 chan) {
-    fprintf(stderr, "STUB: MemCardExist() called\n");
-    return 0;
-}
-
-s32 MemCardAccept(s32 chan) {
-    fprintf(stderr, "STUB: MemCardAccept() called\n");
-    return 0;
-}
-
-void MemCardClose(void) {
-    fprintf(stderr, "STUB: MemCardClose() called\n");
-}
+void MemCardInit(s32 val) { mcard_MemCardInit(val); }
+void MemCardStart(void) { mcard_MemCardStart(); }
+s32 MemCardExist(s32 chan) { return mcard_MemCardExist(chan); }
+s32 MemCardAccept(s32 chan) { return mcard_MemCardAccept(chan); }
+void MemCardClose(void) { mcard_MemCardClose(); }
 
 s32 MemCardReadFile(s32 chan, char *file, u32 *adrs, s32 ofs, s32 bytes) {
-    fprintf(stderr, "STUB: MemCardReadFile() called\n");
-    return 0;
+    return mcard_MemCardReadFile(chan, file, adrs, ofs, bytes);
 }
 
 s32 MemCardWriteFile(s32 chan, char *file, u32 *adrs, s32 ofs, s32 bytes) {
-    fprintf(stderr, "STUB: MemCardWriteFile() called\n");
-    return 0;
+    return mcard_MemCardWriteFile(chan, file, adrs, ofs, bytes);
 }
 
 s32 MemCardCreateFile(s32 chan, char *file, s32 blocks) {
-    fprintf(stderr, "STUB: MemCardCreateFile() called\n");
-    return 0;
+    return mcard_MemCardCreateFile(chan, file, blocks);
 }
 
-s32 MemCardFormat(s32 chan) {
-    fprintf(stderr, "STUB: MemCardFormat() called\n");
-    return 0;
-}
+s32 MemCardFormat(s32 chan) { return mcard_MemCardFormat(chan); }
 
 s32 MemCardSync(s32 mode, s32 *cmds, s32 *rslt) {
-    fprintf(stderr, "STUB: MemCardSync() called\n");
-    return 0;
+    return mcard_MemCardSync(mode, cmds, rslt);
 }
 
 MemCB MemCardCallback(MemCB func) {
-    fprintf(stderr, "STUB: MemCardCallback() called\n");
-    return {};
+    return (MemCB)mcard_MemCardCallback((MemCB_c)func);
 }
+
+void MemCardStop(void) { mcard_MemCardStop(); }
+void MemCardEnd(void) { mcard_MemCardEnd(); }
 
 s32 StopRCnt(u32) {
     return 0;
