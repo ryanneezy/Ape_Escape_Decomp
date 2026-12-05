@@ -71,7 +71,7 @@ build/native/ape_headless --resolution native --dump-frames build/res --frames 3
 Log:
 
 ### T83 - Texture filtering and HD texture packs
-Status: todo
+Status: doing
 Depends: T21
 Context: ARCHITECTURE 8.7, 8.8.
 Steps:
@@ -85,6 +85,17 @@ Verify:
 ctest --test-dir build/native -R texpack
 ```
 Log:
+- 2026-12-05: Step 1 bilinear filtering implemented:
+  - `psx_shaders.metal`: added `sample_texel_filtered()` — bilinear sampling with PS1-aware
+    transparency handling. Samples 4 nearest texels via existing CLUT/texpage logic; if any
+    sample is transparent-black, falls back to nearest to avoid atlas bleeding. Respects
+    texture window wrapping for all UV neighbor lookups.
+  - `PsxUniforms.filter_mode`: 0=nearest, 1=bilinear. Fragment shader calls filtered version.
+  - `metal_renderer.m`: `filter_mode` wired from `ae_tex_filter()`, forced 0 in vanilla mode.
+  - `port_settings.h/.c`: `AeTexFilter` enum, `ae_tex_filter()` / `ae_set_tex_filter()`.
+  - `test_tex_filter.c`: 4 tests (default, set, roundtrip, vanilla independence).
+  - 16/16 ctests, shader compiles, PS1 match green, hazard scan green.
+  - TODO: step 1 remainder (xBR scaling), step 2 (texture dump/replacement packs).
 
 ### T84 - Post-processing: MSAA, dithering, CRT
 Status: todo
