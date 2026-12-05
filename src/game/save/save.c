@@ -17,6 +17,10 @@
 // frozen legacy source, tools/data/legacy_asm.json. It builds with one setting for the whole file, GCC 2.8.1 -O2 -G0
 // -mhard-float and GNU as. The file name is ours, from the Save_ prefix; no string names it.
 // These functions are declared below with the call types this file's shipped code needs, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Sound_SetVolume_800863BC
 #include "ctx.h"
 #include "card.h"
@@ -626,8 +630,8 @@ s32 Stage_EnterRoom_80096794(s32 room) {
     firstRoom = Stage_FirstRoom_8009772C(D_800EC410_game.stage);
     if (firstRoom == room && D_800EC410_game.stage != STAGE_TIME_STATION && D_800EC410_game.stage != STAGE_TRAINING && D_800EC410_game.stage != 0x22 &&
         D_800EC410_game.stage != STAGE_ATTRACT_DEMO && D_800EC410_game.stageKind != STAGE_KIND_DSPACE) {
-        hdr = (StageSection2 *)(0x80154000 + *(s32 *)0x801544CC);
-        tbl = (LevelEntry *)0x80102400;
+        hdr = (StageSection2 *)(0x80154000 + *(s32 *)PSX_RAM_PTR(0x801544CC));
+        tbl = (LevelEntry *)PSX_RAM_PTR(0x80102400);
         p = hdr->unk40;
         D_800EC410_game.unk8194 = hdr;
         D_800EC410_game.roomCount = tbl[D_800EC410_game.stage].roomCount;
@@ -1176,7 +1180,7 @@ s32 Stage_GetInfo_80097DEC(u32 idx, StageInfo *out) {
         return -1;
     }
 
-    e = (LevelEntry *)0x80102400;
+    e = (LevelEntry *)PSX_RAM_PTR(0x80102400);
     out->bestTime = Save_BestTime_80096694(idx);
     out->stageMonkeys = Stage_MonkeyCount_800966CC(idx);
     out->monkeysToCatchTimeAttack = e[idx].monkeysToCatchTimeAttack;
@@ -1187,7 +1191,7 @@ s32 Stage_GetInfo_80097DEC(u32 idx, StageInfo *out) {
         out->coinTotal = 0;
 
         for (i = STAGE_SPECTER_LAND_A; i <= STAGE_SPECTER_LAND_F; i++) {
-            out->coinTotal += ((LevelEntry *)0x80102400)[i].stageCoins;
+            out->coinTotal += ((LevelEntry *)PSX_RAM_PTR(0x80102400))[i].stageCoins;
         }
     } else {
         out->coinTotal = e[idx].stageCoins;
@@ -1274,7 +1278,7 @@ s32 Save_StageCoins_80098090(s32 level) {
     s32 i;
     s32 count;
 
-    tbl = (LevelEntry *)0x80102400;
+    tbl = (LevelEntry *)PSX_RAM_PTR(0x80102400);
 
     if ((level - STAGE_SPECTER_LAND_A) < 6U) {
         start = Stage_FirstRoom_8009772C(STAGE_SPECTER_LAND_A);
@@ -1339,11 +1343,11 @@ s32 Save_CompletionScore_8009824C(CardSlotScore *save) {
                 score += 25;
             }
 
-            if (save->bestTimes[i] < ((LevelEntry *) 0x80102400)[i].goldTime) {
+            if (save->bestTimes[i] < ((LevelEntry *)PSX_RAM_PTR(0x80102400))[i].goldTime) {
                 score += 8;
-            } else if (save->bestTimes[i] < ((LevelEntry *) 0x80102400)[i].silverTime) {
+            } else if (save->bestTimes[i] < ((LevelEntry *)PSX_RAM_PTR(0x80102400))[i].silverTime) {
                 score += 7;
-            } else if (save->bestTimes[i] < ((LevelEntry *) 0x80102400)[i].bronzeTime) {
+            } else if (save->bestTimes[i] < ((LevelEntry *)PSX_RAM_PTR(0x80102400))[i].bronzeTime) {
                 score += 5;
             }
         }

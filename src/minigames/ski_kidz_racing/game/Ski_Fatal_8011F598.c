@@ -1,3 +1,7 @@
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #include "ctx.h"
 #include "ski.h"
 #include "libc.h"
@@ -8,5 +12,5 @@ void Ski_Fatal_8011F598(s32 name) {
         printf(D_80100334_errFmt, name);
     }
 
-    *(s16 *)0x801FFFFF = 0;
+    *(s16 *)PSX_RAM_PTR(0x801FFFFF) = 0;
 }

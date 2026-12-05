@@ -259,6 +259,9 @@ RingEffect D_8014416C_fireRing[1] = {
 };
 extern u8 *D_800F4638_mechanisms;
 
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 s32 Mechanism_DebrisInit_8013D000(void) {
     s32 i;
 
@@ -305,6 +308,9 @@ void SpecterLand_AddDebris_8013D028(SVECTOR *pos, s32 n) {
 
 // ---- Mechanisms -----------------------------------------------------------
 
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 s32 Mechanism_DebrisUpdate_8013D218(void) {
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
     Debris *p;
@@ -417,6 +423,9 @@ s32 Mechanism_DebrisUpdate_8013D218(void) {
 // ---- Zako types 0x3A, 0x43 ------------------------------------------------
 
 // Main's handler for types 0x3A and 0x43 (ZakoAI_Type3A_43) calls 0x8013D6B8 in rooms 0x51 and 0x52 and 0x80141418 in other rooms; this overlay's copy runs in room 0x52. bns.0B9000 (room 0x51) has the same function at the same address, and bns.0AB000 has it at 0x80141418.
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 void ZakoAI_Type3A_43_BreakBurst_8013D6B8(s16 x, s32 y, s16 z) {
     SVECTOR pos;
 

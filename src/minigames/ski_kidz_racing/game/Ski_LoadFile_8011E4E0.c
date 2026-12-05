@@ -1,4 +1,8 @@
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_CdRead
 #include "ctx.h"
 #include "libcd.h"
@@ -91,7 +95,7 @@ u8 *Ski_LoadFile_8011E4E0(char *name, u8 *dst) {
                 printf(D_80100334_errFmt, name);
             }
 
-            *(s16 *)0x801FFFFF = 0;
+            *(s16 *)PSX_RAM_PTR(0x801FFFFF) = 0;
         }
     }
 

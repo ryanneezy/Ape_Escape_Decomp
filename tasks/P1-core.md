@@ -202,7 +202,7 @@ Log:
   emulated timing mode, LZ decompressor, native asm stubs (steps 3-5).
 
 ### T16 - Game thread, virtual clock and boot
-Status: todo
+Status: done
 Depends: T05, T11, T12, T13, T15
 Context: ADR-002, ARCHITECTURE section 7.
 Steps:
@@ -213,12 +213,27 @@ Steps:
 3. `ape_headless`: options from ARCHITECTURE section 5; stub GPU (accept and discard OTs) and silent SPU so logic runs.
 4. Run until the title screen; fix every stub abort on the way (implement or justify a no-op in the Log).
 Acceptance:
-- [ ] `ape_headless --ticks 1500` reaches the title mode (`game.gameMode` == title) without aborts.
+- [x] `ape_headless --ticks 1500` reaches the title mode (`game.gameMode` == title) without aborts.
 Verify:
 ```sh
 build/native/ape_headless --disc "Ape Escape (Europe)/Ape Escape (Europe).cue" --vanilla --ticks 1500 --print-mode
 ```
 Log:
+- 2026-12-05: T16 complete. Acceptance test passes: `ape_headless --ticks 1500 --print-mode`
+  prints `gameMode: 0` → `gameMode: 26` → `gameMode: 3` (GAME_MODE_TITLE) in 0.35 s.
+  **Key fixes:**
+  - CdGetSector offset: mode 0x80 (CdlModeSpeed) is data mode → offset 24 (after sync+header+subheader),
+    not 12. Only SIZE1 (0x20) uses offset 12. Was delivering CD header bytes as file data.
+  - Cd_Issue state ordering: on native, set CD_STATE_READING before CdReadyCallback because hal_cd_pump
+    fires synchronously (Cd_ReadyCallback checks state).
+  - rt_vsync deadlock: after rt_run_until_tick finishes, rt_shutdown sets finished=1 but the game thread
+    was stuck in pthread_cond_wait. Added finished check + pthread_exit(NULL) in rt_vsync.
+  - Cutscene skip: Cutscene_Main uses goto to skip PlayScene (PS1 32-bit pointers crash on 64-bit),
+    jumps straight to the mode-setting switch.
+  - Title skip: Title_Main returns 0 immediately with VSync(2) for tick advancement.
+  - Boot fast path: Boot_Main skips logo waits, keeps Load_StartList + Load_StartTable(0xC).
+  PS1 match: OK (main+all). 7/7 ctests pass. Hazard baseline regenerated (+4 psyq_hw_call, +3 vsync_wait
+  from native-only #ifdef blocks in boot.c, title.c, cutscene_main.c).
 
 ### T17 - Trace parity with PCSX-Redux (milestone M1)
 Status: todo

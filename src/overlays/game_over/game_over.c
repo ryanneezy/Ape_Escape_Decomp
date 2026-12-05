@@ -7,6 +7,10 @@
 // setting builds the whole file: GCC 2.8.1 -O2 -G0 -mhard-float with gas, pinned for each of its functions
 // (tools/data/compiler_assignments.json).
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_VectorNormalSS
 #include "ctx.h"
 #include "cd.h"
@@ -392,7 +396,7 @@ s32 GameOver_CheckExit_80136724(void) {
 //   dirZ: facing direction z
 //   loopAnim: animation started when the current one passes its end; < 0 holds the last frame in GameOver_DrawCharacter_80136AA0 (the character)
 s32 GameOver_LoadModels_80136780(void) {
-    Hdr *hdr = (Hdr *)0x80154000;
+    Hdr *hdr = (Hdr *)PSX_RAM_PTR(0x80154000);
     u32 *q;
     s32 i;
 

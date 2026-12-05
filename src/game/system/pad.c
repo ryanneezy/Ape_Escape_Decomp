@@ -6,6 +6,7 @@
 // parts: from Pad_Update on, the functions need -mhard-float (the loop-invariant hoisting pin) and the
 // ones before it the default register count (tools/data/compiler_assignments.json).
 // These are declared below as this file's shipped code needs them, not from their headers.
+
 #define DECLARES_ApplyMatrixSV
 #define DECLARES_D_800A8B30_demoInput
 #include "ctx.h"

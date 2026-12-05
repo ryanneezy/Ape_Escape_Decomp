@@ -8,6 +8,10 @@
 // builds in 2 parts, because no single setting of this build reproduces the whole file: most of it
 // with GCC 2.8.1 -O2 -G0 -mhard-float and gas; Cutscene_EndScene_80136A38: GCC 2.8.1 -O2 -G0 with maspsx.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_StFreeRing
 #define DECLARES_CdControl
 #define DECLARES_CdControlB
@@ -355,7 +359,7 @@ s32 Cutscene_SetupScene_80136684(s32 *mode, s32 sceneId) {
 
     Cutscene_SaveRestoreVram_8013BAF0(0);
     Cutscene_SaveRenderState_801365FC();
-    Cutscene_ClearWords_8013AB38((void *)0x80193000, 0x800);
+    Cutscene_ClearWords_8013AB38((void *)PSX_RAM_PTR(0x80193000), 0x800);
     Mem_Init_8008C0FC();
     func_800A3830(1);
     D_8013C4F4_scene = &D_8013C100_scenes[sceneId];
@@ -367,7 +371,7 @@ s32 Cutscene_SetupScene_80136684(s32 *mode, s32 sceneId) {
     temp = D_8013C4F4_scene->vsyncRate;
     D_8013C524_vsyncRate = temp;
     D_8013C520_sceneVSyncRate = temp;
-    Cutscene_BindObjects_8013998C((void *)0x80148000);
+    Cutscene_BindObjects_8013998C((void *)PSX_RAM_PTR(0x80148000));
     Cutscene_AllocWork_80137DA0();
     Cutscene_StreamInit_80136000(0, D_8013C4F4_scene->ringSectors);
     *mode = 0x120;
@@ -388,7 +392,7 @@ s32 Cutscene_SetupScene_80136684(s32 *mode, s32 sceneId) {
 
     Cutscene_FadeInBars_80136F08();
     Cutscene_InitDisplay_80136C2C();
-    Cutscene_LoadText_8013A910((void *)0x80193000);
+    Cutscene_LoadText_8013A910((void *)PSX_RAM_PTR(0x80193000));
     return 0;
 }
 
@@ -407,8 +411,8 @@ void Cutscene_CopyFrontBuffer_801367F0(void) {
 s32 Cutscene_LoadSceneFiles_80136898(s32 sceneId) {
     CdlFILE file;
     s32 base;
-    void *p2 = (void *)0x80148024;
-    Hdr *hdr = (Hdr *)0x80148000;
+    void *p2 = (void *)PSX_RAM_PTR(0x80148024);
+    Hdr *hdr = (Hdr *)PSX_RAM_PTR(0x80148000);
 
     while (CdSearchFile(&file, D_8013C4F4_scene->allName) == 0) {
     }
@@ -495,8 +499,8 @@ void Cutscene_EndScene_80136A38(s32 reason) {
     D_8013C218_ringBuf = 0;
     VSyncCallback(D_8013C4F8_savedVSyncCallback);
     SetGeomScreen(D_8013C4FC_savedGeomScreen);
-    D_800EC410_game.db[0].primBase = (void *)0x801A8000; // DrawBuffer.primBase, each buffer's packet-area base (Cutscene_InitDisplay set 0x801C6000 / 0x801DF000; main's Gfx_InitBuffers uses 0x801A8000 / 0x801D0000)
-    D_800EC410_game.db[1].primBase = (void *)0x801C1000;
+    D_800EC410_game.db[0].primBase = (void *)PSX_RAM_PTR(0x801A8000); // DrawBuffer.primBase, each buffer's packet-area base (Cutscene_InitDisplay set 0x801C6000 / 0x801DF000; main's Gfx_InitBuffers uses 0x801A8000 / 0x801D0000)
+    D_800EC410_game.db[1].primBase = (void *)PSX_RAM_PTR(0x801C1000);
     p = &D_800EC060_roomGrid;
     p->fogScale = D_8013C500_savedDepthCue24;
     p->fogStart = D_8013C504_savedDepthCue28;
@@ -547,8 +551,8 @@ void Cutscene_InitDisplay_80136C2C(void) {
     db[1].draw.ofs[1] = 0x100;
     db[1].disp.screen.h = 0x100;
     db[0].disp.screen.h = 0x100;
-    db[1].ptr = (void *)0x801C6000;
-    db[2].ptr = (void *)0x801DF000;
+    db[1].ptr = (void *)PSX_RAM_PTR(0x801C6000);
+    db[2].ptr = (void *)PSX_RAM_PTR(0x801DF000);
     db[1].draw.dtd = 1;
     db[0].draw.dtd = 1;
     db[1].draw.dfe = 0;

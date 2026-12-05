@@ -11,6 +11,10 @@
 // from the Pause_ prefix; no string names it. One setting builds the whole file: GCC 2.8.1 -O2 -G0
 // -mhard-float (the loop-invariant hoisting pin) with GNU as (tools/data/compiler_assignments.json).
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Save_CurrentScore_80098168
 #define DECLARES_StageClock_GetFreeze_8005DD64
 #define DECLARES_SetDrawTPage
@@ -616,7 +620,7 @@ void Pause_UploadBackground_8007F8A8(void) {
     if (count > 0) {
         rect.h = count;
         rect.y = (D_800EC41C_gameBufIdx != 0) << 8;
-        LoadImage(&rect, (void *)0x801A8000);
+        LoadImage(&rect, (void *)PSX_RAM_PTR(0x801A8000));
     }
 
     y = count;
@@ -641,7 +645,7 @@ void Pause_BlurRow_8007F954(s32 row) {
     s32 sh;
     s32 c;
 
-    p = (u16 *)0x801A8002 + row * 0x180;
+    p = (u16 *)PSX_RAM_PTR(0x801A8002) + row * 0x180;
     for (x = 0; x < 0x17E; x++, p++) {
         r = 0;
         g = 0;
@@ -738,7 +742,7 @@ s32 Pause_Run_8007FAB0(void) {
     rect.h = 0x100;
     rect.x = 0;
     rect.y = (D_800EC410_game.bufIdx != 0) << 8;
-    StoreImage(&rect, (void *)0x801A8000);
+    StoreImage(&rect, (void *)PSX_RAM_PTR(0x801A8000));
     DrawSync(0);
     Pause_BlurReset_8007F890();
     bufs[0] = Mem_Smalloc_8008C17C(PAUSE_PACKET_BUF_SIZE);

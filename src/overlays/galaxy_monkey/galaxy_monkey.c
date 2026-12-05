@@ -9,6 +9,10 @@
 // with GCC 2.8.1 -O2 -G0 -mhard-float and gas; GalaxyMonkey_TitleMenu_80136F70, GalaxyMonkey_UpdateShips_80139C38:
 // GCC 2.8.1 -O2 -G0 -mhard-float with maspsx.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Sound_SetStereo_80087D3C
 #define DECLARES_SetDrawMove
 #define DECLARES_RotMatrixX
@@ -1620,7 +1624,7 @@ void GalaxyMonkey_BindStaticModel_801385F8(Out *out, Hdr *h) {
 }
 
 void GalaxyMonkey_InitAssets_80138634(void) {
-    u32 *base = (u32 *)0x80154000;
+    u32 *base = (u32 *)PSX_RAM_PTR(0x80154000);
     u32 *q;
     s32 i;
     s32 *r;

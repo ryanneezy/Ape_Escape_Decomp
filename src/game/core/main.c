@@ -35,10 +35,24 @@ s32 Game_Main_8005BDE0(void) {
     Game_InitSystem_8005CD70();
     D_800EC410_game.gameMode = GAME_MODE_BOOT;
     do {
+#ifdef APE_NATIVE
+        { static int prev_mode = -1;
+          if (D_800EC410_game.gameMode != prev_mode) {
+              extern int fprintf(void *, const char *, ...);
+              extern void *__stderrp;
+              fprintf(__stderrp, "gameMode: %d\n", D_800EC410_game.gameMode);
+              prev_mode = D_800EC410_game.gameMode;
+          }
+        }
+#endif
         temp = D_800AFB10_modeTable[D_800EC410_game.gameMode].fileId;
         if (temp >= 0) {
             Cd_ReadFile_800112E4(temp, 0x80136000);
             Cd_Sync_8001256C(0);
+#ifdef APE_NATIVE
+            { extern void overlay_mgr_on_load(int, unsigned int);
+              overlay_mgr_on_load(temp, 0x80136000); }
+#endif
         }
 
         if (D_800EC410_game.gameMode == GAME_MODE_TIME_STATION) {
@@ -56,9 +70,21 @@ s32 Game_Main_8005BDE0(void) {
             }
         }
 
+#ifdef APE_NATIVE
+        {
+            s32 (*fn)(void) = D_800AFB10_modeTable[D_800EC410_game.gameMode].handler;
+            uintptr_t a = (uintptr_t)fn;
+            if (a != 0 && a < 0x100000000ULL) {
+                extern void *psx_dispatch(unsigned int);
+                fn = (s32 (*)(void))psx_dispatch((unsigned int)a);
+            }
+            if (fn == 0 || fn() < 0) { return 0; }
+        }
+#else
         if (D_800AFB10_modeTable[D_800EC410_game.gameMode].handler() < 0) {
             return 0;
         }
+#endif
 
         Cd_Manage_800125B8();
     } while (1);

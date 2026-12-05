@@ -19,9 +19,12 @@ typedef uint32_t psx_addr_t;
 #define PSX_RAM_SIZE      0x200000u   /* 2 MB main RAM */
 #define PSX_SCRATCH_BASE  0x1F800000u
 #define PSX_SCRATCH_SIZE  0x400u      /* 1 KB data cache used as scratchpad */
-/* Arena layout: [RAM 2 MB][scratchpad 1 KB]; guard pages around it in debug builds. */
+#define PSX_IO_BASE       0x1F801000u
+#define PSX_IO_SIZE       0x2000u     /* 8 KB I/O registers (dummy sink) */
+/* Arena layout: [RAM 2 MB][scratchpad 1 KB][I/O sink 8 KB]; guard pages in debug. */
 #define PSX_ARENA_SCRATCH_OFF PSX_RAM_SIZE
-#define PSX_ARENA_SIZE    (PSX_RAM_SIZE + PSX_SCRATCH_SIZE)
+#define PSX_ARENA_IO_OFF  (PSX_RAM_SIZE + PSX_SCRATCH_SIZE)
+#define PSX_ARENA_SIZE    (PSX_RAM_SIZE + PSX_SCRATCH_SIZE + PSX_IO_SIZE)
 
 extern uint8_t *psx_arena;            /* set by psx_arena_init */
 
@@ -37,6 +40,8 @@ static inline void *psx_to_host(psx_addr_t a) {
     if (a == 0) return NULL;
     if ((a & 0xFFFFFC00u) == PSX_SCRATCH_BASE)
         return psx_arena + PSX_ARENA_SCRATCH_OFF + (a & 0x3FFu);
+    if (a >= PSX_IO_BASE && a < PSX_IO_BASE + PSX_IO_SIZE)
+        return psx_arena + PSX_ARENA_IO_OFF + (a - PSX_IO_BASE);
     uint32_t seg = a >> 29;               /* 0 = KUSEG, 4 = KSEG0, 5 = KSEG1 */
     if ((seg == 0 || seg == 4 || seg == 5) && (a & 0x1FFFFFFFu) < 0x00800000u)
         return psx_arena + (a & (PSX_RAM_SIZE - 1u));   /* RAM mirrors every 2 MB up to 8 MB */

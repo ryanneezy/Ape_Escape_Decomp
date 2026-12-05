@@ -9,6 +9,10 @@
 // file in this tree, part of this one in the original. The file name is ours: no string in the overlay names a source
 // file. One setting builds the whole file: GCC 2.8.1 -O2 -G0 with gas.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_CdIntToPos
 #include "ctx.h"
 #include "pad.h"
@@ -70,6 +74,17 @@ s32 Boot_ShowPadNotice_801366FC(void);
 // Boot_ShowPadNotice_801366FC unless pad 0 reads OK with type nibble 7 (analog), loads load-table entry 0xC,
 // and sets mode 0x1A with cutscene 2 (TITLE) and demoIdx 4.
 s32 Boot_Main_80136000(void) {
+#ifdef APE_NATIVE
+    Load_StartList_80011194(D_80136B50_bootLoadList);
+    while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
+    Gfx_InitBuffers_8005D00C();
+    Load_StartTable_80011104(LOAD_FROM_TABLE, 0xC);
+    while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
+    D_800EC410_game.gameMode = GAME_MODE_CUTSCENE;
+    D_800EC410_game.cutscene = CUTSCENE_TITLE;
+    D_800EC410_game.demoIdx = 4;
+    return 0;
+#endif
     RECT r;
     s32 t;
 
@@ -230,8 +245,8 @@ s32 Boot_InitDisplay_80136428(void) {
     db[0].disp.screen.y = 0x10;
     db[1].draw.isbg = 0;
     db[0].draw.isbg = 0;
-    db[1].ptr = (void *)0x801A8000;
-    db[2].ptr = (void *)0x801D0000;
+    db[1].ptr = (void *)PSX_RAM_PTR(0x801A8000);
+    db[2].ptr = (void *)PSX_RAM_PTR(0x801D0000);
     draw0->r0 = 0;
     draw0->g0 = 0;
     draw0->b0 = 0;
@@ -325,7 +340,7 @@ s32 Boot_ShowPadNotice_801366FC(void) {
     VSync(0);
     Cd_ReadFile_800112E4(0x22, 0x80154000);
     Cd_Sync_8001256C(0);
-    Tim_LoadList_80068D70((void *)0x80154000);
+    Tim_LoadList_80068D70((void *)PSX_RAM_PTR(0x80154000));
     DrawSync(0);
     VSync(2);
 

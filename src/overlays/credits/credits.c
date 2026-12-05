@@ -8,6 +8,10 @@
 // 2.8.1 -O2 -G0 and gas; Credits_Update_80136730, Credits_UpdateParticles_80136E7C,
 // Credits_UpdateMeshColours_8013748C: GCC 2.8.1 -O2 -G0 -mhard-float with gas; Credits_Main_80136000: GCC 2.8.1 -O2
 // -G0 -mhard-float with maspsx.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #include "ctx.h"
 #include "game.h"
 #include "libgpu.h"
@@ -344,7 +348,7 @@ void Credits_LoadPicture_80136494(s32 index, s32 slot) {
     RECT rect;
     u32 *p;
 
-    p = (u32 *)0x80155000;
+    p = (u32 *)PSX_RAM_PTR(0x80155000);
 
     if (index != 0) {
         do {

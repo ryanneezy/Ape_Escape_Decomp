@@ -12,6 +12,9 @@
 extern "C" {
 #endif
 
+/* Initialise the callback/event/clock system. Call once at boot. */
+void hal_callbacks_init(void);
+
 typedef void (*hal_vsync_cb)(void);
 typedef void (*hal_drawsync_cb)(void);
 typedef void (*hal_cdready_cb)(uint8_t status, uint8_t *result);
@@ -25,6 +28,7 @@ hal_cdready_cb  hal_set_cdready_callback(hal_cdready_cb cb);
 void hal_fire_vsync(void);
 void hal_fire_drawsync(void);
 void hal_fire_cdready(uint8_t status, uint8_t *result);
+int  hal_has_cdready_callback(void);
 
 /* Root counters (RCnt0..3). The game only calls StopRCnt on all four at init;
  * no actual timer reads are done in the main game code. These are no-ops. */

@@ -3347,6 +3347,9 @@ MechanismHandler D_801441F0[] = {
 };
 
 // Room 0x42 (D_800AF948_mechanismTables).
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 MechanismHandler D_80144280[] = {
     { Mechanism_VehiclePlaceInit_80090FEC, Mechanism_VehiclePlaceUpdate_80091060, 0 },
     { SlideDoor_Init_8008F800, SlideDoor_Update_8008F9B4, 0 },

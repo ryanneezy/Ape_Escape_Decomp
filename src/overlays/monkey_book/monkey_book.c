@@ -6,6 +6,10 @@
 // them to the functions before it and the other 2 show nothing either way, so it is one file as far as the layout
 // shows. The file name is ours: no string in the overlay names a source file. One setting builds the whole file: GCC
 // 2.8.1 -O2 -G0 -mhard-float with gas, pinned for each of its functions (tools/data/compiler_assignments.json).
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #include "ctx.h"
 #include "game.h"
 #include "tag24.h"
@@ -554,7 +558,7 @@ s32 MonkeyBook_Init_80136CC4(void) {
     s32 i;
     s16 count;
 
-    archive = (Archive *)0x80154000;
+    archive = (Archive *)PSX_RAM_PTR(0x80154000);
     D_801391AA_showTotal = 0;
 
     if (Save_StageStatus_80096660(STAGE_SPECTER_LAND_A) > 0) {
@@ -651,7 +655,7 @@ s32 MonkeyBook_BuildMonkeyList_80136FF0(void) {
         D_80139368_monkeyList[i].id = 0;
     }
 
-    lv = (Stage *)0x80102400;
+    lv = (Stage *)PSX_RAM_PTR(0x80102400);
     id = D_80139200_stageOrder[D_801391BA_stageIdx];
     n = lv[id].count;
 
@@ -661,7 +665,7 @@ s32 MonkeyBook_BuildMonkeyList_80136FF0(void) {
         }
     }
 
-    base = (MonParams *)0x80158000;
+    base = (MonParams *)PSX_RAM_PTR(0x80158000);
     first = Stage_FirstRoom_8009772C(D_80139200_stageOrder[D_801391BA_stageIdx]);
     types = (u8 *)Save_GetRoomMonkeyStates_80096384();
 
@@ -689,8 +693,8 @@ s32 MonkeyBook_BuildMonkeyList_80136FF0(void) {
 }
 
 s32 MonkeyBook_MonkeyRecordIndex_801371C0(s32 monkey) {
-    UnkA *tblA = (UnkA *)0x80102400;
-    MonParams *tblB = (MonParams *)0x80158000;
+    UnkA *tblA = (UnkA *)PSX_RAM_PTR(0x80102400);
+    MonParams *tblB = (MonParams *)PSX_RAM_PTR(0x80158000);
     s32 count;
     s32 i;
     s32 j;
@@ -1333,7 +1337,7 @@ int MonkeyBook_TotalMonkeys_80138ABC(void)
 {
     int total = 0;
     int index = 0;
-    Entry *entry = (Entry *)0x80102400;
+    Entry *entry = (Entry *)PSX_RAM_PTR(0x80102400);
 
     for (index = 0; index < 30; index++) {
         total += entry[index].count;

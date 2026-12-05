@@ -1,4 +1,8 @@
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_CdRead
 #define DECLARES_bcopy
 #define DECLARES_D_8010004C_cdPrefix
@@ -137,7 +141,7 @@ u8 *Boxing_LoadFile_801112FC(char *name, u8 *dst) {
                 printf(D_80100040_errFmt, name);
             }
 
-            *(s16 *)0x801FFFFF = 0;
+            *(s16 *)PSX_RAM_PTR(0x801FFFFF) = 0;
         }
     }
 

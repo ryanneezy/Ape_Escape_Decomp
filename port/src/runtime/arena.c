@@ -17,6 +17,8 @@ static void *guard_alloc;
 static size_t guard_total;
 #endif
 
+uint8_t psx_io_sink[PSX_IO_SIZE];
+
 int psx_arena_init(void) {
     if (psx_arena) return 0;
 
@@ -46,6 +48,7 @@ int psx_arena_init(void) {
     memset(p, 0, arena_sz);
     psx_arena = (uint8_t *)p;
 #endif
+
     return 0;
 }
 

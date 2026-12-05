@@ -2558,6 +2558,9 @@ s32 Mechanism_EffectColumn_80142810(Mechanism *self) {
 // called with one argument, the entry (0 for a handler with no group).
 
 // Room 0x18 (D_800AF948_mechanismTables).
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 MechanismHandler D_80142B10[] = {
     { Breakable_Init_80091438, (s32 (*)(Mechanism *))Breakable_Update_800914CC, 0 },
     { RiseOnActor_Init_8008F040, RiseOnActor_Update_8008F19C, 0 },

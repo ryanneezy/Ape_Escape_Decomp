@@ -17,6 +17,33 @@
 #include "ctx.h"
 #include "libcd.h"
 
+/* Check if a pointer needs PS1→host translation.
+ * On 64-bit, game code stores pointers in s32 fields. An s32 value like 0x80100000
+ * sign-extends to 0xFFFFFFFF80100000 as a pointer. We detect both cases:
+ * - Low 32-bit values (truncated host pointers or small PS1 addresses)
+ * - Sign-extended PS1 KSEG0 addresses (0xFFFFFFFF8xxxxxxx) */
+static inline void *hal_cd_fix_ptr(void *p) {
+    if (!p) return NULL;
+    uintptr_t a = (uintptr_t)p;
+    uint32_t v = (uint32_t)a;
+
+    if (a < 0x100000000ULL || (a >> 32) == 0xFFFFFFFFu) {
+        uint32_t phys = v & 0x1FFFFFFFu;
+        if (phys < PSX_RAM_SIZE)
+            return psx_to_host((psx_addr_t)v);
+        /* Recover a host arena pointer that was truncated to 32 bits by
+         * PTOI → s32 parameter passing.  Reconstruct by combining the
+         * arena base's upper bits with the truncated lower 32 bits. */
+        uintptr_t hi = (uintptr_t)psx_arena & ~(uintptr_t)0xFFFFFFFFu;
+        uintptr_t candidate = hi | (uintptr_t)v;
+        if (candidate >= (uintptr_t)psx_arena &&
+            candidate <  (uintptr_t)psx_arena + PSX_ARENA_SIZE)
+            return (void *)candidate;
+        return NULL;
+    }
+    return p;
+}
+
 /* ---- State ---- */
 
 static CdImage *disc;
@@ -27,6 +54,10 @@ static uint8_t  last_result[8]; /* last CdControl result */
 static uint8_t  last_status;
 static int      last_com;
 static uint8_t  sector_buf[CD_SECTOR_RAW]; /* one-sector buffer for CdGetSector */
+
+/* Deferred read: CdlReadN/S prepares sector data, callbacks fire on next vblank. */
+static int      pending_read_sectors;    /* sectors left to deliver via callback */
+static uint32_t pending_read_lba;        /* next LBA to deliver */
 
 /* ---- BCD conversion (matches the macros in libcd.h) ---- */
 
@@ -133,6 +164,12 @@ int CdControl(u8 com, u8 *param, u8 *result) {
     last_com = com;
     last_result[0] = last_status;
 
+    /* The game's CdCommand stores param/result as s32 (PS1 addresses) and casts
+     * to pointers. On 64-bit, those low addresses are unmapped. Redirect through
+     * the arena when they look like PS1 RAM addresses. */
+    param  = (u8 *)hal_cd_fix_ptr(param);
+    result = (u8 *)hal_cd_fix_ptr(result);
+
     switch (com) {
     case CdlNop:
         break;
@@ -147,11 +184,18 @@ int CdControl(u8 com, u8 *param, u8 *result) {
         break;
     case CdlReadN:
     case CdlReadS:
+        if (param) {
+            CdlLOC *loc = (CdlLOC *)param;
+            seek_lba = msf_to_lba(loc->minute, loc->second, loc->sector);
+        }
         read_lba = seek_lba;
         last_status |= CdlStatRead;
+        pending_read_lba = seek_lba;
+        pending_read_sectors = 0x7FFFFFFF;
         break;
     case CdlPause:
         last_status &= ~(CdlStatRead | CdlStatPlay);
+        pending_read_sectors = 0;
         break;
     case CdlStop:
         last_status = 0;
@@ -210,7 +254,9 @@ int CdControlB(u8 com, u8 *param, u8 *result) {
 
 int CdRead(int sectors, u32 *buf, int mode) {
     if (!disc) return 0;
+    buf = (u32 *)hal_cd_fix_ptr(buf);
     read_mode = mode;
+    read_lba = seek_lba;
 
     /* Instant read: copy sectors directly. */
     for (int i = 0; i < sectors; i++) {
@@ -264,19 +310,32 @@ int CdSync(int mode, u8 *result) {
     return CdlComplete;
 }
 
+void hal_cd_pump(void) {
+    while (pending_read_sectors > 0 && disc && hal_has_cdready_callback()) {
+        if (cd_image_read_sector_raw(disc, pending_read_lba, sector_buf) != 0) {
+            pending_read_sectors = 0;
+            break;
+        }
+        pending_read_lba++;
+        read_lba = pending_read_lba;
+
+        uint8_t res[8] = { last_status };
+        hal_fire_cdready(CdlDataReady, res);
+    }
+}
+
 int CdGetSector(void *madr, int size) {
-    /* On hardware, CdGetSector copies `size` words from the CD buffer to memory.
-     * In our instant-read model the data was already copied by CdRead, but some
-     * code paths use CdGetSector with the ready callback. Copy from sector_buf. */
-    if (!disc) return 0;
-
-    if (cd_image_read_sector_raw(disc, read_lba > 0 ? read_lba - 1 : 0, sector_buf) != 0)
-        return 0;
-
-    /* size is in words (u32), data starts at offset 12 (past sync) */
+    /* hal_cd_pump already loaded the current sector into sector_buf. */
+    madr = hal_cd_fix_ptr(madr);
+    if (!madr) return 0;
     size_t bytes = (size_t)size * 4;
-    if (bytes > CD_SECTOR_MODE2) bytes = CD_SECTOR_MODE2;
-    memcpy(madr, sector_buf + 12, bytes);
+    /* Offset into the raw sector: mode SIZE1 (0x20) starts after the
+     * 12-byte sync; default data mode starts after sync+header+sub-header. */
+    size_t off = (read_mode & CdlModeSize1) ? 12 : 24;
+    size_t cap = (read_mode & CdlModeSize1) ? CD_SECTOR_MODE2 : CD_SECTOR_DATA;
+    if (bytes == 0 || bytes > cap) bytes = cap;
+    memcpy(madr, sector_buf + off, bytes);
+    pending_read_sectors--;
     return 1;
 }
 

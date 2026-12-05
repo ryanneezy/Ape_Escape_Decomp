@@ -6,6 +6,10 @@
 // Card_Shutdown) and Sony's LIBGPU object follows it; its rodata (D_800A41B0_hedFileName ..), data
 // (D_800A7200_loadTables ..) and bss (D_800B7710_exeHeader ..) start on 16-byte boundaries.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Exec
 #define DECLARES_CdSearchFile
 #define DECLARES_CdPosToInt
@@ -799,7 +803,7 @@ s32 Load_NowLoading_80011754(void) {
     DrawSync(0);
     Cd_ReadFile_800112E4(6, 0x80154000);
     Cd_Sync_8001256C(0);
-    Tim_LoadList_80068D70((u32 *)0x80154000);
+    Tim_LoadList_80068D70((u32 *)PSX_RAM_PTR(0x80154000));
     DrawSync(0);
     Gfx_InitBuffers_8005D00C();
     ResetGraph(1);
@@ -841,7 +845,7 @@ s32 Load_NowLoading_80011754(void) {
 s32 Load_HandleFile_80011970(s32 kind, s32 dest) {
     switch (kind) {
     case 1:
-        Tim_LoadList_80068D70((u32 *)dest);
+        Tim_LoadList_80068D70((u32 *)PSX_RAM_PTR(dest));
         DrawSync(0);
         break;
     case 2:
@@ -900,7 +904,7 @@ s32 Minigame_Run_80011A2C(s32 id) {
     Sound_SaveVolume_800865B4();
     Cd_LoadExe_80011C1C(D_800A85E8_minigameFiles[id], &exe);
     Game_ShutdownSystem_8005CEE0();
-    exe.s_addr = (void *)0x801EFFF0;
+    exe.s_addr = (void *)PSX_RAM_PTR(0x801EFFF0);
     exe.s_size = 0;
     EnterCriticalSection();
     Exec(&exe, 1, 0);
@@ -1328,8 +1332,13 @@ s32 Cd_Issue_80012A0C(CdCommand *c) {
         p->readFlag = c->flag;
 
         if (CdControl(CdlReadN, c->param, (void *)c->result) == 1) {
+#ifdef APE_NATIVE
+            D_800E3950_cd.state = CD_STATE_READING;
+            CdReadyCallback(Cd_ReadyCallback_800128C8);
+#else
             CdReadyCallback(Cd_ReadyCallback_800128C8);
             D_800E3950_cd.state = CD_STATE_READING;
+#endif
             c->com = CdlPause;
             p->issueTime = VSync(-1);
             return 1;

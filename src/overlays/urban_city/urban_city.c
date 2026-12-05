@@ -244,6 +244,9 @@ static inline void setquad(PolyFT4Words *p, s16 x, s16 y, s16 w, s16 h) {
 
 // ---- Mechanisms -----------------------------------------------------------
 
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 s32 Mechanism_DripsInit_8013D000(Actor *actor) {
     SndHeader *hdr;
     SndEntry *ent;
@@ -286,6 +289,9 @@ s32 Mechanism_DripsInit_8013D000(Actor *actor) {
     return 0;
 }
 
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 s32 Mechanism_DripsUpdate_8013D15C(void) {
     Scr *scr;
     Puff *e;

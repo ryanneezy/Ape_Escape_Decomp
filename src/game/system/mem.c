@@ -4,6 +4,10 @@
 // recovered from the link layout: nop padding closes its text on both sides (2 words after
 // RoomObj_ProbePoint, 3 before DebugText_Reset at 0x8008C470), and its rodata (D_800A6420_strSmallocError
 // ..) starts and ends on padded 16-byte boundaries (8 bytes of padding before it, 12 after its last string).
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #include "ctx.h"
 #include "game.h"
 #include "libgpu.h"
@@ -41,7 +45,7 @@ void Mem_Init_8008C0FC(void) {
     } while (i >= 0);
 
     D_800BF850_smallocStart = 0;
-    D_800DF858_bumpPtr = (u8 *)0x80102800;
+    D_800DF858_bumpPtr = (u8 *)PSX_RAM_PTR(0x80102800);
 }
 
 void Mem_SetBumpPtr_8008C138(s32 ptr) {

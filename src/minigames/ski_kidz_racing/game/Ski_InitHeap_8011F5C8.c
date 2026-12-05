@@ -1,4 +1,8 @@
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_D_801404C0_heapHigh
 #include "ctx.h"
 #include "minigame_heap.h"
@@ -17,11 +21,11 @@ struct Block *D_801404B8_heapHead = 0;
 u8 *D_801404BC_heapEnd = 0;
 
 void Ski_InitHeap_8011F5C8(void) {
-    Block *b = (Block *)0x80181000;
+    Block *b = (Block *)PSX_RAM_PTR(0x80181000);
 
     D_801404B8_heapHead = b;
     D_801404C0_heapHigh = b;
-    D_801404BC_heapEnd = (u8 *)0x801E8000;
+    D_801404BC_heapEnd = (u8 *)PSX_RAM_PTR(0x801E8000);
     *(s32 *)&b->next = 0;
     b->size = 0;
     D_801404C4_heapHeadPtr = &D_801404B8_heapHead;

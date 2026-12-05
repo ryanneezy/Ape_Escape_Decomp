@@ -6,6 +6,10 @@
 // its rodata starts with that string on a padded 16-byte boundary at D_800A6240_strItemSightOverflow; its data
 // (D_800B2962_dropTables) and bss (D_800BF060_items) are its own.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_RotTransPers
 #include "ctx.h"
 #include "game.h"
@@ -130,7 +134,7 @@ void Items_SpawnRoom_80083540(void) {
         D_800BF398_itemFromRoom[i] = 0;
     }
 
-    if (D_800EC410_game.itemData == (ItemFileHdr *)0x80154000) {
+    if (D_800EC410_game.itemData == (ItemFileHdr *)PSX_RAM_PTR(0x80154000)) {
         return;
     }
 

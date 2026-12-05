@@ -92,7 +92,6 @@
   },
   "src/game/camera/camera.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 4,
    "ot_24bit_link": 1,
    "scratchpad": 10
@@ -121,14 +120,12 @@
    "scratchpad": 2
   },
   "src/game/core/cdload.c": {
-   "fixed_ram_literal": 2,
    "int_to_ptr": 5,
-   "psyq_hw_call": 72,
+   "psyq_hw_call": 73,
    "scratchpad": 1,
    "vsync_wait": 7
   },
   "src/game/core/game.c": {
-   "fixed_ram_literal": 2,
    "int_to_ptr": 2,
    "ot_24bit_link": 2,
    "psyq_hw_call": 29,
@@ -207,7 +204,6 @@
   },
   "src/game/gadgets/gadget.c": {
    "extern_asm_data": 10,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 5,
    "scratchpad": 1
   },
@@ -256,7 +252,6 @@
    "scratchpad": 4
   },
   "src/game/items/item.c": {
-   "fixed_ram_literal": 1,
    "scratchpad": 3
   },
   "src/game/math/math.c": {
@@ -305,8 +300,7 @@
   },
   "src/game/rooms/room_enter.c": {
    "extern_asm_data": 3,
-   "fixed_ram_literal": 10,
-   "int_to_ptr": 29,
+   "int_to_ptr": 28,
    "ot_24bit_link": 2,
    "scratchpad": 1
   },
@@ -323,7 +317,7 @@
    "psyq_hw_call": 33
   },
   "src/game/save/save.c": {
-   "fixed_ram_literal": 10,
+   "fixed_ram_literal": 2,
    "int_to_ptr": 3
   },
   "src/game/sound/snd.c": {
@@ -334,13 +328,10 @@
   },
   "src/game/sound/sound.c": {
    "extern_asm_data": 4,
-   "fixed_ram_literal": 52,
+   "fixed_ram_literal": 48,
    "int_to_ptr": 1,
    "psyq_hw_call": 5,
    "vsync_wait": 5
-  },
-  "src/game/system/mem.c": {
-   "fixed_ram_literal": 1
   },
   "src/game/system/pad.c": {
    "extern_asm_data": 2,
@@ -359,10 +350,9 @@
   },
   "src/game/ui/pause.c": {
    "extern_asm_data": 3,
-   "fixed_ram_literal": 3,
    "gte_macro": 15,
    "inline_asm": 3,
-   "int_to_ptr": 5,
+   "int_to_ptr": 4,
    "ot_24bit_link": 1,
    "psyq_hw_call": 18,
    "scratchpad": 9,
@@ -627,9 +617,6 @@
   "src/minigames/ski_kidz_racing/game/Ski_DrawTerrain_8011C310.c": {
    "extern_asm_data": 1
   },
-  "src/minigames/ski_kidz_racing/game/Ski_Fatal_8011F598.c": {
-   "fixed_ram_literal": 1
-  },
   "src/minigames/ski_kidz_racing/game/Ski_FreeIfSet_8011F198.c": {
    "int_to_ptr": 1
   },
@@ -650,9 +637,6 @@
    "extern_asm_data": 1,
    "int_to_ptr": 3
   },
-  "src/minigames/ski_kidz_racing/game/Ski_InitHeap_8011F5C8.c": {
-   "fixed_ram_literal": 2
-  },
   "src/minigames/ski_kidz_racing/game/Ski_InitMenuBackground_80104C60.c": {
    "psyq_hw_call": 5
   },
@@ -672,7 +656,6 @@
   },
   "src/minigames/ski_kidz_racing/game/Ski_LoadFile_8011E4E0.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 3,
    "psyq_hw_call": 10
   },
@@ -801,11 +784,7 @@
   "src/minigames/specter_boxing/game/Boxing_InitCd_80111EC4.c": {
    "psyq_hw_call": 2
   },
-  "src/minigames/specter_boxing/game/Boxing_InitCpuParams_8011311C.c": {
-   "fixed_ram_literal": 1
-  },
   "src/minigames/specter_boxing/game/Boxing_InitHeap_80111D90.c": {
-   "fixed_ram_literal": 2,
    "int_to_ptr": 2
   },
   "src/minigames/specter_boxing/game/Boxing_LadderScreen_8010EFBC.c": {
@@ -815,7 +794,6 @@
   },
   "src/minigames/specter_boxing/game/Boxing_LoadFile_801112FC.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 1,
    "psyq_hw_call": 16
   },
@@ -873,9 +851,6 @@
   "src/minigames/specter_boxing/game/Boxing_TitleMenu_801168C0.c": {
    "int_to_ptr": 1
   },
-  "src/minigames/specter_boxing/game/Boxing_UpdateBgmFade_80112224.c": {
-   "fixed_ram_literal": 1
-  },
   "src/minigames/specter_boxing/game/Boxing_UpdateBoxerControl_801067FC.c": {
    "int_to_ptr": 1
   },
@@ -895,10 +870,9 @@
    "psyq_hw_call": 10
   },
   "src/overlays/boot/boot.c": {
-   "fixed_ram_literal": 3,
    "int_to_ptr": 7,
-   "psyq_hw_call": 54,
-   "vsync_wait": 15
+   "psyq_hw_call": 56,
+   "vsync_wait": 17
   },
   "src/overlays/boot/boot_modchip.c": {
    "extern_asm_data": 1,
@@ -907,7 +881,6 @@
   },
   "src/overlays/briefing/briefing.c": {
    "extern_asm_data": 2,
-   "fixed_ram_literal": 3,
    "gte_macro": 6,
    "int_to_ptr": 11,
    "psyq_hw_call": 41,
@@ -922,7 +895,6 @@
   },
   "src/overlays/credits/credits.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 4,
    "psyq_hw_call": 13,
    "vsync_wait": 2
@@ -943,13 +915,12 @@
    "vsync_wait": 4
   },
   "src/overlays/cutscene/cutscene_object.c": {
-   "fixed_ram_literal": 1,
    "int_to_ptr": 1,
    "ot_24bit_link": 2
   },
   "src/overlays/cutscene/cutscene_play.c": {
    "extern_asm_data": 2,
-   "fixed_ram_literal": 11,
+   "fixed_ram_literal": 2,
    "int_to_ptr": 4,
    "psyq_hw_call": 102,
    "scratchpad": 1,
@@ -967,7 +938,6 @@
    "vsync_wait": 1
   },
   "src/overlays/cutscene/cutscene_vram.c": {
-   "fixed_ram_literal": 1,
    "gte_macro": 4,
    "int_to_ptr": 3,
    "psyq_hw_call": 2,
@@ -1019,7 +989,6 @@
   },
   "src/overlays/galaxy_monkey/galaxy_monkey.c": {
    "extern_asm_data": 7,
-   "fixed_ram_literal": 1,
    "gte_macro": 55,
    "int_to_ptr": 15,
    "ot_24bit_link": 3,
@@ -1029,7 +998,6 @@
   },
   "src/overlays/game_over/game_over.c": {
    "extern_asm_data": 4,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 5,
    "psyq_hw_call": 19,
    "vsync_wait": 5
@@ -1045,7 +1013,6 @@
    "scratchpad": 6
   },
   "src/overlays/level_select/level_select.c": {
-   "fixed_ram_literal": 1,
    "gte_macro": 16,
    "int_to_ptr": 2,
    "ot_24bit_link": 1,
@@ -1059,7 +1026,7 @@
   },
   "src/overlays/memory_card/card_menu.c": {
    "extern_asm_data": 2,
-   "fixed_ram_literal": 3,
+   "fixed_ram_literal": 1,
    "gte_macro": 4,
    "int_to_ptr": 1,
    "psyq_hw_call": 40,
@@ -1072,7 +1039,6 @@
   },
   "src/overlays/memory_card/card_pocket.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 3,
    "psyq_hw_call": 21,
    "vsync_wait": 4
@@ -1088,7 +1054,6 @@
   },
   "src/overlays/monkey_book/monkey_book.c": {
    "extern_asm_data": 3,
-   "fixed_ram_literal": 6,
    "int_to_ptr": 5,
    "psyq_hw_call": 11,
    "vsync_wait": 1
@@ -1099,7 +1064,6 @@
   },
   "src/overlays/new_gadget/new_gadget.c": {
    "extern_asm_data": 1,
-   "fixed_ram_literal": 2,
    "int_to_ptr": 9,
    "psyq_hw_call": 22,
    "vsync_wait": 2
@@ -1125,8 +1089,7 @@
    "scratchpad": 2
   },
   "src/overlays/results/results.c": {
-   "fixed_ram_literal": 3,
-   "int_to_ptr": 8,
+   "int_to_ptr": 7,
    "psyq_hw_call": 22,
    "scratchpad": 2,
    "vsync_wait": 2
@@ -1206,11 +1169,10 @@
   },
   "src/overlays/title/title.c": {
    "extern_asm_data": 3,
-   "fixed_ram_literal": 1,
    "int_to_ptr": 8,
-   "psyq_hw_call": 14,
+   "psyq_hw_call": 15,
    "scratchpad": 1,
-   "vsync_wait": 4
+   "vsync_wait": 5
   },
   "src/overlays/tranquil_temple/tranquil_temple.c": {
    "int_to_ptr": 3
@@ -1242,18 +1204,18 @@
  },
  "totals": {
   "extern_asm_data": 230,
-  "fixed_ram_literal": 270,
+  "fixed_ram_literal": 192,
   "func_ptr_literal": 28,
   "gte_macro": 1938,
   "hw_register": 38,
   "inline_asm": 413,
-  "int_to_ptr": 753,
+  "int_to_ptr": 750,
   "ot_24bit_link": 38,
-  "psyq_hw_call": 1246,
+  "psyq_hw_call": 1250,
   "ptr_to_int": 1,
   "scratchpad": 397,
   "struct_fnptr_field": 21,
   "struct_pointer_field": 216,
-  "vsync_wait": 205
+  "vsync_wait": 208
  }
 }

@@ -31,4 +31,13 @@ static inline int printf(const unsigned char *fmt, ...) {
 }
 #endif
 
+/* PS1 I/O register addresses (0x1F801xxx) can't be memory-mapped on the host.
+ * PSX_IO(addr) redirects them to a dummy buffer. On PS1, PSX_IO is the identity. */
+extern uint8_t psx_io_sink[];
+#define PSX_IO(addr) ((void *)(psx_io_sink + ((addr) - 0x1F800000)))
+
+/* PS1 RAM addresses (0x80xxxxxx KSEG0) cast to pointers must go through the arena. */
+#include "native/psx_mem.h"
+#define PSX_RAM_PTR(addr) (psx_to_host((psx_addr_t)(addr)))
+
 #endif /* NATIVE_PRELUDE_H */

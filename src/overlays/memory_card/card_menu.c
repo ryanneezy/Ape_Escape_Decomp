@@ -12,6 +12,10 @@
 // CardMenu_DrawBackground_80139A80: GCC 2.8.1 -O2 -G0 -mhard-float with gas; CardMenu_Main_80136AB8: GCC 2.8.1 -O2
 // -G0 -mhard-float with maspsx.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Model_EmitPrims_800180D8
 #define DECLARES_Sound_GetBGMSeq_800864E0
 #define DECLARES_PadInitDirect
@@ -664,7 +668,7 @@ s32 CardMenu_Init_80136D90(void) {
     s16 count;
     s32 i;
 
-    archive = (Archive *)0x80154000;
+    archive = (Archive *)PSX_RAM_PTR(0x80154000);
     Mem_Init_8008C0FC();
     count = archive->count;
     D_8013B234_models = (Mdl *)Mem_Smalloc_8008C17C(count * 32);
@@ -874,7 +878,7 @@ int CardMenu_TotalMonkeyCount_80137424(void)
 {
     int total = 0;
     int index = 0;
-    Entry *entry = (Entry *)0x80102400;
+    Entry *entry = (Entry *)PSX_RAM_PTR(0x80102400);
 
     for (index = 0; index < 30; index++) {
         total += entry[index].count;

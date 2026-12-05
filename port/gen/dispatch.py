@@ -60,61 +60,14 @@ def classify_source(path: Path):
     return ("main", None)
 
 
-C_ONLY_GAME_FILES = {
-    "src/game/camera/camera.c",
-    "src/game/collision/collision.c",
-    "src/game/collision/ground.c",
-    "src/game/core/cdload.c",
-    "src/game/core/ingame.c",
-    "src/game/debug/debug_menu.c",
-    "src/game/debug/debug_mon.c",
-    "src/game/effects/effect.c",
-    "src/game/enemies/enemy_shot.c",
-    "src/game/enemies/zako_util.c",
-    "src/game/gadgets/gadget.c",
-    "src/game/gadgets/projectile.c",
-    "src/game/gadgets/slingshot.c",
-    "src/game/graphics/model.c",
-    "src/game/graphics/trail.c",
-    "src/game/items/item.c",
-    "src/game/math/math.c",
-    "src/game/mechanisms/door.c",
-    "src/game/mechanisms/message_obj.c",
-    "src/game/monkeys/monkey.c",
-    "src/game/player/player_shot.c",
-    "src/game/rooms/room_area.c",
-    "src/game/rooms/room_enter.c",
-    "src/game/save/card.c",
-    "src/game/sound/snd.c",
-    "src/game/sound/sound.c",
-    "src/game/ui/message_window.c",
-    "src/game/ui/pause.c",
-    "src/game/ui/text.c",
-}
-
-
-def is_c_linkage(path: Path):
-    """True if this file is compiled as C (C linkage), false if C++ (mangled)."""
-    rel = str(path.relative_to(ROOT))
-    if rel in C_ONLY_GAME_FILES:
-        return True
-    parts = Path(rel).parts
-    if parts[0] == "src" and len(parts) > 1:
-        if parts[1] == "overlays":
-            return True
-        if parts[1] == "minigames":
-            return True
-    return False
-
-
 def scan_functions():
     """Scan all .c files for function definitions with address suffixes.
-    Returns dict: (image_key, overlay_name, addr_hex) -> (func_name, c_linkage)"""
+    All game files compile as C, so all functions have C linkage.
+    Returns dict: (image_key, overlay_name, addr_hex) -> func_name"""
     funcs = {}
     for src_dir in [ROOT / "src"]:
         for path in src_dir.rglob("*.c"):
             image_key, overlay_name = classify_source(path)
-            c_link = is_c_linkage(path)
             with open(path, errors="replace") as f:
                 text = f.read()
             for m in RE_FUNC_DEF.finditer(text):
@@ -124,7 +77,7 @@ def scan_functions():
                     continue
                 key = (image_key, overlay_name, addr)
                 if key not in funcs:
-                    funcs[key] = (name, c_link)
+                    funcs[key] = name
     return funcs
 
 
@@ -132,17 +85,17 @@ def generate():
     funcs = scan_functions()
 
     # Separate main EXE functions from overlay/minigame functions
-    main_funcs = {}      # addr -> (name, c_linkage)
-    overlay_funcs = {}   # (overlay_name, addr) -> (name, c_linkage)
-    mini_funcs = {}      # (mini_key, addr) -> (name, c_linkage)
+    main_funcs = {}      # addr -> name
+    overlay_funcs = {}   # (overlay_name, addr) -> name
+    mini_funcs = {}      # (mini_key, addr) -> name
 
-    for (image_key, overlay_name, addr), (name, c_link) in funcs.items():
+    for (image_key, overlay_name, addr), name in funcs.items():
         if image_key == "main":
-            main_funcs[addr] = (name, c_link)
+            main_funcs[addr] = name
         elif image_key == "bns":
-            overlay_funcs[(overlay_name, addr)] = (name, c_link)
+            overlay_funcs[(overlay_name, addr)] = name
         else:
-            mini_funcs[(image_key, addr)] = (name, c_link)
+            mini_funcs[(image_key, addr)] = name
 
     # Collect all unique overlay names
     overlay_names = sorted(set(ov for (ov, _) in overlay_funcs))
@@ -161,32 +114,23 @@ def generate():
         "",
     ]
 
-    # Forward declarations with correct linkage
-    cpp_names = set()
-    c_names = set()
-    for (name, c_link) in main_funcs.values():
-        (c_names if c_link else cpp_names).add(name)
-    for (name, c_link) in overlay_funcs.values():
-        (c_names if c_link else cpp_names).add(name)
-    for (name, c_link) in mini_funcs.values():
-        (c_names if c_link else cpp_names).add(name)
+    # Forward declarations — all game functions have C linkage
+    all_names = set()
+    all_names.update(main_funcs.values())
+    all_names.update(overlay_funcs.values())
+    all_names.update(mini_funcs.values())
 
-    if cpp_names:
-        for name in sorted(cpp_names):
-            lines.append(f"extern void {name}(void);")
-    if c_names:
-        lines.append("")
-        lines.append("extern \"C\" {")
-        for name in sorted(c_names):
-            lines.append(f"void {name}(void);")
-        lines.append("}")
+    lines.append("extern \"C\" {")
+    for name in sorted(all_names):
+        lines.append(f"void {name}(void);")
+    lines.append("}")
 
     lines.extend(["", "/* ---- Main EXE dispatch ---- */", ""])
 
     # Main table: sorted array for binary search
     main_sorted = sorted(main_funcs.items(), key=lambda x: int(x[0], 16))
     lines.append(f"static const struct {{ psx_addr_t addr; dispatch_fn fn; }} main_table[] = {{")
-    for addr, (name, _) in main_sorted:
+    for addr, name in main_sorted:
         lines.append(f"    {{ 0x{addr}, (dispatch_fn){name} }},")
     lines.append("};")
     lines.append(f"#define MAIN_TABLE_SIZE {len(main_sorted)}")
@@ -198,7 +142,7 @@ def generate():
     lines.append(f"#define OVERLAY_COUNT {len(overlay_names)}")
 
     for ov_name in overlay_names:
-        ov_funcs = {addr: name for (ov, addr), (name, _) in overlay_funcs.items() if ov == ov_name}
+        ov_funcs = {addr: name for (ov, addr), name in overlay_funcs.items() if ov == ov_name}
         ov_sorted = sorted(ov_funcs.items(), key=lambda x: int(x[0], 16))
         c_name = ov_name.replace("-", "_")
         lines.append(f"static const struct {{ psx_addr_t addr; dispatch_fn fn; }} ov_{c_name}_table[] = {{")
@@ -281,7 +225,7 @@ def generate():
         f.write("\n".join(lines))
 
     print(f"wrote {OUT}: {len(main_funcs)} main + {len(overlay_funcs)} overlay + {len(mini_funcs)} mini"
-          f" ({len(cpp_names)} C++, {len(c_names)} C linkage)")
+          f" ({len(all_names)} unique, all C linkage)")
 
 
 if __name__ == "__main__":

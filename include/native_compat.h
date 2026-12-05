@@ -53,7 +53,9 @@
 /* Behaviour hook into port/src/frontend/hooks.c; returns nonzero when the native feature handled it.
  * Native only: always use it inside #ifdef APE_NATIVE so the PS1 tokens stay untouched. */
 #define APE_HOOK(name, args...) ae_hook_##name(args)
-#define PTOI(T, p)              ((T)(uintptr_t)(p))
+/* On native, pointer↔integer casts must preserve the full host width.
+ * The game's u32 intermediaries are too narrow on 64-bit, so ignore T. */
+#define PTOI(T, p)              ((uintptr_t)(p))
 #define ITOP(T, a)              ((T)(uintptr_t)(a))
 #endif
 

@@ -3,6 +3,12 @@
 #include <string.h>
 #include <stdio.h>
 
+/* --- Init --- */
+void hal_callbacks_init(void) {
+    /* Zero everything so we start clean (important for unit tests). */
+    memset(&hal_clock, 0, sizeof(hal_clock));
+}
+
 /* --- Callback storage --- */
 
 static hal_vsync_cb    s_vsync_cb;
@@ -37,6 +43,10 @@ void hal_fire_drawsync(void) {
 
 void hal_fire_cdready(uint8_t status, uint8_t *result) {
     if (s_cdready_cb) s_cdready_cb(status, result);
+}
+
+int hal_has_cdready_callback(void) {
+    return s_cdready_cb != NULL;
 }
 
 /* --- Root counters --- */

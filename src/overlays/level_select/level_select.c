@@ -8,6 +8,10 @@
 // file: most of it with GCC 2.8.1 -O2 -G0 -mhard-float and gas; LevelSelect_ClearScreen_80136000: GCC 2.8.1 -O2 -G0
 // with maspsx.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Model_EmitPrims_800180D8
 #define DECLARES_SetDrawTPage
 #define DECLARES_D_800EC060_roomGrid
@@ -454,7 +458,7 @@ s32 LevelSelect_Main_8013606C(void) {
     }
 
     Vram_MoveList_80069148(0);
-    base = (u8 *)0x80154000;
+    base = (u8 *)PSX_RAM_PTR(0x80154000);
     n = *base;
     models = (MainModel *)Mem_Smalloc_8008C17C(n << 5);
 

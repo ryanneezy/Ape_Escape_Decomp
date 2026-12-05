@@ -101,8 +101,13 @@ void rt_vsync(int n)
         pthread_cond_signal(&host_may_run);
 
     /* Block until the host has stepped enough vblanks. */
-    while (vblanks_remaining > 0)
+    while (vblanks_remaining > 0 && !atomic_load(&finished))
         pthread_cond_wait(&game_may_run, &mtx);
+
+    if (atomic_load(&finished)) {
+        pthread_mutex_unlock(&mtx);
+        pthread_exit(NULL);
+    }
 
     /* If we hit a pause-at-tick, block until the host resumes us. */
     while (pause_at_tick != 0 && atomic_load(&tick_count) >= pause_at_tick && vblanks_remaining == 0)

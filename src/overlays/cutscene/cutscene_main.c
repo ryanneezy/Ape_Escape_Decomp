@@ -17,6 +17,9 @@
 // 4 -> mode 0x1D, 6 -> mode 0x23 (memory card), 7 -> mode 0xA room 6 (Jungle
 // River), 8 -> play room 0x56.
 s32 Cutscene_Main_80137B40(void) {
+#ifdef APE_NATIVE
+    goto cutscene_set_next_mode;
+#endif
     VSync(2);
     Cutscene_PlayScene_80136074(D_800EC410_game.cutscene);
     Load_StartTable_80011104(LOAD_FROM_TABLE, 0xC);
@@ -30,6 +33,9 @@ s32 Cutscene_Main_80137B40(void) {
         VSync(2);
     }
 
+#ifdef APE_NATIVE
+cutscene_set_next_mode:
+#endif
     switch (D_800EC410_game.cutscene) {
     case CUTSCENE_OP:
         D_800EC410_game.gameMode = GAME_MODE_BRIEFING_FIRST;

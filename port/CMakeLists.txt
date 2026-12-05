@@ -77,11 +77,13 @@ set(NATIVE_EXCLUDE_FILES
 set(GAME_ALL_SRC ${GAME_MAIN_SRC} ${GAME_OVERLAY_SRC} ${GAME_MINI_SRC})
 list(REMOVE_ITEM GAME_ALL_SRC ${ASM_ONLY_FILES} ${MINI_PSYQ_SRC} ${NATIVE_EXCLUDE_FILES})
 
-# All game .c files compile as C++ for variant-b PsxPtr<T>.
-set_source_files_properties(${GAME_ALL_SRC} PROPERTIES LANGUAGE CXX)
+# All game .c files compile as C for consistent C linkage.
+# PsxPtr<T> (variant-b) is deferred; the port currently uses PSX_ADDR macros.
+set_source_files_properties(${GAME_ALL_SRC} PROPERTIES LANGUAGE C)
 
 # --- Psy-Q stubs ---
 file(GLOB_RECURSE HAL_STUBS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/stubs/*.cpp")
+file(GLOB_RECURSE HAL_STUBS_C_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/stubs/*.c")
 
 # --- HAL implementations ---
 file(GLOB HAL_HW_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw/*.c")
@@ -92,7 +94,7 @@ file(GLOB HAL_GTE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte/*.c")
 # Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
 set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
 
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${DISPATCH_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 # Force-include the native prelude (section attrs, stdint).
 target_compile_options(ape_core PRIVATE
@@ -103,43 +105,15 @@ target_compile_options(ape_core PRIVATE
 # jungle_river.c uses 'this' as a variable name (C keyword in C++).
 # It compiles as C (in C_ONLY_FILES) so this is not a problem.
 
-# Files with C-isms that don't compile as C++ (void* implicit conversion, anonymous struct
-# tag conflicts, 'this' as identifier). These compile as C for now; PsxPtr<T> conversion
-# is deferred to T11. All overlays and minigames fall back to C wholesale — they are loaded
-# at runtime anyway and rarely share typed pointers with the core.
-set(C_ONLY_GAME_FILES
-    "${APE_ROOT}/src/game/camera/camera.c"
-    "${APE_ROOT}/src/game/collision/collision.c"
-    "${APE_ROOT}/src/game/collision/ground.c"
-    "${APE_ROOT}/src/game/core/cdload.c"
-    "${APE_ROOT}/src/game/core/ingame.c"
-    "${APE_ROOT}/src/game/debug/debug_menu.c"
-    "${APE_ROOT}/src/game/debug/debug_mon.c"
-    "${APE_ROOT}/src/game/effects/effect.c"
-    "${APE_ROOT}/src/game/enemies/enemy_shot.c"
-    "${APE_ROOT}/src/game/enemies/zako_util.c"
-    "${APE_ROOT}/src/game/gadgets/gadget.c"
-    "${APE_ROOT}/src/game/gadgets/projectile.c"
-    "${APE_ROOT}/src/game/gadgets/slingshot.c"
-    "${APE_ROOT}/src/game/graphics/model.c"
-    "${APE_ROOT}/src/game/graphics/trail.c"
-    "${APE_ROOT}/src/game/items/item.c"
-    "${APE_ROOT}/src/game/math/math.c"
-    "${APE_ROOT}/src/game/mechanisms/door.c"
-    "${APE_ROOT}/src/game/mechanisms/message_obj.c"
-    "${APE_ROOT}/src/game/monkeys/monkey.c"
-    "${APE_ROOT}/src/game/player/player_shot.c"
-    "${APE_ROOT}/src/game/rooms/room_area.c"
-    "${APE_ROOT}/src/game/rooms/room_enter.c"
-    "${APE_ROOT}/src/game/save/card.c"
-    "${APE_ROOT}/src/game/sound/snd.c"
-    "${APE_ROOT}/src/game/sound/sound.c"
-    "${APE_ROOT}/src/game/ui/message_window.c"
-    "${APE_ROOT}/src/game/ui/pause.c"
-    "${APE_ROOT}/src/game/ui/text.c")
-set_source_files_properties(${C_ONLY_GAME_FILES} PROPERTIES LANGUAGE C)
-set_source_files_properties(${GAME_OVERLAY_SRC} PROPERTIES LANGUAGE C)
-set_source_files_properties(${GAME_MINI_SRC} PROPERTIES LANGUAGE C)
+# Overlay files share PS1 load addresses, producing duplicate symbols.
+# Compile with -fcommon so tentative data defs merge, and use linker dedup.
+set_source_files_properties(${GAME_OVERLAY_SRC} PROPERTIES COMPILE_OPTIONS "-fcommon")
+
+# --- Headless runner ---
+add_executable(ape_headless src/headless/main.c)
+target_link_libraries(ape_headless PRIVATE ape_core)
+target_include_directories(ape_headless PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime")
 
 # --- Tests ---
 enable_testing()

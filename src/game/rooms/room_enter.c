@@ -6,6 +6,10 @@
 // end in padding to a 16-byte boundary (12 bytes after D_800A49C0_strRtModelOver, 8 after
 // D_800AE9F4_monColorByRoom).
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Ground_GetHeight_80043420
 #define DECLARES_Room_BuildFadeTextures_8005E81C
 #define DECLARES_VectorNormalSS
@@ -199,8 +203,8 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     }
 
     Mem_Init_8008C0FC();
-    tbl = (s32 *)0x801544C4;
-    tbl2 = (s32 *)0x80154504;
+    tbl = (s32 *)PSX_RAM_PTR(0x801544C4);
+    tbl2 = (s32 *)PSX_RAM_PTR(0x80154504);
     Mem_SetBumpPtr_8008C138(D_800E39A4_cdLoadEnd);
     old = D_800EC410_game.room;
     p = D_800EC410_game.roomHeader = (RoomFileHdr *)(tbl[3] + 0x80154000);
@@ -269,8 +273,8 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
         }
     }
 
-    base = (u8 *)0x80154000;
-    D_800EC410_game.cameraTable = (struct CameraTable *)(void *)0x80102800;
+    base = (u8 *)PSX_RAM_PTR(0x80154000);
+    D_800EC410_game.cameraTable = (struct CameraTable *)(void *)PSX_RAM_PTR(0x80102800);
     D_800EC410_game.zakoData = base + tbl[7];
     D_800EC410_game.itemData = base + tbl[6];
     D_800EC410_game.cameraData = base + tbl[5];
@@ -296,13 +300,13 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
         }
     }
 
-    D_800EC410_game.stageData = (void *)0x80154000;
-    D_800EC410_game.triggerZoneCount = *(s32 *)0x80154240;
+    D_800EC410_game.stageData = (void *)PSX_RAM_PTR(0x80154000);
+    D_800EC410_game.triggerZoneCount = *(s32 *)PSX_RAM_PTR(0x80154240);
 
-    if (*(s32 *)0x80154240 == 0) {
+    if (*(s32 *)PSX_RAM_PTR(0x80154240) == 0) {
         D_800EC410_game.triggerZones = 0;
     } else {
-        D_800EC410_game.triggerZones = (void *)0x80154244;
+        D_800EC410_game.triggerZones = (void *)PSX_RAM_PTR(0x80154244);
     }
 
     D_800EC410_game.roomMap = (s32 *)p + p->roomMapOfs;
@@ -326,7 +330,7 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     D_800EC410_game.modelTable = (s32 *)p + p->modelTableOfs;
     D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)p + p->modelPlacementsOfs + 1);
     D_800EC410_game.modelCount = ((s32 *)p)[p->modelPlacementsOfs];
-    D_800EC410_game.mechanismGroups = (u8 *)0x80154004 + tbl[4];
+    D_800EC410_game.mechanismGroups = (u8 *)PSX_RAM_PTR(0x80154004) + tbl[4];
     z = *(s32 *)(tbl[4] + 0x80154000);
     D_800EC410_game.mechanismGroupCount = z;
     D_800EC410_game.mechanisms = (u8 *)tbl[4] + (z * 8 + 0x80154004);
@@ -479,7 +483,7 @@ s32 Player_Init_8003274C(void) {
     s32 n;
     u16 *tbl;
 
-    hdr = (u16 *)0x80103000;
+    hdr = (u16 *)PSX_RAM_PTR(0x80103000);
     i = 0;
 
     D_800EC410_game.playerModel = (u8 *)hdr + hdr[2] * 4;

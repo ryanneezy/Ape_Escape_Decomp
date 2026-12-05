@@ -40,6 +40,7 @@ int exe_load_mem(const void *data, size_t len, psx_addr_t *out_pc, psx_addr_t *o
  * Used for BNS overlay segments. */
 int overlay_load_mem(const void *data, size_t len, psx_addr_t dest);
 
+
 #ifdef __cplusplus
 }
 #endif

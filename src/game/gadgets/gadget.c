@@ -5,6 +5,10 @@
 // Transition_SwapAndWipe, 3 before Target_Clear at 0x8007CDC0) and its rodata starts on a padded
 // 16-byte boundary at D_800A5FD0.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Camera_CallVehicleHook_8004B5B0
 #define DECLARES_Light_SetMode_80015D78
 #define DECLARES_Monkey_CaughtVariant_80032E78
@@ -1170,7 +1174,7 @@ void Player_EndFreeze_8007BCFC(void) {
 // ---- Capture net ----------------------------------------------------------
 
 void Capture_InitModel_8007BD14(void) {
-    PlayerFileHdr *p = (PlayerFileHdr *)0x80103000;
+    PlayerFileHdr *p = (PlayerFileHdr *)PSX_RAM_PTR(0x80103000);
 
     if (D_800EC410_game.stage != STAGE_TRAINING) {
         Model_Bind_80015AE0((SkinnedModel *)&D_800F5170_captureModel, (u8 *)D_800EC410_game.monkeyLods[0]);

@@ -18,6 +18,10 @@ void hal_cd_unmount(void);
 /* Whether a disc is mounted. */
 int hal_cd_is_mounted(void);
 
+/* Pump deferred CD reads: call from the vblank callback to deliver one sector
+ * per vblank through the CdReady callback. */
+void hal_cd_pump(void);
+
 #ifdef __cplusplus
 }
 #endif

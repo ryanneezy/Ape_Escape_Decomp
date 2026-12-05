@@ -8,6 +8,10 @@
 // file: GCC 2.8.1 -O2 -G0 -mhard-float with gas, pinned for each of its functions
 // (tools/data/compiler_assignments.json).
 // These functions are declared below with the call types this file's shipped code needs, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Model_EmitPrims_800180D8
 #define DECLARES_SetDrawMove
 #define DECLARES_SetDrawStp
@@ -89,7 +93,7 @@ void Cutscene_DrawModel_8013BA20(void *ot, void *verts, BoundModel *obj, UnkBA20
 }
 
 void Cutscene_SaveRestoreVram_8013BAF0(s32 restore) {
-    u32 *p = (u32 *)0x80196000;
+    u32 *p = (u32 *)PSX_RAM_PTR(0x80196000);
     s32 i;
 
     D_8013C850_savedVramRectCount = 6;

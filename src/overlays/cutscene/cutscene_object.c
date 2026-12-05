@@ -8,6 +8,10 @@
 // setting builds the whole file: GCC 2.8.1 -O2 -G0 -mhard-float with gas, pinned for each of its functions
 // (tools/data/compiler_assignments.json).
 // These functions are declared below with the call types this file's shipped code needs, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Mem_Smalloc_8008C17C
 #define DECLARES_Model_Bind_80015AE0
 #define DECLARES_RoomModel_Bind_80015C54
@@ -146,7 +150,7 @@ void Cutscene_BindObjects_8013998C(u32 *data) {
     u32 v;
 
     n = *data;
-    buf = (u8 *)0x80193800;
+    buf = (u8 *)PSX_RAM_PTR(0x80193800);
     e = (CutObjEntry *)(data + 1);
     size = 0;
     D_8013C5D0_objectEntries = e;

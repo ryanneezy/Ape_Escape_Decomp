@@ -1,3 +1,7 @@
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #include "ctx.h"
 #include "minigame_heap.h"
 #include "boxing.h"
@@ -11,10 +15,10 @@ struct Block *D_80135E0C_heapHead = 0;
 u8 *D_80135E10_heapEnd = 0;
 
 void Boxing_InitHeap_80111D90(void) {
-    Block *b = (Block *)0x80172000;
+    Block *b = (Block *)PSX_RAM_PTR(0x80172000);
 
     D_80135E0C_heapHead = b;
-    D_80135E10_heapEnd = (u8 *)0x801E4000;
+    D_80135E10_heapEnd = (u8 *)PSX_RAM_PTR(0x801E4000);
     *(s32 *)&b->next = 0;
     b->size = 0;
     D_80135E14_heapHeadPtr = &D_80135E0C_heapHead;

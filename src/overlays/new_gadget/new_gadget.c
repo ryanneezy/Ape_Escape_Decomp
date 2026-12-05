@@ -9,6 +9,10 @@
 // -G0 -mhard-float and gas; NewGadget_Main_80136208: GCC 2.8.1 -O2 -G0 with maspsx;
 // NewGadget_CopyVramTile_80137D48: GCC 2.8.1 -O2 -G0 -fno-schedule-insns with gas.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_SetDrawMove
 #define DECLARES_SetDrawStp
 #define DECLARES_VectorNormalSS
@@ -453,7 +457,7 @@ s32 NewGadget_Update_80136954(void) {
 
         D_80138BCE_waitTimer = 0;
         Room_SetAreaBoxes_800433A0(0);
-        base = (Table *)0x80154000;
+        base = (Table *)PSX_RAM_PTR(0x80154000);
         pp = &D_800B4E24_roomModels;
         D_800EC410_game.modelTable = ((u8 *)base + base->ent[4].off * 4);
         D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[5].off + 1);
@@ -1156,7 +1160,7 @@ void NewGadget_DrawGadget_801380D4(void) {
 
 // Stores the 0x80154000 file's section at +0x1C in D_80138D10_scriptCtlCounterLimits (D_80138CE0_scriptCtl.counterLimits, read by NewGadget_RunScript_801374CC). Called from NewGadget_Update_80136954.
 void NewGadget_SetCounterLimits_801383B4(void) {
-    Thing *base = (Thing *)0x80154000;
+    Thing *base = (Thing *)PSX_RAM_PTR(0x80154000);
     D_80138D10_scriptCtlCounterLimits = (u32 *)((u8 *)base + (base->unk1C * 4));
 }
 

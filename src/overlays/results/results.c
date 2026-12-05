@@ -8,6 +8,10 @@
 // reproduces the whole file: most of it with GCC 2.8.1 -O2 -G0 -mhard-float and gas; Results_Main_80136208: GCC
 // 2.8.1 -O2 -G0 with maspsx; Results_CopyVramTile_80137D1C: GCC 2.8.1 -O2 -G0 -fno-schedule-insns with gas.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_SetDrawStp
 #define DECLARES_SetDrawMove
 #define DECLARES_VectorNormalSS
@@ -583,7 +587,7 @@ s32 Results_Update_801368FC(void) {
 
         D_80139A02_waitTimer = 0;
         Room_SetAreaBoxes_800433A0(0);
-        base = (Table *)0x80154000;
+        base = (Table *)PSX_RAM_PTR(0x80154000);
         pp = &D_800B4E24_roomModels;
         D_800EC410_game.modelTable = (u8 *)base + base->ent[10].off * 4;
         D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[11].off + 1);
@@ -616,7 +620,7 @@ s32 Results_Update_801368FC(void) {
 
         if (D_800EC410_game.room == 0xFF) {
             D_80139B70_scriptCtl.pc = D_80139848_scriptAllStagesCleared;
-            D_80139B70_scriptCtl.counterLimits = (u8 *)0x80154000 + ((Table *)0x80154000)->ent[12].off * 4;
+            D_80139B70_scriptCtl.counterLimits = (u8 *)PSX_RAM_PTR(0x80154000) + ((Table *)PSX_RAM_PTR(0x80154000))->ent[12].off * 4;
         } else {
             switch (D_800EC410_game.gameMode) {
             case GAME_MODE_RESULTS:

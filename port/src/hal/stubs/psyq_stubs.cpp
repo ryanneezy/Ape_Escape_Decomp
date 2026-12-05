@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "hal_callbacks.h"
+#include "hal_cd.h"
 
 /* Use C linkage since the game headers declare these as C functions. */
 extern "C" {
@@ -81,8 +82,19 @@ void AddPrims(void *ot, void *p0, void *p1) {
     fprintf(stderr, "STUB: AddPrims() called\n");
 }
 
+u32 *ClearOTagR(u32 *ot, int n) {
+    /* Reverse-clear an ordering table: each entry points to the next.
+     * On PS1 this is done by the GPU DMA. Here we just zero them. */
+    if (!ot || n <= 0) return ot;
+    for (int i = 0; i < n; i++) {
+        ot[i] = 0;
+    }
+    return ot;
+}
+
 void DrawOTag(u32 *p) {
-    fprintf(stderr, "STUB: DrawOTag() called\n");
+    /* Accept and discard the ordering table in headless mode. */
+    (void)p;
 }
 
 void DrawPrim(void *p) {
@@ -175,7 +187,16 @@ s32 SetVideoMode(s32 mode) {
  * CdReadyCallback stays here: T13 wired it through the HAL callback system. */
 
 CdlCB CdReadyCallback(CdlCB func) {
-    return (CdlCB)hal_set_cdready_callback((hal_cdready_cb)func);
+    CdlCB prev = (CdlCB)hal_set_cdready_callback((hal_cdready_cb)func);
+    if (func) {
+        static int in_pump;
+        if (!in_pump) {
+            in_pump = 1;
+            hal_cd_pump();
+            in_pump = 0;
+        }
+    }
+    return prev;
 }
 
 void PadInitDirect(u8 *, u8 *) {
@@ -316,9 +337,17 @@ void ChangeClearPAD(s32) {
 }
 
 int VSync(int mode) {
-    hal_clock_tick();
-    hal_fire_vsync();
-    if (mode == 1) return (int)hal_clock.hcounter;
+    extern void rt_vsync(int n);
+    extern uint64_t rt_vblank_count(void);
+    if (mode < 0) {
+        /* VSync(-1): return vblank counter without waiting */
+        return (int)rt_vblank_count();
+    }
+    if (mode == 0) {
+        rt_vsync(1);
+    } else {
+        rt_vsync(mode);
+    }
     return 0;
 }
 
@@ -341,9 +370,9 @@ s32 TestEvent(s32 ev) {
 }
 
 s32 WaitEvent(s32 ev) {
+    extern void rt_vsync(int n);
     while (!hal_test_event(ev)) {
-        hal_clock_tick();
-        hal_fire_vsync();
+        rt_vsync(1);
     }
     return 0;
 }

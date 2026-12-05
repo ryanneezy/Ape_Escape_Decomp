@@ -16,6 +16,10 @@
 // file changes almost every other function; both parts use GCC 2.8.1 -O2 -G0. The file name is ours, from the main
 // EXE's file; no string names it.
 // These are declared below as this file's shipped code needs them, not from their headers.
+#ifndef PSX_IO
+#define PSX_IO(addr) (addr)
+#endif
+
 #define DECLARES_EnableEvent
 #include "ctx.h"
 #include "sound.h"
@@ -2543,7 +2547,7 @@ s32 Snd_WaitTickIdle_80127024() {
 
 void Snd_Init_80127078(void) {
     SndCtl *ctrl = &D_80170F00_sndCtl;
-    volatile u16 *spu = (volatile u16 *)0x1F801C00;
+    volatile u16 *spu = (volatile u16 *)PSX_IO(0x1F801C00);
     Bytes16 buf = D_80100C54_spuDummyBlock;
     u16 i;
     u16 j;
@@ -2552,12 +2556,12 @@ void Snd_Init_80127078(void) {
         spu[i] = 0;
     }
 
-    D_8016F3F4_spuRegs = (SpuRegs *)0x1F801C00;
-    D_8016F3C0_spuDmaMadr = (u32 *)0x1F8010C0;
-    D_8016F3C4_spuDmaBcr = (u32 *)0x1F8010C4;
-    D_8016F3C8_spuDmaChcr = (u32 *)0x1F8010C8;
-    D_8016F3CC_dmaDpcr = (volatile u32 *)0x1F8010F0;
-    D_8016F3D0_spuDelayReg = (u32 *)0x1F801014;
+    D_8016F3F4_spuRegs = (SpuRegs *)PSX_IO(0x1F801C00);
+    D_8016F3C0_spuDmaMadr = (u32 *)PSX_IO(0x1F8010C0);
+    D_8016F3C4_spuDmaBcr = (u32 *)PSX_IO(0x1F8010C4);
+    D_8016F3C8_spuDmaChcr = (u32 *)PSX_IO(0x1F8010C8);
+    D_8016F3CC_dmaDpcr = (volatile u32 *)PSX_IO(0x1F8010F0);
+    D_8016F3D0_spuDelayReg = (u32 *)PSX_IO(0x1F801014);
     D_8016F3F4_spuRegs->xferCtrl = 4;
     EnterCriticalSection();
     Snd_SetDmaCallback_8012637C(Snd_DmaDoneCallback_801263A0);
@@ -2921,7 +2925,7 @@ s16 Snd_SetSEVoiceLimit_80127C44(s16 limit) {
 }
 
 void Snd_SetReverbType_80127CE8(s16 type) {
-    u16 *p = (u16 *)0x1F801C00;
+    u16 *p = (u16 *)PSX_IO(0x1F801C00);
     s16 idx;
     u16 i;
 
@@ -2947,7 +2951,7 @@ void Snd_SetReverbType_80127CE8(s16 type) {
 }
 
 void Snd_SetReverbDepth_80127DAC(s16 left, s16 right) {
-    volatile SpuRegs *spu = (volatile SpuRegs *)0x1F801C00;
+    volatile SpuRegs *spu = (volatile SpuRegs *)PSX_IO(0x1F801C00);
     s16 l;
     s16 r;
 
@@ -2967,7 +2971,7 @@ void Snd_SetReverbDepth_80127DAC(s16 left, s16 right) {
 
 void Snd_SetReverbDelay_80127E3C(short value)
 {
-    volatile unsigned short *spu = (volatile unsigned short *)0x1F801C00;
+    volatile unsigned short *spu = (volatile unsigned short *)PSX_IO(0x1F801C00);
     int first;
     int second;
 
@@ -2987,7 +2991,7 @@ void Snd_SetReverbDelay_80127E3C(short value)
 
 void Snd_SetReverbFeedback_80127EE4(short value)
 {
-    volatile unsigned short *spu = (volatile unsigned short *)0x1F801C00;
+    volatile unsigned short *spu = (volatile unsigned short *)PSX_IO(0x1F801C00);
 
     if (D_80170F30_sndReverbType == SPU_REV_MODE_ECHO || D_80170F30_sndReverbType == SPU_REV_MODE_DELAY) {
         if (value < 128)

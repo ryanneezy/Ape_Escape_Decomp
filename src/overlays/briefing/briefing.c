@@ -8,6 +8,10 @@
 // file: most of it with GCC 2.8.1 -O2 -G0 -mhard-float and gas; Briefing_Screen_801375B4: GCC 2.8.1 -O2 -G0
 // -mhard-float with maspsx.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_SetDrawMove
 #define DECLARES_SetDrawStp
 #define DECLARES_VectorNormalSS
@@ -1440,14 +1444,14 @@ s32 Briefing_ScreenUpdate_80137C88(void) {
 // ---- Models ---------------------------------------------------------------
 
 void Briefing_BindExtraModel_801380DC(void) {
-    Unk80154000 *s = (Unk80154000 *)0x80154000;
+    Unk80154000 *s = (Unk80154000 *)PSX_RAM_PTR(0x80154000);
 
     RoomModel_Bind_80015C54(&D_800B4E24_roomModels[4], (RoomModelHdr *)&s->words[s->extraModelOfs]);
 }
 
 // Stores the 0x80154000 file's section at word 13 in D_8013BA08_scriptCtlCounterLimits; nothing else in the overlay reads it.
 void Briefing_SetCounterLimits_80138118(void) {
-    Struct80154000 *p = (Struct80154000 *)0x80154000;
+    Struct80154000 *p = (Struct80154000 *)PSX_RAM_PTR(0x80154000);
     D_8013BA08_scriptCtlCounterLimits = (u32 *)(PTOI(u32, p)+ (p->unk34 << 2));
 }
 
@@ -1457,7 +1461,7 @@ void Briefing_SetCounterLimits_80138118(void) {
 //   loopAnim: animation started when the current one ends
 //   flags: bit 0 active, bit 1 half wireframe
 s32 Briefing_LoadModels_80138138(s32 n) {
-    u32 *base = (u32 *)0x80154000;
+    u32 *base = (u32 *)PSX_RAM_PTR(0x80154000);
     u32 *q;
     s32 i;
     RoomModel *nd;

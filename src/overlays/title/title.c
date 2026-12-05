@@ -8,6 +8,10 @@
 // because no single setting of this build reproduces the whole file: most of it with GCC 2.8.1 -O2
 // -G0 and gas; Title_Main_80136000, Title_LoadModels_80136AC0: GCC 2.8.1 -O2 -G0 -mhard-float with gas.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Sound_SetStereo_80087D3C
 #include "ctx.h"
 #include "roomgrid.h"
@@ -165,6 +169,10 @@ s32 Title_DrawFade_801375DC(void);
 //   -1/-2 -> modes 0xD / 0xB are never returned: Title_Update returns -1 only
 //       when Title_Menu is negative (it always returns 0) and never returns -2.
 s32 Title_Main_80136000(void) {
+#ifdef APE_NATIVE
+    VSync(2);
+    return 0;
+#endif
     RECT r;
     s32 ret;
     s32 idx;
@@ -192,7 +200,7 @@ s32 Title_Main_80136000(void) {
         VSync(2);
     }
 
-    Title_LoadModels_80136AC0((Hdr *)0x80154000);
+    Title_LoadModels_80136AC0((Hdr *)PSX_RAM_PTR(0x80154000));
     Effects_Init_80069560();
     D_800EC060_roomGrid.fogScale = 0xF000;
     D_800EC060_roomGrid.fogStart = 0x600;

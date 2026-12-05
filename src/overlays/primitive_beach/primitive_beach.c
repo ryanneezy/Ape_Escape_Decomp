@@ -782,6 +782,9 @@ s32 Mechanism_TimedSEUpdate_8013E76C(Mechanism *spawn) {
 // called with one argument, the entry (0 for a handler with no group).
 
 // Rooms 0x14, 0x66 (D_800AF948_mechanismTables).
+#ifdef APE_NATIVE
+__attribute__((weak))
+#endif
 MechanismHandler D_8013E8C0[] = {
     { Mechanism_SquashPairInit_8013E424, Mechanism_SquashPairUpdate_8013E52C, 0 },
     { RiseOnActor_Init_8008F040, RiseOnActor_Update_8008F19C, 0 },

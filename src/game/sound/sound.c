@@ -12,6 +12,10 @@
 // -mhard-float (the loop-invariant hoisting pin), the rest the default register count
 // (tools/data/compiler_assignments.json).
 // These functions are declared below with the call types this file's shipped code needs, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Snd_IsDmaBusy_800A1D88
 #define DECLARES_Snd_PlaySEEx_800A3298
 #define DECLARES_Snd_PlaySE_800A3238
@@ -235,7 +239,7 @@ s32 Sound_Init_80086110(void) {
     Sound_ResetVolume_80086500(0);
     Sound_ClearFrameSE_80088650();
 
-    p = (s32 *)0x80154000;
+    p = (s32 *)PSX_RAM_PTR(0x80154000);
 
     for (i = 0x3FFF; i >= 0; i--) {
         *p = 0;
@@ -690,7 +694,7 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
     SoundOverlay *ov;
 
     if (bank == 1) {
-        handle = Snd_OpenBank_800A1B3C(0x80154000, (SndBankHdr *)0x80100000, 0x1010);
+        handle = Snd_OpenBank_800A1B3C(0x80154000, (SndBankHdr *)PSX_RAM_PTR(0x80100000), 0x1010);
 
         while (Snd_IsDmaBusy_800A1D88() != 0) {
         }
@@ -705,7 +709,7 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
     }
 
     if (bank == 3) {
-        handle = Snd_OpenBank_800A1B3C(0x80154000, (SndBankHdr *)0x80146000, 0x41810);
+        handle = Snd_OpenBank_800A1B3C(0x80154000, (SndBankHdr *)PSX_RAM_PTR(0x80146000), 0x41810);
 
         while (Snd_IsDmaBusy_800A1D88() != 0) {
         }
@@ -724,7 +728,7 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
     if (bank == 2) {
         Sound_StopAllSE_800A350C(1);
         VSync(0);
-        ov = (SoundOverlay *)0x80146000;
+        ov = (SoundOverlay *)PSX_RAM_PTR(0x80146000);
         D_800BF730_sound.bank[1] = -1;
         D_800BF730_sound.bank[2] = -1;
         D_800BF730_sound.bgmSeq = -1;

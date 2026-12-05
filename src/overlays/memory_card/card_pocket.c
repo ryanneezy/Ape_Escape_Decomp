@@ -10,6 +10,10 @@
 // source file. One setting builds the whole file: GCC 2.8.1 -O2 -G0 -mhard-float with gas, pinned for each of its
 // functions (tools/data/compiler_assignments.json).
 // These functions are declared below with the call types this file's shipped code needs, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Card_Request_80010000
 #include "ctx.h"
 #include "game.h"
@@ -532,7 +536,7 @@ s32 CardMenu_PocketSetState_8013CD3C(s32 state, s32 keepCounts) {
 s32 CardMenu_PocketStartCheck_8013D1BC(void) {
     D_8013AF7E_state = CARDMENU_STATE_POCKET_CHECKING;
     (Card_Request_80010000)(CARD_OP_SET_CALLBACK, 0);
-    D_800E3940_card.pktData = (void *)0x80158000;
+    D_800E3940_card.pktData = (void *)PSX_RAM_PTR(0x80158000);
     D_800E3940_card.status = CARD_STATUS_BUSY;
     D_800E3940_card.retries = 0;
     Card_Request_80010000(CARD_OP_ACCEPT_PKT, 0, &D_800E3940_card);

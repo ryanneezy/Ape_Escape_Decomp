@@ -9,6 +9,10 @@
 // family changes) have no data on either side to rule a hidden boundary in or out, so the flip queue may
 // be a file of its own. The file name is ours, from the Game_ prefix; no string names it.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Load_RoomStartSector_80010D04
 #define DECLARES_Sound_SetStereo_80087D3C
 #define DECLARES_PadInitDirect
@@ -216,8 +220,8 @@ s32 Gfx_InitBuffers_8005D00C(void) {
     hdr->db[0].draw.isbg = hdr->db[1].draw.isbg = 0;
     hdr->db[0].disp.isinter = hdr->db[1].disp.isinter = 0;
     hdr->db[0].disp.screen.h = hdr->db[1].disp.screen.h = 0x100;
-    hdr->db[0].primBase = (void *)0x801A8000;
-    hdr->db[1].primBase = (void *)0x801D0000;
+    hdr->db[0].primBase = (void *)PSX_RAM_PTR(0x801A8000);
+    hdr->db[1].primBase = (void *)PSX_RAM_PTR(0x801D0000);
     p0->draw.r0 = 0;
     p0->draw.g0 = 0;
     p0->draw.b0 = 0;

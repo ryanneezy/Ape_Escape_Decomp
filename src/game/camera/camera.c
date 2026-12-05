@@ -7,6 +7,10 @@
 // (from D_800A4DA0_strCameraNameError) and data (D_800AF1C0_hudIconSprites, D_800AF200_defaultCameraData)
 // are its own.
 // These are declared below as this file's shipped code needs them, not from their headers.
+
+#ifndef PSX_RAM_PTR
+#define PSX_RAM_PTR(addr) (addr)
+#endif
 #define DECLARES_Camera_CallVehicleHook_8004B5B0
 #define DECLARES_Camera_FollowBoat_8004B61C
 #define DECLARES_Camera_InitFollow_800493F4
@@ -699,7 +703,7 @@ void Camera_InitRoom_80047774(void) {
     base = (u8 *)hdr;
     D_800E6990_cameraCtl.tblList = D_800EC410_game.cameraTable->unk8;
 
-    if (hdr != (CameraFileHeader *)0x80154000 && hdr->magic == 0x4143 && hdr->magic2 == 0x4D) {
+    if (hdr != (CameraFileHeader *)PSX_RAM_PTR(0x80154000) && hdr->magic == 0x4143 && hdr->magic2 == 0x4D) {
         *(u8 *)hdr = 0x78;
     } else {
         hdr = &D_800AF200_defaultCameraData;
