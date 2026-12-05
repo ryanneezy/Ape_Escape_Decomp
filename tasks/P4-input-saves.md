@@ -100,7 +100,7 @@ Log:
   Full acceptance (save/load in-game, Redux cross-compatibility) needs T22 app shell.
 
 ### T43 - Full vanilla playthrough on Mac (milestone M4)
-Status: todo
+Status: doing
 Depends: T21, T24, T31, T32, T41, T42
 Steps:
 1. Create `docs/PLAYTHROUGH.md` (every stage, boss, minigame, FMV, time attack, save/load).
@@ -113,3 +113,10 @@ Verify:
 grep -c "\[x\]" docs/PLAYTHROUGH.md
 ```
 Log:
+- 2026-12-05: Step 1 — created docs/PLAYTHROUGH.md:
+  - 22 stages (every main stage with room counts), 5 boss fights, 9 FMV cutscenes,
+    4 minigames (Galaxy Monkey, Specter Boxing, Ski Kidz Racing, Banana Dance),
+    all 8 gadgets, Time Attack, save/load, UI/menus, audio, controller, stability.
+  - Stage IDs, room ranges, cutscene scene indices all cross-referenced with decomp source.
+  - Progress tracker at bottom: stages/bosses/FMVs/minigames/monkeys.
+  - Ready for Ry to begin manual testing (ASK RY for step 2).
