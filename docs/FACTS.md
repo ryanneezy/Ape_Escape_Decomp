@@ -59,6 +59,25 @@ and must be re-checked if upstream changed.
   height +-0x30 within limits from scratchpad; in radar view the left stick also drives it.
 - Rumble: `Pad_Vibrate_8001418C(motor, power, frames)`, `Pad_StopVibrate_8001422C`.
 
+## Demo input playback (T04, verified)
+- `DemoInputRec` (`src/game/system/pad.c:37`): `{ s32 stick; u32 buttons; }` — 8 bytes per frame.
+  `stick` is the 4-byte sample word written to `Pad.samples[head]` (right X, ~right Y, left X, ~left Y).
+  `buttons` is raw active-low pad bytes; a record with `buttons == 0` ends the demo.
+- `D_800A8B30_demoInput` (`pad.c:44`): pointer to the demo input array, initialized to 0x801A0800.
+  Loaded from disc by `CdLoad_SetupDemoRoom` (`cdload.c:426`): takes 0x7800 bytes below the bump pointer
+  as the room buffer and stores it in `D_800A8B30_demoInput`.
+- `D_800A8B34_demoInputIdx` (`pad.c:32`): current frame index into the array, starts at 0.
+- `D_800A8B38_demoPlaying` (`pad.c` / `pad.h`): nonzero while a demo is playing. Set by the title's idle
+  timeout (game mode 0x24); cleared when the demo ends or is aborted.
+- `Demo_NextInput_80013120` (`pad.c:223`): called each frame by `Pad_Update_80013254` while
+  `D_800A8B38_demoPlaying` is set. Advances `demoInputIdx`, writes `stick` and `buttons` into the pad
+  buffer, and returns:
+  - `TRANSITION_DEMO_ABORT` (0x22): a real face/select/start button was pressed on a connected pad.
+  - `TRANSITION_DEMO_END` (0x20): `buttons == 0` (sentinel) or index >= 0xE0F (3599 frames = ~144s at 25 Hz).
+  - 0: normal, demo continues.
+- For the oracle: authored demo inputs replayed on both sides (Redux and native) must produce identical
+  traces. The native side feeds the same `DemoInputRec` array into the same `Demo_NextInput` code path.
+
 ## Audio, CD, FMV (harness)
 - Own sequencer/driver in `src/game/sound/snd.c` (ticked at 50 Hz), game layer in `sound.c`.
 - XA streaming: `Cd_PlayXA_80011F6C`, `Cd_XAManage_80012110`, `Cd_StopXA_8001231C` (`cdload.c`).

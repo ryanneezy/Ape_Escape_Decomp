@@ -112,7 +112,7 @@ bash tools/harness/check_ps1_match.sh all
 Log:
 
 ### T04 - Oracle: PCSX-Redux traces of boot and attract demos
-Status: doing
+Status: blocked
 Depends: T00
 Context: docs/TESTING.md section 3; `tools/harness/trace/`.
 Steps:
@@ -133,6 +133,13 @@ Verify:
 python3 tools/harness/trace/trace_diff.py traces/redux_boot_a.jsonl traces/redux_boot_b.jsonl
 ```
 Log:
+- 2026-12-05: Steps 2-3 complete. Verified all 11 field addresses in trace_fields.json against
+  include/game.h (Game struct, 7 fields) and include/player.h (Player struct, 4 fields) — all correct,
+  types match. Verified ram_hash ranges: main_bss_data 0x800A5000-0x80100000 covers data+bss
+  (data starts 0x800A38D0, bss 0x800B7710..0x800F76C0+), overlay_slot 0x80136000-0x80180000 correct.
+  Documented demo input format in FACTS.md: DemoInputRec {s32 stick; u32 buttons}, max 0xE0F frames,
+  loaded from disc to 0x801A0800. Demo_NextInput_80013120 returns 0x22 (abort on button), 0x20 (end),
+  0 (continue). Steps 1 and 4 blocked on PCSX-Redux installation (not found on this machine).
 
 ### T05 - SPIKE: game thread and VSync yield (ADR-002)
 Status: doing

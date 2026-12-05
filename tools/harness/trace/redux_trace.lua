@@ -8,11 +8,12 @@
 --   pcsx-redux -run -iso "build/Recomp Ape Escape (Europe)/....cue" -dofile tools/harness/trace/redux_trace.lua
 --   Environment: APE_TRACE_OUT=traces/redux_demo1.jsonl  APE_TRACE_TICKS=3000
 --
--- VERIFY BEFORE TRUSTING (T04): the PCSX-Redux Lua API names used below (PCSX.getMemPtr,
--- PCSX.Events.createEventListener, the "GPU::Vsync" event name, PCSX.quit) are written from memory of the
--- Redux docs. Check them against the Redux version you install (docs: pcsx-redux "Lua" pages / src/lua/*.lua)
--- and fix this file, not the schema. Tick detection: we watch the flip-pending flag the game's own vsync
--- callback clears (Gfx_VSyncFlip_8005DE24), so one record = one game tick, as on the native side.
+-- API STATUS (T04): PCSX.getMemPtr, PCSX.Events.createEventListener, "GPU::Vsync", PCSX.quit are the
+-- names from the Redux Lua reference. T04 verified all game-state addresses and ram_hash ranges against
+-- include/game.h and include/player.h (all correct). The Lua API names themselves need runtime verification
+-- once Redux is installed (T04 step 1/4 blocked on Redux install). Tick detection: we watch the
+-- flip-pending flag the game's own vsync callback clears (Gfx_VSyncFlip_8005DE24), so one record = one
+-- game tick, as on the native side.
 
 local ffi = require("ffi")
 

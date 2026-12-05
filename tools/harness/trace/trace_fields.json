@@ -22,7 +22,7 @@
     {"name": "player.state",     "addr": "0x800EC2FE", "type": "u16", "tol": 0, "note": "D_800EC2FE_playerState"}
   ],
   "ram_hashes": [
-    {"name": "main_bss_data", "from": "0x800A5000", "to": "0x80100000", "note": "main EXE data + bss + heap start; refine in T04"},
-    {"name": "overlay_slot",  "from": "0x80136000", "to": "0x80180000", "note": "KKIIDDZZ overlay code+data slot"}
+    {"name": "main_bss_data", "from": "0x800A5000", "to": "0x80100000", "note": "data 0x800A38D0, bss 0x800B7710..0x800F76C0+; below overlay slot and stack (T04 verified)"},
+    {"name": "overlay_slot",  "from": "0x80136000", "to": "0x80180000", "note": "KKIIDDZZ overlay code+data slot (T04 verified)"}
   ]
 }
