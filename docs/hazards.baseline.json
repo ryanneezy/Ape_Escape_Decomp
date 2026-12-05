@@ -1,0 +1,1292 @@
+{
+ "per_file": {
+  "include/boxing.h": {
+   "extern_asm_data": 1
+  },
+  "include/camera.h": {
+   "extern_asm_data": 3
+  },
+  "include/card.h": {
+   "extern_asm_data": 1
+  },
+  "include/cd.h": {
+   "extern_asm_data": 1
+  },
+  "include/ctx.h": {
+   "gte_macro": 1,
+   "ptr_to_int": 1
+  },
+  "include/effect.h": {
+   "extern_asm_data": 2
+  },
+  "include/gadget.h": {
+   "extern_asm_data": 2
+  },
+  "include/game.h": {
+   "extern_asm_data": 1
+  },
+  "include/gte_extra.h": {
+   "gte_macro": 180,
+   "inline_asm": 104
+  },
+  "include/inline_n.h": {
+   "gte_macro": 247,
+   "inline_asm": 243
+  },
+  "include/inline_x.h": {
+   "gte_macro": 10,
+   "inline_asm": 10
+  },
+  "include/libapi.h": {
+   "psyq_hw_call": 8
+  },
+  "include/libcd.h": {
+   "psyq_hw_call": 22
+  },
+  "include/libetc.h": {
+   "psyq_hw_call": 5,
+   "vsync_wait": 1
+  },
+  "include/libgpu.h": {
+   "psyq_hw_call": 14
+  },
+  "include/libmcrd.h": {
+   "psyq_hw_call": 11
+  },
+  "include/libpad.h": {
+   "psyq_hw_call": 9
+  },
+  "include/macro.inc": {
+   "gte_macro": 1
+  },
+  "include/mini3_libcd.h": {
+   "extern_asm_data": 4
+  },
+  "include/mini3_libgpu.h": {
+   "extern_asm_data": 7,
+   "psyq_hw_call": 1
+  },
+  "include/mini3_libpad.h": {
+   "psyq_hw_call": 1
+  },
+  "include/pad.h": {
+   "extern_asm_data": 5
+  },
+  "include/player.h": {
+   "extern_asm_data": 4
+  },
+  "include/rccar.h": {
+   "extern_asm_data": 1
+  },
+  "include/roommodel.h": {
+   "extern_asm_data": 2
+  },
+  "include/ski.h": {
+   "extern_asm_data": 3
+  },
+  "include/tag24.h": {
+   "inline_asm": 3
+  },
+  "include/zako.h": {
+   "extern_asm_data": 3
+  },
+  "src/game/camera/camera.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 4,
+   "ot_24bit_link": 1,
+   "scratchpad": 10
+  },
+  "src/game/camera/camera_follow.c": {
+   "extern_asm_data": 4,
+   "scratchpad": 9
+  },
+  "src/game/camera/camera_hook.c": {
+   "fixed_ram_literal": 11
+  },
+  "src/game/camera/camera_script.c": {
+   "int_to_ptr": 1,
+   "scratchpad": 1
+  },
+  "src/game/camera/event_cam.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 2
+  },
+  "src/game/collision/collision.c": {
+   "int_to_ptr": 2,
+   "ptr_to_int": 4,
+   "scratchpad": 37
+  },
+  "src/game/collision/ground.c": {
+   "int_to_ptr": 2,
+   "scratchpad": 2
+  },
+  "src/game/core/cdload.c": {
+   "fixed_ram_literal": 2,
+   "int_to_ptr": 5,
+   "psyq_hw_call": 72,
+   "scratchpad": 1,
+   "vsync_wait": 7
+  },
+  "src/game/core/game.c": {
+   "fixed_ram_literal": 2,
+   "int_to_ptr": 2,
+   "ot_24bit_link": 2,
+   "psyq_hw_call": 29,
+   "ptr_to_int": 2,
+   "vsync_wait": 2
+  },
+  "src/game/core/ingame.c": {
+   "extern_asm_data": 2,
+   "ot_24bit_link": 1,
+   "psyq_hw_call": 14,
+   "vsync_wait": 5
+  },
+  "src/game/core/main.c": {
+   "fixed_ram_literal": 28,
+   "func_ptr_literal": 28,
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/game/core/transition.c": {
+   "psyq_hw_call": 6,
+   "vsync_wait": 2
+  },
+  "src/game/debug/debug_menu.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 6,
+   "vsync_wait": 1
+  },
+  "src/game/debug/debug_mon.c": {
+   "extern_asm_data": 1,
+   "int_to_ptr": 9
+  },
+  "src/game/debug/debug_text.c": {
+   "int_to_ptr": 2,
+   "psyq_hw_call": 9,
+   "vsync_wait": 2
+  },
+  "src/game/effects/effect.c": {
+   "gte_macro": 4,
+   "scratchpad": 1
+  },
+  "src/game/effects/effect_particle.c": {
+   "gte_macro": 33,
+   "int_to_ptr": 2,
+   "scratchpad": 6
+  },
+  "src/game/effects/effect_ring.c": {
+   "gte_macro": 20,
+   "int_to_ptr": 4,
+   "scratchpad": 2
+  },
+  "src/game/effects/player_effect.c": {
+   "extern_asm_data": 6,
+   "gte_macro": 8,
+   "ot_24bit_link": 1,
+   "scratchpad": 4
+  },
+  "src/game/enemies/enemy_shot.c": {
+   "int_to_ptr": 2
+  },
+  "src/game/enemies/zako.c": {
+   "extern_asm_data": 3,
+   "gte_macro": 8,
+   "int_to_ptr": 5,
+   "scratchpad": 1
+  },
+  "src/game/enemies/zako_ai.c": {
+   "extern_asm_data": 2
+  },
+  "src/game/enemies/zako_debug.c": {
+   "gte_macro": 7,
+   "int_to_ptr": 13
+  },
+  "src/game/enemies/zako_util.c": {
+   "int_to_ptr": 4,
+   "ptr_to_int": 1,
+   "scratchpad": 1
+  },
+  "src/game/gadgets/gadget.c": {
+   "extern_asm_data": 10,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 5,
+   "scratchpad": 1
+  },
+  "src/game/gadgets/projectile.c": {
+   "int_to_ptr": 3,
+   "scratchpad": 1
+  },
+  "src/game/gadgets/radar.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 1
+  },
+  "src/game/gadgets/rc_car.c": {
+   "extern_asm_data": 3,
+   "scratchpad": 3
+  },
+  "src/game/gadgets/slingshot.c": {
+   "extern_asm_data": 4,
+   "gte_macro": 23,
+   "inline_asm": 4
+  },
+  "src/game/gadgets/stun_club.c": {
+   "extern_asm_data": 1
+  },
+  "src/game/gadgets/time_net.c": {
+   "extern_asm_data": 1
+  },
+  "src/game/graphics/anim.c": {
+   "int_to_ptr": 15
+  },
+  "src/game/graphics/model.c": {
+   "extern_asm_data": 2,
+   "gte_macro": 722,
+   "inline_asm": 18,
+   "int_to_ptr": 45,
+   "scratchpad": 32
+  },
+  "src/game/graphics/tim.c": {
+   "int_to_ptr": 4,
+   "psyq_hw_call": 6
+  },
+  "src/game/graphics/trail.c": {
+   "gte_macro": 49,
+   "inline_asm": 9,
+   "int_to_ptr": 1,
+   "ot_24bit_link": 4,
+   "scratchpad": 4
+  },
+  "src/game/items/item.c": {
+   "fixed_ram_literal": 1,
+   "scratchpad": 3
+  },
+  "src/game/math/math.c": {
+   "gte_macro": 3,
+   "inline_asm": 1
+  },
+  "src/game/mechanisms/dash_hoop.c": {
+   "extern_asm_data": 1,
+   "scratchpad": 2
+  },
+  "src/game/mechanisms/mechanism.c": {
+   "int_to_ptr": 1
+  },
+  "src/game/mechanisms/mechanism_save.c": {
+   "fixed_ram_literal": 99
+  },
+  "src/game/mechanisms/message_obj.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 7,
+   "inline_asm": 2,
+   "int_to_ptr": 3,
+   "psyq_hw_call": 2
+  },
+  "src/game/mechanisms/switch.c": {
+   "int_to_ptr": 1
+  },
+  "src/game/monkeys/monkey.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 7,
+   "psyq_hw_call": 1,
+   "ptr_to_int": 5,
+   "scratchpad": 1,
+   "vsync_wait": 1
+  },
+  "src/game/player/player.c": {
+   "extern_asm_data": 11,
+   "gte_macro": 3,
+   "int_to_ptr": 12,
+   "ot_24bit_link": 1,
+   "psyq_hw_call": 3,
+   "ptr_to_int": 1,
+   "scratchpad": 80
+  },
+  "src/game/rooms/room_area.c": {
+   "gte_macro": 127,
+   "int_to_ptr": 1,
+   "scratchpad": 9
+  },
+  "src/game/rooms/room_enter.c": {
+   "extern_asm_data": 3,
+   "fixed_ram_literal": 10,
+   "int_to_ptr": 29,
+   "ot_24bit_link": 2,
+   "ptr_to_int": 1,
+   "scratchpad": 1
+  },
+  "src/game/rooms/room_obj.c": {
+   "int_to_ptr": 2,
+   "scratchpad": 4
+  },
+  "src/game/rooms/vehicle.c": {
+   "extern_asm_data": 10,
+   "int_to_ptr": 4
+  },
+  "src/game/save/card.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 33
+  },
+  "src/game/save/save.c": {
+   "fixed_ram_literal": 10,
+   "int_to_ptr": 3
+  },
+  "src/game/sound/snd.c": {
+   "extern_asm_data": 2,
+   "hw_register": 11,
+   "int_to_ptr": 34,
+   "psyq_hw_call": 10,
+   "ptr_to_int": 1
+  },
+  "src/game/sound/sound.c": {
+   "extern_asm_data": 4,
+   "fixed_ram_literal": 52,
+   "int_to_ptr": 1,
+   "psyq_hw_call": 5,
+   "vsync_wait": 5
+  },
+  "src/game/system/mem.c": {
+   "fixed_ram_literal": 1,
+   "ptr_to_int": 1
+  },
+  "src/game/system/pad.c": {
+   "extern_asm_data": 2,
+   "fixed_ram_literal": 1,
+   "psyq_hw_call": 17
+  },
+  "src/game/ui/hud.c": {
+   "extern_asm_data": 3,
+   "gte_macro": 9,
+   "int_to_ptr": 9,
+   "psyq_hw_call": 7,
+   "scratchpad": 2
+  },
+  "src/game/ui/hud_debug.c": {
+   "ot_24bit_link": 2
+  },
+  "src/game/ui/pause.c": {
+   "extern_asm_data": 3,
+   "fixed_ram_literal": 3,
+   "gte_macro": 15,
+   "inline_asm": 3,
+   "int_to_ptr": 5,
+   "ot_24bit_link": 1,
+   "psyq_hw_call": 18,
+   "scratchpad": 9,
+   "vsync_wait": 4
+  },
+  "src/game/unsorted/func_80036B98.c": {
+   "inline_asm": 1
+  },
+  "src/game/unsorted/func_80046638.c": {
+   "gte_macro": 3,
+   "inline_asm": 3
+  },
+  "src/game/unsorted/func_80095668.c": {
+   "inline_asm": 2
+  },
+  "src/game/unsorted/func_8009640C.c": {
+   "extern_asm_data": 1,
+   "inline_asm": 3
+  },
+  "src/game/unsorted/func_800A0BEC.c": {
+   "inline_asm": 2
+  },
+  "src/minigames/banana/game/Banana_CaptionClearVram_801068EC.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/game/Banana_CaptionHighlight_80106A50.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/game/Banana_CaptionInit_80106648.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/game/Banana_CaptionLayout_80106920.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/banana/game/Banana_DebugTextInit_801070E4.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/game/Banana_DispCreate_80100FA4.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/banana/game/Banana_DispFlip_80101368.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/game/Banana_DispInit_801010C0.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/game/Banana_Main_80100DB8.c": {
+   "psyq_hw_call": 7,
+   "ptr_to_int": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/game/Banana_PadSetMainModeWait_80101768.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/banana/game/Banana_PadSetMotor_80101844.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/game/Banana_PadUpdate_801018A8.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/banana/game/Banana_ReadFile_80101D78.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/game/game.c": {
+   "int_to_ptr": 9,
+   "ptr_to_int": 2
+  },
+  "src/minigames/banana/psyq/CD_initintr_8010F6BC.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 3
+  },
+  "src/minigames/banana/psyq/CD_initvol_8010F5CC.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/banana/psyq/CdDataCallback_8010E3F8.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/CdReadSync_80110E90.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/banana/psyq/CdRead_80110D90.c": {
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/ClearOTag_80108C90.c": {
+   "ot_24bit_link": 4,
+   "ptr_to_int": 2
+  },
+  "src/minigames/banana/psyq/DrawOTag2_8010B3B0.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/DrawSync_8010886C.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/GetDispEnv_80109594.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/banana/psyq/GetGraphDebug_80108764.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/LibCd_cd_read_retry_80110B0C.c": {
+   "psyq_hw_call": 3,
+   "vsync_wait": 3
+  },
+  "src/minigames/banana/psyq/LibCd_getintr_8010E5C0.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/banana/psyq/LibEtc_startIntrVSync_80111950.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/banana/psyq/LibGpu_GPU_dummy_8010B4AC.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_addque2_8010A6E0.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_clr_80109EE0.c": {
+   "ot_24bit_link": 3
+  },
+  "src/minigames/banana/psyq/LibGpu_get_alarm_8010AEB0.c": {
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_otc_80109E00.c": {
+   "extern_asm_data": 1,
+   "ptr_to_int": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_param_8010A68C.c": {
+   "ot_24bit_link": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_set_alarm_8010AE7C.c": {
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/LibGpu_version_8010AFF4.c": {
+   "ot_24bit_link": 1
+  },
+  "src/minigames/banana/psyq/LibPad_intFuncData_80113A08.c": {
+   "ptr_to_int": 1
+  },
+  "src/minigames/banana/psyq/LibPad_padGetActSize_80113030.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/psyq/LibPad_padSetVsyncParam_8011235C.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/banana/psyq/LibPad_padSioRW2_80112B34.c": {
+   "hw_register": 4
+  },
+  "src/minigames/banana/psyq/LibPad_padSioRW_8011295C.c": {
+   "hw_register": 1
+  },
+  "src/minigames/banana/psyq/LibPad_padStartCom_80112570.c": {
+   "psyq_hw_call": 3
+  },
+  "src/minigames/banana/psyq/LibPad_padStopCom_8011263C.c": {
+   "psyq_hw_call": 3
+  },
+  "src/minigames/banana/psyq/LibPad_recvAtLoadAct_801131E4.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/banana/psyq/LoadImage2_8010B094.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/MoveImage2_8010B26C.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/banana/psyq/PutDrawEnv_80108ED0.c": {
+   "ot_24bit_link": 2,
+   "psyq_hw_call": 2
+  },
+  "src/minigames/banana/psyq/ResetGraph_801084F0.c": {
+   "extern_asm_data": 1,
+   "ot_24bit_link": 1,
+   "psyq_hw_call": 2,
+   "ptr_to_int": 1
+  },
+  "src/minigames/banana/psyq/SetDispMask_801087D4.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/SetGraphQueue_801086C0.c": {
+   "psyq_hw_call": 1
+  },
+  "src/minigames/banana/psyq/StoreImage2_8010B180.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Alloc_8011F054.c": {
+   "int_to_ptr": 3
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_BuildTerrain_80119268.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_CharacterSelect_80107170.c": {
+   "psyq_hw_call": 3
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_ClearFrameBuffers_8011EB8C.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_ClearVram_8011EB08.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_CompareRacers_80101F3C.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_CourseSelect_8010560C.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Decompress_8011E748.c": {
+   "int_to_ptr": 5
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawCellShape_8011A454.c": {
+   "gte_macro": 42,
+   "int_to_ptr": 13,
+   "scratchpad": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawCoursePreview_801051E8.c": {
+   "scratchpad": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawHud_801028BC.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawModel_8010F374.c": {
+   "gte_macro": 6,
+   "int_to_ptr": 2,
+   "scratchpad": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawRacer_8011028C.c": {
+   "gte_macro": 82
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawRacers_80115D3C.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrainLod0_8010A3F8.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 5,
+   "scratchpad": 6
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrainLod1_8010BBA8.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 1,
+   "scratchpad": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrainLod2_8010AFD4.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 5,
+   "scratchpad": 6
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrainLod3_8010BFC0.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 5,
+   "scratchpad": 6
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrainLod4_8010C6D0.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 1,
+   "scratchpad": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_DrawTerrain_8011C310.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Fatal_8011F598.c": {
+   "fixed_ram_literal": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_FreeIfSet_8011F198.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Free_8011F0D4.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Free_8011F244.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_HubMenu_801085E4.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitCd_8011F170.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitCourseData_8011A034.c": {
+   "extern_asm_data": 1,
+   "int_to_ptr": 3
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitHeap_8011F5C8.c": {
+   "fixed_ram_literal": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitMenuBackground_80104C60.c": {
+   "psyq_hw_call": 5
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitModels_8010F10C.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitRaceHud_80102018.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_InitRacers_80111CC4.c": {
+   "scratchpad": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_LoadCourse_8011FF38.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_LoadFile_8011E4E0.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 3,
+   "psyq_hw_call": 10
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_LoadTim_8011EC00.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_Main_801200C0.c": {
+   "extern_asm_data": 1,
+   "int_to_ptr": 5,
+   "psyq_hw_call": 60,
+   "scratchpad": 4,
+   "vsync_wait": 10
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_PlayBGM_8011E9FC.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_PlayMenuBGM_8010A094.c": {
+   "psyq_hw_call": 3,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_RaceLoop_80121BD8.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_RefPagesScreen_80109DA0.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_RenderTextToVram_801011A0.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_RunMode_80121244.c": {
+   "psyq_hw_call": 20,
+   "vsync_wait": 10
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_ShowRefPage_80109B60.c": {
+   "psyq_hw_call": 15,
+   "vsync_wait": 2
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_StartFrame_8011FADC.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_UpdatePads_8011F930.c": {
+   "psyq_hw_call": 5
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_UpdateRanking_80104280.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/ski_kidz_racing/game/Ski_VSyncCallback_8011FDFC.c": {
+   "psyq_hw_call": 6
+  },
+  "src/minigames/ski_kidz_racing/sound/snd.c": {
+   "extern_asm_data": 1,
+   "hw_register": 11,
+   "int_to_ptr": 27,
+   "psyq_hw_call": 11,
+   "ptr_to_int": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_AdviceScreen_8010FAD8.c": {
+   "psyq_hw_call": 5,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_BeginFrame_801135E8.c": {
+   "psyq_hw_call": 1,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_ChampionEnding_801164FC.c": {
+   "psyq_hw_call": 5,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_Championship_801179EC.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_ClearScreen_801119F4.c": {
+   "psyq_hw_call": 6,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_ClearVram_80111970.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_CrossNormalize_8010A51C.c": {
+   "extern_asm_data": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_Decompress_801116E0.c": {
+   "int_to_ptr": 3
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawBoxer_80101620.c": {
+   "gte_macro": 25,
+   "int_to_ptr": 4,
+   "scratchpad": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawConfetti_80104434.c": {
+   "gte_macro": 5,
+   "inline_asm": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawModelFlat_80104930.c": {
+   "gte_macro": 5,
+   "int_to_ptr": 1,
+   "scratchpad": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawModelPrims_80100CC0.c": {
+   "int_to_ptr": 21
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawModel_80104818.c": {
+   "gte_macro": 7,
+   "inline_asm": 1,
+   "int_to_ptr": 1,
+   "scratchpad": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawParticle_8010C1C8.c": {
+   "gte_macro": 4,
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_DrawScene_801027E0.c": {
+   "gte_macro": 10,
+   "int_to_ptr": 3,
+   "scratchpad": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_Free_80111EF0.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_InitCd_80111EC4.c": {
+   "psyq_hw_call": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_InitCpuParams_8011311C.c": {
+   "fixed_ram_literal": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_InitHeap_80111D90.c": {
+   "fixed_ram_literal": 2,
+   "int_to_ptr": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_LadderScreen_8010EFBC.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 5,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_LoadFile_801112FC.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 1,
+   "psyq_hw_call": 16
+  },
+  "src/minigames/specter_boxing/game/Boxing_LoadTim_801107AC.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_Main_80113A6C.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 8,
+   "psyq_hw_call": 41,
+   "scratchpad": 4,
+   "vsync_wait": 8
+  },
+  "src/minigames/specter_boxing/game/Boxing_ModeSelect_8010F348.c": {
+   "psyq_hw_call": 5,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_PlayBgm_8011187C.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_PollPads_80113448.c": {
+   "psyq_hw_call": 5
+  },
+  "src/minigames/specter_boxing/game/Boxing_PoseFromAnim_8010A720.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_PoseFromIK_8010AD80.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_RunDemo_80116B00.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_RunGame_80116FCC.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_RunMatch_801158F8.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_RunTraining_80116D74.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_SelectBoxer_8010CE00.c": {
+   "psyq_hw_call": 5,
+   "vsync_wait": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_StepAnimScript_8010A02C.c": {
+   "int_to_ptr": 2
+  },
+  "src/minigames/specter_boxing/game/Boxing_TitleMenu_801168C0.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_UpdateBgmFade_80112224.c": {
+   "fixed_ram_literal": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_UpdateBoxerControl_801067FC.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_UpdateBoxer_80108468.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_UpdateDowned_8010559C.c": {
+   "int_to_ptr": 1
+  },
+  "src/minigames/specter_boxing/game/Boxing_VSyncCallback_80113888.c": {
+   "psyq_hw_call": 5
+  },
+  "src/minigames/specter_boxing/sound/snd.c": {
+   "extern_asm_data": 1,
+   "hw_register": 11,
+   "int_to_ptr": 30,
+   "psyq_hw_call": 10,
+   "ptr_to_int": 1
+  },
+  "src/overlays/boot/boot.c": {
+   "fixed_ram_literal": 3,
+   "int_to_ptr": 7,
+   "psyq_hw_call": 54,
+   "ptr_to_int": 2,
+   "vsync_wait": 15
+  },
+  "src/overlays/boot/boot_modchip.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 15,
+   "vsync_wait": 2
+  },
+  "src/overlays/briefing/briefing.c": {
+   "extern_asm_data": 2,
+   "fixed_ram_literal": 3,
+   "gte_macro": 6,
+   "int_to_ptr": 9,
+   "psyq_hw_call": 41,
+   "scratchpad": 6,
+   "vsync_wait": 4
+  },
+  "src/overlays/buzz_attack/buzz_attack.c": {
+   "scratchpad": 1
+  },
+  "src/overlays/buzz_attack/buzz_attack_zako.c": {
+   "scratchpad": 1
+  },
+  "src/overlays/credits/credits.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 4,
+   "psyq_hw_call": 13,
+   "vsync_wait": 2
+  },
+  "src/overlays/cryptic_relics/cryptic_relics.c": {
+   "int_to_ptr": 1
+  },
+  "src/overlays/cutscene/cutscene_cmd.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 8
+  },
+  "src/overlays/cutscene/cutscene_glow.c": {
+   "gte_macro": 4,
+   "scratchpad": 1
+  },
+  "src/overlays/cutscene/cutscene_main.c": {
+   "psyq_hw_call": 4,
+   "vsync_wait": 4
+  },
+  "src/overlays/cutscene/cutscene_object.c": {
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 1,
+   "ot_24bit_link": 2
+  },
+  "src/overlays/cutscene/cutscene_play.c": {
+   "extern_asm_data": 2,
+   "fixed_ram_literal": 11,
+   "int_to_ptr": 4,
+   "psyq_hw_call": 102,
+   "ptr_to_int": 16,
+   "scratchpad": 1,
+   "vsync_wait": 12
+  },
+  "src/overlays/cutscene/cutscene_prim_flags.c": {
+   "int_to_ptr": 1
+  },
+  "src/overlays/cutscene/cutscene_ring.c": {
+   "extern_asm_data": 1
+  },
+  "src/overlays/cutscene/cutscene_text.c": {
+   "int_to_ptr": 2,
+   "psyq_hw_call": 17,
+   "vsync_wait": 1
+  },
+  "src/overlays/cutscene/cutscene_vram.c": {
+   "fixed_ram_literal": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 3,
+   "psyq_hw_call": 2,
+   "scratchpad": 1
+  },
+  "src/overlays/cutscene_viewer/cutscene_viewer.c": {
+   "int_to_ptr": 3,
+   "psyq_hw_call": 9,
+   "vsync_wait": 1
+  },
+  "src/overlays/dark_ruins/dark_ruins.c": {
+   "int_to_ptr": 1
+  },
+  "src/overlays/demo_room/demo_room.c": {
+   "psyq_hw_call": 2,
+   "vsync_wait": 2
+  },
+  "src/overlays/dexters_island/dexters_island.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 17,
+   "ptr_to_int": 2,
+   "scratchpad": 5
+  },
+  "src/overlays/dinosaur_valley/dinosaur_valley.c": {
+   "int_to_ptr": 8,
+   "ptr_to_int": 1,
+   "scratchpad": 1
+  },
+  "src/overlays/final_get/final_get.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 23,
+   "int_to_ptr": 3,
+   "ot_24bit_link": 1,
+   "ptr_to_int": 6,
+   "scratchpad": 6
+  },
+  "src/overlays/fmv_player/fmv_movie.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 1,
+   "psyq_hw_call": 27,
+   "vsync_wait": 4
+  },
+  "src/overlays/fmv_player/fmv_vlc.c": {
+   "gte_macro": 3,
+   "int_to_ptr": 2
+  },
+  "src/overlays/frozen_ocean/frozen_ocean.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 4,
+   "scratchpad": 2
+  },
+  "src/overlays/galaxy_monkey/galaxy_monkey.c": {
+   "extern_asm_data": 7,
+   "fixed_ram_literal": 1,
+   "gte_macro": 55,
+   "int_to_ptr": 15,
+   "ot_24bit_link": 3,
+   "psyq_hw_call": 70,
+   "scratchpad": 20,
+   "vsync_wait": 13
+  },
+  "src/overlays/game_over/game_over.c": {
+   "extern_asm_data": 4,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 5,
+   "psyq_hw_call": 19,
+   "vsync_wait": 5
+  },
+  "src/overlays/icicle_cave/icicle_cave.c": {
+   "gte_macro": 4,
+   "int_to_ptr": 3,
+   "scratchpad": 6
+  },
+  "src/overlays/jungle_river/jungle_river.c": {
+   "gte_macro": 7,
+   "int_to_ptr": 4,
+   "scratchpad": 6
+  },
+  "src/overlays/level_select/level_select.c": {
+   "fixed_ram_literal": 1,
+   "gte_macro": 16,
+   "int_to_ptr": 2,
+   "ot_24bit_link": 1,
+   "psyq_hw_call": 11,
+   "scratchpad": 9,
+   "vsync_wait": 3
+  },
+  "src/overlays/memory_card/card_draw.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 6
+  },
+  "src/overlays/memory_card/card_menu.c": {
+   "extern_asm_data": 2,
+   "fixed_ram_literal": 3,
+   "gte_macro": 4,
+   "int_to_ptr": 1,
+   "psyq_hw_call": 40,
+   "scratchpad": 2,
+   "vsync_wait": 4
+  },
+  "src/overlays/memory_card/card_now_working.c": {
+   "psyq_hw_call": 8,
+   "vsync_wait": 1
+  },
+  "src/overlays/memory_card/card_pocket.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 3,
+   "psyq_hw_call": 21,
+   "vsync_wait": 4
+  },
+  "src/overlays/memory_card/card_pocket_menu.c": {
+   "int_to_ptr": 1,
+   "psyq_hw_call": 7,
+   "vsync_wait": 1
+  },
+  "src/overlays/memory_card/card_thread.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 4
+  },
+  "src/overlays/monkey_book/monkey_book.c": {
+   "extern_asm_data": 3,
+   "fixed_ram_literal": 6,
+   "int_to_ptr": 5,
+   "psyq_hw_call": 11,
+   "vsync_wait": 1
+  },
+  "src/overlays/monkey_hot_springs/monkey_hot_springs.c": {
+   "int_to_ptr": 5,
+   "scratchpad": 1
+  },
+  "src/overlays/new_gadget/new_gadget.c": {
+   "extern_asm_data": 1,
+   "fixed_ram_literal": 2,
+   "int_to_ptr": 9,
+   "psyq_hw_call": 22,
+   "vsync_wait": 2
+  },
+  "src/overlays/notice_screen/notice_screen.c": {
+   "int_to_ptr": 5,
+   "psyq_hw_call": 24,
+   "vsync_wait": 4
+  },
+  "src/overlays/primitive_beach/primitive_beach.c": {
+   "int_to_ptr": 1,
+   "ptr_to_int": 1,
+   "scratchpad": 3
+  },
+  "src/overlays/primitive_ocean/primitive_ocean.c": {
+   "gte_macro": 4,
+   "int_to_ptr": 5,
+   "ptr_to_int": 1,
+   "scratchpad": 1
+  },
+  "src/overlays/raining_lake/raining_lake.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 11,
+   "int_to_ptr": 2,
+   "scratchpad": 2
+  },
+  "src/overlays/results/results.c": {
+   "fixed_ram_literal": 3,
+   "int_to_ptr": 8,
+   "psyq_hw_call": 22,
+   "scratchpad": 2,
+   "vsync_wait": 2
+  },
+  "src/overlays/sound_test/sound_test.c": {
+   "extern_asm_data": 1,
+   "psyq_hw_call": 8,
+   "vsync_wait": 1
+  },
+  "src/overlays/specter_land_room46/specter_land_room46_boss.c": {
+   "extern_asm_data": 2,
+   "gte_macro": 12,
+   "int_to_ptr": 4,
+   "ptr_to_int": 6,
+   "scratchpad": 3
+  },
+  "src/overlays/specter_land_room47/specter_land_room47.c": {
+   "extern_asm_data": 1,
+   "int_to_ptr": 3,
+   "ptr_to_int": 1,
+   "scratchpad": 2
+  },
+  "src/overlays/specter_land_room51/specter_land_room51.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 5,
+   "ptr_to_int": 2,
+   "scratchpad": 1
+  },
+  "src/overlays/specter_land_room53/specter_land_room53_boss.c": {
+   "extern_asm_data": 2,
+   "gte_macro": 17,
+   "inline_asm": 3,
+   "int_to_ptr": 14,
+   "ptr_to_int": 1,
+   "scratchpad": 7
+  },
+  "src/overlays/specter_land_room53/specter_land_room53_mechanism.c": {
+   "gte_macro": 4,
+   "int_to_ptr": 1,
+   "scratchpad": 1
+  },
+  "src/overlays/specter_land_room56/specter_land_room56.c": {
+   "extern_asm_data": 17,
+   "gte_macro": 19,
+   "int_to_ptr": 16,
+   "ptr_to_int": 7,
+   "scratchpad": 4
+  },
+  "src/overlays/specter_land_rooms48_4c/specter_land_rooms48_4c.c": {
+   "extern_asm_data": 4,
+   "scratchpad": 1
+  },
+  "src/overlays/specter_land_rooms4e_50_52_54_55/specter_land_rooms4e_50_52_54_55.c": {
+   "extern_asm_data": 3,
+   "gte_macro": 4,
+   "int_to_ptr": 16,
+   "ptr_to_int": 2,
+   "scratchpad": 2
+  },
+  "src/overlays/specters_factory_rooms38_3a/specters_factory_rooms38_3a.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 6,
+   "ot_24bit_link": 2,
+   "scratchpad": 4
+  },
+  "src/overlays/specters_factory_rooms3b_3e/specters_factory_rooms3b_3e.c": {
+   "extern_asm_data": 2,
+   "int_to_ptr": 5,
+   "scratchpad": 1
+  },
+  "src/overlays/stage0_demo/stage0_demo.c": {
+   "psyq_hw_call": 16,
+   "vsync_wait": 2
+  },
+  "src/overlays/the_great_wall/the_great_wall.c": {
+   "scratchpad": 2
+  },
+  "src/overlays/time_station/time_station.c": {
+   "int_to_ptr": 3
+  },
+  "src/overlays/title/title.c": {
+   "extern_asm_data": 3,
+   "fixed_ram_literal": 1,
+   "int_to_ptr": 7,
+   "psyq_hw_call": 14,
+   "ptr_to_int": 1,
+   "scratchpad": 1,
+   "vsync_wait": 4
+  },
+  "src/overlays/tranquil_temple/tranquil_temple.c": {
+   "int_to_ptr": 3,
+   "ptr_to_int": 1
+  },
+  "src/overlays/trick_castle/trick_castle.c": {
+   "extern_asm_data": 2,
+   "gte_macro": 11,
+   "int_to_ptr": 16,
+   "ptr_to_int": 1
+  },
+  "src/overlays/tv_tower_room44/tv_tower_boss.c": {
+   "extern_asm_data": 2,
+   "gte_macro": 19,
+   "int_to_ptr": 6,
+   "ptr_to_int": 6,
+   "scratchpad": 14
+  },
+  "src/overlays/tv_tower_rooms3f_43/tv_tower_rooms3f_43.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 9,
+   "ot_24bit_link": 2,
+   "scratchpad": 9
+  },
+  "src/overlays/urban_city/urban_city.c": {
+   "extern_asm_data": 1,
+   "gte_macro": 4,
+   "int_to_ptr": 18,
+   "scratchpad": 1
+  }
+ },
+ "totals": {
+  "extern_asm_data": 230,
+  "fixed_ram_literal": 270,
+  "func_ptr_literal": 28,
+  "gte_macro": 1938,
+  "hw_register": 38,
+  "inline_asm": 413,
+  "int_to_ptr": 735,
+  "ot_24bit_link": 38,
+  "psyq_hw_call": 1246,
+  "ptr_to_int": 84,
+  "scratchpad": 397,
+  "struct_fnptr_field": 21,
+  "struct_pointer_field": 216,
+  "vsync_wait": 205
+ }
+}

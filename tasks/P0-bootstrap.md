@@ -5,7 +5,7 @@ architecture decisions that everything else rests on (ADR-001 memory model, ADR-
 with evidence.
 
 ### T00 - Fork setup and PS1 matching baseline
-Status: review
+Status: done
 Depends: none
 Context: CLAUDE.md, README.md of the decomp, docs/PLAN.md "What Ry provides".
 Steps:
@@ -35,7 +35,7 @@ Log:
   tasks.py check: 60 tasks, 0 errors. All acceptance criteria met.
 
 ### T01 - Hazard census and baseline
-Status: todo
+Status: review
 Depends: T00
 Context: ARCHITECTURE section 17, `tools/harness/hazard_scan.py`.
 Steps:
@@ -55,6 +55,13 @@ Verify:
 python3 tools/harness/hazard_scan.py --baseline docs/hazards.baseline.json
 ```
 Log:
+- 2026-12-05: Hazard scan: 293 files, 14 categories. Major counts: gte_macro 1938,
+  psyq_hw_call 1246, int_to_ptr 735, inline_asm 413, scratchpad 397,
+  fixed_ram_literal 270, extern_asm_data 230, struct_pointer_field 216, vsync_wait 205.
+  Precision: ptr_to_int 100% (20/20), int_to_ptr ~90% (18/20) — no regex tuning needed.
+  Address aliases: 0 real pairs (137 NON_MATCHING stub overlaps excluded).
+  Psy-Q surface: 479 unique functions/macros, 4524 call sites across 8 libraries.
+  Baseline committed. All acceptance criteria met.
 
 ### T02 - Data and symbol inventory for the native build
 Status: todo
