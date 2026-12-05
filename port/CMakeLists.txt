@@ -27,6 +27,7 @@ target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/cd"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -83,9 +84,10 @@ file(GLOB_RECURSE HAL_STUBS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/stubs/*.cpp
 # --- HAL implementations ---
 file(GLOB HAL_HW_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw/*.c")
 file(GLOB HAL_CD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/cd/*.c")
+file(GLOB HAL_GTE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte/*.c")
 
 # --- ape_core: the game compiled natively ---
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 # Force-include the native prelude (section attrs, stdint).
 target_compile_options(ape_core PRIVATE
@@ -156,3 +158,7 @@ add_executable(test_timers tests/test_timers.c)
 target_include_directories(test_timers PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hw")
 target_link_libraries(test_timers PRIVATE ape_core)
 add_test(NAME timers COMMAND test_timers)
+
+add_executable(test_gte tests/test_gte.c)
+target_link_libraries(test_gte PRIVATE ape_core)
+add_test(NAME gte COMMAND test_gte)
