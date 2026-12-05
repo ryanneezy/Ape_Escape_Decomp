@@ -481,11 +481,7 @@ uint32_t D_80145D48_boltStrikePoints[64] __attribute__((weak));
 
 __attribute__((weak)) void Boot_CheckLibCrypt_80136920(void) { fprintf(stderr, "STUB: %s called\n", "Boot_CheckLibCrypt_80136920"); }
 __attribute__((weak)) void DMACallback(void) { fprintf(stderr, "STUB: %s called\n", "DMACallback"); }
-__attribute__((weak)) void DecDCTReset_80136000(void) { fprintf(stderr, "STUB: %s called\n", "DecDCTReset_80136000"); }
-__attribute__((weak)) void DecDCTin_80136158(void) { fprintf(stderr, "STUB: %s called\n", "DecDCTin_80136158"); }
-__attribute__((weak)) void DecDCToutCallback_80136290(void) { fprintf(stderr, "STUB: %s called\n", "DecDCToutCallback_80136290"); }
-__attribute__((weak)) void DecDCTout_801361D4(void) { fprintf(stderr, "STUB: %s called\n", "DecDCTout_801361D4"); }
-__attribute__((weak)) void DecDCTvlcBuild_80136820(void) { fprintf(stderr, "STUB: %s called\n", "DecDCTvlcBuild_80136820"); }
+/* DecDCT functions: real implementations in port/src/hal/mdec/mdec.c (T24). */
 __attribute__((weak)) void FmvPlayer_Decompress_801379B0(void) { fprintf(stderr, "STUB: %s called\n", "FmvPlayer_Decompress_801379B0"); }
 __attribute__((weak)) void McxAllInfo_8014467C(void) { fprintf(stderr, "STUB: %s called\n", "McxAllInfo_8014467C"); }
 __attribute__((weak)) void McxCardType_80144504(void) { fprintf(stderr, "STUB: %s called\n", "McxCardType_80144504"); }

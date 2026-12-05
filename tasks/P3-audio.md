@@ -37,7 +37,7 @@ Log:
   Acceptance items need Ry to listen and compare with Redux — blocked on audio output (T22 app shell).
 
 ### T31 - XA music streaming
-Status: doing
+Status: review
 Depends: T30, T15
 Context: FACTS "Audio, CD, FMV"; `Cd_PlayXA_80011F6C`, `Cd_XAManage_80012110`.
 Steps:

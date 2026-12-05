@@ -362,38 +362,108 @@ int CdGetSector(void *madr, int size) {
     return 1;
 }
 
-/* STR streaming stubs — not needed for boot but the game's init calls StSetRing. */
+/* ---- STR streaming ring (T24) ----
+ *
+ * PS1 STR streaming: CD reads raw sectors into a ring buffer.
+ * StCdInterrupt (called from the CdReady callback) pushes the
+ * current sector_buf into the ring. StGetNext returns the next
+ * unconsumed sector. StFreeRing releases a consumed sector.
+ *
+ * Ring layout: each slot is 2048 / 4 = 512 u32 words. The ring
+ * has ring_size slots (typically 32). Sony's convention: slot 0
+ * holds a status word, slot 1+ are data. We simplify: just track
+ * read/write indices into the ring. */
+
+#define STR_SECTOR_WORDS (2048 / 4)
+static u32 *str_ring = NULL;
+static u32  str_ring_size = 0;
+static u32  str_ring_write = 0;
+static u32  str_ring_read  = 0;
+static int  str_streaming = 0;
+static u32  str_start_frame = 0;
+static u32  str_end_frame = 0;
+static u32  str_mode = 0;
+
 void StSetRing(u32 *ring_addr, u32 ring_size) {
-    (void)ring_addr; (void)ring_size;
+    str_ring = (u32 *)hal_cd_fix_ptr(ring_addr);
+    str_ring_size = ring_size;
+    str_ring_write = 0;
+    str_ring_read = 0;
 }
 
-void StUnSetRing(void) {}
+void StUnSetRing(void) {
+    str_ring = NULL;
+    str_ring_size = 0;
+    str_streaming = 0;
+}
 
 u32 StFreeRing(u32 *base) {
     (void)base;
+    if (str_ring_read < str_ring_write) {
+        str_ring_read++;
+    }
     return 0;
 }
 
 u32 StGetNext(u32 **addr, u32 **header) {
-    if (addr) *addr = NULL;
-    if (header) *header = NULL;
+    if (str_ring_read >= str_ring_write) {
+        if (addr) *addr = NULL;
+        if (header) *header = NULL;
+        return 1; /* ring empty */
+    }
+
+    u32 slot = str_ring_read % str_ring_size;
+    u32 *sector_data = str_ring + slot * STR_SECTOR_WORDS;
+
+    if (addr) *addr = sector_data;
+    /* The STR header starts at the beginning of the data area
+     * (after the 8-byte subheader the game strips out via CdGetSector
+     * in 2048-byte mode: the StHEADER is at offset 0 of the data). */
+    if (header) *header = sector_data;
+
     return 0;
 }
 
 void StRingStatus(s16 *free_sectors, s16 *over_sectors) {
-    if (free_sectors) *free_sectors = 0;
+    u32 used = str_ring_write - str_ring_read;
+    if (free_sectors) *free_sectors = (s16)(str_ring_size - used);
     if (over_sectors) *over_sectors = 0;
 }
 
-void StCdInterrupt(void) {}
+void StCdInterrupt(void) {
+    if (!str_ring || !str_streaming) return;
+
+    u32 used = str_ring_write - str_ring_read;
+    if (used >= str_ring_size) return; /* ring full, drop sector */
+
+    /* Copy the current sector_buf (data portion) into the ring. */
+    u32 slot = str_ring_write % str_ring_size;
+    u32 *dst = str_ring + slot * STR_SECTOR_WORDS;
+
+    /* sector_buf is 2352 bytes raw; data at offset 24 (Mode 2 Form 1). */
+    memcpy(dst, sector_buf + 24, 2048);
+    str_ring_write++;
+}
 
 int StGetBackloc(CdlLOC *loc) {
-    if (loc) memset(loc, 0, sizeof(*loc));
-    return 0;
+    if (str_ring_read >= str_ring_write) {
+        if (loc) memset(loc, 0, sizeof(*loc));
+        return -1;
+    }
+
+    u32 slot = (str_ring_write > 0) ? (str_ring_write - 1) % str_ring_size : 0;
+    u32 *sector_data = str_ring + slot * STR_SECTOR_WORDS;
+    StHEADER *hdr = (StHEADER *)sector_data;
+
+    if (loc) *loc = hdr->loc;
+    return (int)hdr->frameCount;
 }
 
 void StSetStream(u32 mode, u32 start_frame, u32 end_frame,
                  void (*func1)(), void (*func2)()) {
-    (void)mode; (void)start_frame; (void)end_frame;
     (void)func1; (void)func2;
+    str_mode = mode;
+    str_start_frame = start_frame;
+    str_end_frame = end_frame;
+    str_streaming = 1;
 }

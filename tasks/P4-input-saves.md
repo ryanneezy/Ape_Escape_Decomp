@@ -36,7 +36,7 @@ Log:
   10/10 ctests pass, PS1 match, hazard scan green.
 
 ### T41 - GameController: DualSense and other pads, keyboard
-Status: doing
+Status: review
 Depends: T40, T22
 Steps:
 1. GameController framework: connect/disconnect, `GCDualSenseGamepad`/`GCExtendedGamepad` profiles, button and

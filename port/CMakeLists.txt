@@ -33,6 +33,7 @@ target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/input"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -100,13 +101,14 @@ file(GLOB HAL_SPU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu/*.c")
 file(GLOB HAL_INPUT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/input/*.c")
 file(GLOB HAL_MCARD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard/*.c")
 file(GLOB HAL_AUDIO_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio/*.c")
+file(GLOB HAL_MDEC_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec/*.c")
 file(GLOB DEBUG_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.c")
 
 # --- ape_core: the game compiled natively ---
 # Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
 set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
 
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${HAL_MDEC_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 if(APPLE)
     target_link_libraries(ape_core PUBLIC "-framework AudioToolbox")
@@ -258,3 +260,9 @@ target_link_libraries(test_xa_adpcm PRIVATE ape_core)
 target_include_directories(test_xa_adpcm PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio")
 add_test(NAME xa_adpcm COMMAND test_xa_adpcm)
+
+add_executable(test_mdec tests/test_mdec.c)
+target_link_libraries(test_mdec PRIVATE ape_core)
+target_include_directories(test_mdec PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec")
+add_test(NAME mdec COMMAND test_mdec)

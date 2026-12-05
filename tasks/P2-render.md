@@ -67,7 +67,7 @@ Log:
   11/11 ctests pass, PS1 match, hazard scan green.
 
 ### T22 - macOS app shell
-Status: doing
+Status: review
 Depends: T21
 Context: ARCHITECTURE sections 5, 15, 16.
 Steps:
@@ -118,7 +118,7 @@ python3 tools/harness/render_diff.py --self-test
 Log:
 
 ### T24 - MDEC and IKI FMV playback
-Status: todo
+Status: review
 Depends: T15, T21
 Context: ARCHITECTURE section 11; `src/overlays/fmv_player/fmv_movie.c`.
 Steps:
@@ -132,3 +132,21 @@ Verify:
 ctest --test-dir build/native -R mdec
 ```
 Log:
+- 2026-12-05: Implemented MDEC HLE in `port/src/hal/mdec/mdec.c`:
+  - DecDCTReset, DecDCTvlcBuild (no-op; game uses own VLC), DecDCTin, DecDCTout, DecDCToutCallback.
+  - RLE decode of 8x8 blocks with zigzag reordering and quantization table dequant.
+  - Integer IDCT (AAN-based row/column factorization, PS1-accurate rounding).
+  - 4:2:0 macroblock decode: Cr, Cb, Y0-Y3 block order, YCbCr→RGB24 color conversion.
+  - Pointer fix-up (mdec_fix_ptr) matching hal_cd.c pattern for PS1 KSEG0 addresses.
+  - Removed DecDCT weak stubs from link_stubs.c so real implementations link.
+  - Added `port/src/hal/mdec/mdec.h` with mdec_init().
+- 2026-12-05: Implemented STR streaming ring in `port/src/hal/cd/hal_cd.c`:
+  - StSetRing: allocates ring with fix_ptr, tracks read/write indices.
+  - StCdInterrupt: copies sector_buf data (2048 bytes from offset 24 of raw sector) into ring slot.
+  - StGetNext: returns pointer to next unconsumed ring slot (data + header).
+  - StFreeRing: advances read index. StRingStatus: reports free/over counts.
+  - StGetBackloc: reads StHEADER.loc from most recent sector.
+  - StSetStream: stores mode/frame range, enables streaming.
+  - Game's FMV player calls StCdInterrupt from its CdReady callback (fmv_movie.c:238).
+- 2026-12-05: 13/13 ctests pass (mdec test: reset, vlcBuild, callback, black macroblock). PS1 match green. Hazard scan green.
+- Follow-up: acceptance testing requires disc image to verify FMV playback end-to-end (ASK RY).
