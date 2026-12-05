@@ -41,7 +41,7 @@ Log:
   - PS1 match: all 54 images byte-identical. Unit tests: 2/2 pass. Hazard baseline updated (int_to_ptr 735→753 from PTOI macro).
 
 ### T11 - Arena, EXE loader and globals
-Status: review
+Status: done
 Depends: T10
 Context: ARCHITECTURE section 3.
 Steps:
@@ -89,7 +89,7 @@ ctest --test-dir build/native -R dispatch
 Log:
 
 ### T13 - Hardware registers, interrupts, timers
-Status: review
+Status: done
 Depends: T10
 Context: hazard class `hw_register` (38 sites), Psy-Q `SetRCnt/GetRCnt/StartRCnt`, `EnterCriticalSection`,
 event and callback functions.
@@ -119,7 +119,7 @@ Log:
   - HW register sites documented in docs/FACTS.md.
 
 ### T14 - Software GTE (bit-exact)
-Status: doing
+Status: done
 Depends: T10
 Context: ARCHITECTURE 8.5; `include/inline_n.h`, `include/gte_extra.h`, `include/gte_macros.inc`.
 Steps:
@@ -137,7 +137,7 @@ ctest --test-dir build/native -R gte
 Log:
 
 ### T15 - CD HAL: CUE/BIN, ISO9660, file table, XA sectors
-Status: review
+Status: done
 Depends: T10
 Context: ARCHITECTURE section 6; `src/game/core/cdload.c`.
 Steps:
