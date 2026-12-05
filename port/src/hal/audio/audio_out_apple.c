@@ -1,0 +1,120 @@
+/* audio_out_apple.c: AudioUnit-based audio output (T32).
+ *
+ * Uses the default output AudioUnit (kAudioUnitSubType_DefaultOutput on
+ * macOS, kAudioUnitSubType_RemoteIO on iOS). Pulls PCM from spu_read_output
+ * in a render callback on the real-time audio thread.
+ *
+ * Target latency: ~20 ms (1024 frames at 44100 Hz). */
+
+#include "audio_out.h"
+#include "spu.h"
+#include <AudioToolbox/AudioToolbox.h>
+#include <stdatomic.h>
+#include <string.h>
+
+static AudioComponentInstance s_audioUnit = NULL;
+static atomic_int s_muted = 0;
+
+static OSStatus render_callback(
+    void                        *inRefCon,
+    AudioUnitRenderActionFlags  *ioActionFlags,
+    const AudioTimeStamp        *inTimeStamp,
+    UInt32                       inBusNumber,
+    UInt32                       inNumberFrames,
+    AudioBufferList             *ioData)
+{
+    (void)inRefCon; (void)ioActionFlags; (void)inTimeStamp; (void)inBusNumber;
+
+    int16_t *out = (int16_t *)ioData->mBuffers[0].mData;
+    uint32_t frames = inNumberFrames;
+
+    if (atomic_load_explicit(&s_muted, memory_order_relaxed)) {
+        memset(out, 0, frames * 2 * sizeof(int16_t));
+        return noErr;
+    }
+
+    uint32_t got = spu_read_output(out, frames);
+
+    /* If the SPU didn't have enough samples, zero the rest. */
+    if (got < frames) {
+        memset(out + got * 2, 0, (frames - got) * 2 * sizeof(int16_t));
+    }
+
+    return noErr;
+}
+
+int audio_out_start(void) {
+    if (s_audioUnit) return 0;
+
+    AudioComponentDescription desc = {
+        .componentType         = kAudioUnitType_Output,
+#if TARGET_OS_IPHONE
+        .componentSubType      = kAudioUnitSubType_RemoteIO,
+#else
+        .componentSubType      = kAudioUnitSubType_DefaultOutput,
+#endif
+        .componentManufacturer = kAudioUnitManufacturer_Apple,
+    };
+
+    AudioComponent comp = AudioComponentFindNext(NULL, &desc);
+    if (!comp) return -1;
+
+    OSStatus err = AudioComponentInstanceNew(comp, &s_audioUnit);
+    if (err != noErr) return -1;
+
+    AudioStreamBasicDescription fmt = {
+        .mSampleRate       = 44100.0,
+        .mFormatID         = kAudioFormatLinearPCM,
+        .mFormatFlags      = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+        .mBytesPerPacket   = 4,  /* 2 channels * 2 bytes */
+        .mFramesPerPacket  = 1,
+        .mBytesPerFrame    = 4,
+        .mChannelsPerFrame = 2,
+        .mBitsPerChannel   = 16,
+    };
+
+    err = AudioUnitSetProperty(s_audioUnit,
+        kAudioUnitProperty_StreamFormat,
+        kAudioUnitScope_Input, 0,
+        &fmt, sizeof(fmt));
+    if (err != noErr) goto fail;
+
+    AURenderCallbackStruct cb = {
+        .inputProc = render_callback,
+        .inputProcRefCon = NULL,
+    };
+    err = AudioUnitSetProperty(s_audioUnit,
+        kAudioUnitProperty_SetRenderCallback,
+        kAudioUnitScope_Input, 0,
+        &cb, sizeof(cb));
+    if (err != noErr) goto fail;
+
+    err = AudioUnitInitialize(s_audioUnit);
+    if (err != noErr) goto fail;
+
+    err = AudioOutputUnitStart(s_audioUnit);
+    if (err != noErr) goto fail;
+
+    return 0;
+
+fail:
+    AudioComponentInstanceDispose(s_audioUnit);
+    s_audioUnit = NULL;
+    return -1;
+}
+
+void audio_out_stop(void) {
+    if (!s_audioUnit) return;
+    AudioOutputUnitStop(s_audioUnit);
+    AudioUnitUninitialize(s_audioUnit);
+    AudioComponentInstanceDispose(s_audioUnit);
+    s_audioUnit = NULL;
+}
+
+void audio_out_set_mute(int mute) {
+    atomic_store_explicit(&s_muted, mute, memory_order_relaxed);
+}
+
+int audio_out_is_running(void) {
+    return s_audioUnit != NULL;
+}

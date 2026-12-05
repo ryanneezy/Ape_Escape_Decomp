@@ -20,6 +20,7 @@
 #include "input.h"
 #include "mcard.h"
 #include "spu.h"
+#include "audio_out.h"
 #include "metal_renderer.h"
 #include "vram.h"
 
@@ -155,6 +156,7 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     mcard_init();
 
     spu_init();
+    audio_out_start();
     ae_set_vanilla_mode(0);
 
     /* Create Metal renderer. */

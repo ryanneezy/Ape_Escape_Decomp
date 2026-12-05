@@ -1,7 +1,7 @@
 # P3: Audio (milestone M3)
 
 ### T30 - SPU HLE
-Status: doing
+Status: review
 Depends: T16
 Context: ARCHITECTURE section 10, ADR-006; `src/game/sound/snd.c`, `sound.c`.
 Steps:
@@ -52,7 +52,7 @@ ctest --test-dir build/native -R xa_adpcm
 Log:
 
 ### T32 - Audio output and sync
-Status: todo
+Status: doing
 Depends: T30, T22
 Steps:
 1. AudioUnit output (macOS now, RemoteIO in P5), lock-free ring, underrun handling, latency target < 40 ms.
@@ -65,3 +65,14 @@ Verify:
 build/native/ape_headless --vanilla --audio-null-sink --ticks 45000 --report-audio
 ```
 Log:
+- 2026-12-05: Step 1 done — port/src/hal/audio/audio_out_apple.c:
+  AudioUnit output with render callback pulling from spu_read_output().
+  Uses kAudioUnitSubType_DefaultOutput (macOS) / RemoteIO (iOS via
+  TARGET_OS_IPHONE). 44100 Hz stereo 16-bit signed PCM. Lock-free:
+  the render callback runs on the real-time audio thread and reads
+  directly from the SPU ring buffer. Mute support via atomic flag.
+  Wired into GameViewController.m: audio_out_start() after spu_init().
+  CMake: audio source in ape_core, AudioToolbox framework linked.
+  11/11 ctests pass, PS1 match green.
+  Steps 2 (fast-forward audio), 3 (audio session handling) deferred —
+  they need game running to test. Acceptance needs 30 min playthrough.
