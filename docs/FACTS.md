@@ -89,6 +89,24 @@ scratchpad 397, hw_register 38, fixed_ram_literal 270, ot_24bit_link 38, ptr_to_
 psyq_hw_call 1,246, vsync_wait 205, extern_asm_data 230, struct_pointer_field 216, struct_fnptr_field 21.
 Source size: 610 C files, ~195k lines.
 
+## Hardware registers, interrupts, timers (T13)
+- All 38 hw_register hazard sites in the main game are in `src/game/sound/snd.c` (the sound driver):
+  SPU registers at `(volatile u16 *)0x1F801C00` / `(SpuRegs *)0x1F801C00` (lines 2540, 2549, 2926, 2962, 2984, 3004),
+  DMA registers MADR/BCR/CHCR/DPCR (lines 2550-2554). These will be replaced wholesale by the SPU HAL (T30+).
+- Additional HW register accesses in minigames: pad SIO in banana's psyq reimplementations, CD controller
+  in `boot_modchip.c`. Minigame copies of snd.c have the same SPU/DMA patterns.
+- Callback API: `VSyncCallback` (game.c:112, cutscene_play.c:344/496, galaxy_monkey.c:1168/1220,
+  card_menu.c:610/649), `DrawSyncCallback` (game.c:113), `CdReadyCallback` (cdload.c:1214/1228/1290/1331,
+  cutscene_text.c:285/304).
+- Root counters: `StopRCnt(RCntCNT0..3)` at game.c:159-162 during init. No `SetRCnt`/`GetRCnt` calls.
+- Event system: `OpenEvent`/`EnableEvent`/`CloseEvent` for SPU DMA completion in snd.c (lines 2556-2560,
+  2616-2618). Used with `EnterCriticalSection`/`ExitCriticalSection` guards.
+- Critical sections: `EnterCriticalSection`/`ExitCriticalSection` in snd.c and card_thread.c. No-ops
+  natively (single-threaded game thread, no real interrupts).
+- HAL implementation: `port/src/hal/hw/hal_callbacks.{h,c}` provides callback registration/firing, event
+  system (slot-based, 16 slots), virtual clock (50 Hz vblank counter + hcounter). Psy-Q names wired in
+  `port/src/hal/stubs/psyq_stubs.cpp`.
+
 ## Open questions (move to a section above once answered)
 - Exact roles of L1, L2, L3, R3 and the face buttons (gadget slots: select vs use).
 - Whether PAL movement constants were scaled for 25 Hz (T61).
