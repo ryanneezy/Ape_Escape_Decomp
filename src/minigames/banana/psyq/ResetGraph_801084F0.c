@@ -21,7 +21,7 @@ s32 ResetGraph_801084F0(s32 mode) {
     case 5:
         LibGpu_memset_8010B4D4((s8 *)&D_80116448_gpuEnv, 0, 0x80);
         ResetCallback();
-        GPU_cw((u32)D_80116440_gpuJtbPtr & 0xFFFFFF);
+        GPU_cw(PTOI(u32, D_80116440_gpuJtbPtr)& 0xFFFFFF);
         // A volatile store: the bytes load version back from memory after storing it.
         *(volatile u8 *)&D_80116448_gpuEnv.version = LibGpu_reset_8010ABF0(mode);
         D_80116448_gpuEnv.que = 1;

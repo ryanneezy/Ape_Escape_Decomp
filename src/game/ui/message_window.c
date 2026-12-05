@@ -218,7 +218,7 @@ void MessageWindow_DrawFrame_8008E31C(void) {
 
     y = 0x18;
     v = D_800EC410_game.frame;
-    p = D_800EC410_game.prim;
+    p = (FramePrim *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     u = 0x1B - v % 28;
 

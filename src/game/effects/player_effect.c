@@ -227,7 +227,7 @@ void Effect_DrawGlow_8006AC50(SVECTOR *pos, s32 mode, s32 flag) {
         n = 4;
     }
 
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 0; i < n; i++) {
@@ -299,7 +299,7 @@ void Effect_DrawGlow_8006AC50(SVECTOR *pos, s32 mode, s32 flag) {
                 p->uv2 = 0x3F00;
                 p->uv3 = 0x3F3F;
                 p->tag.addr = ot[scr->otz].addr;
-                ot[scr->otz].addr = (u32)p;
+                ot[scr->otz].addr = PTOI(u32, p);
                 p++;
             }
         }
@@ -1169,7 +1169,7 @@ void RCCar_DrawSignal_8006D0A4(void) {
     hh = 0x5B4 / z;
     u = ((frame >> 1) % 3) * 16 - 0x2F;
     hw = 0x668 / z;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     sx = scr->sxy;
     sy = scr->sxy >> 16;
     bi = D_800EC410_game.bufIdx;
@@ -1185,7 +1185,7 @@ void RCCar_DrawSignal_8006D0A4(void) {
     p->xy3 = ((sy + hh) << 16) | ((sx + hw) & 0xFFFF);
     ot = (OtTag *)D_800EC410_game.db[bi].ot;
     p->tag.addr = ot[scr->otz].addr;
-    ot[scr->otz].addr = (u32)p;
+    ot[scr->otz].addr = PTOI(u32, p);
     p++;
     D_800EC410_game.prim = p;
 }

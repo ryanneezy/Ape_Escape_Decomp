@@ -59,7 +59,7 @@ void Vehicle_RequestBoard_8009B490(s32 unused) {
 }
 
 void Vehicle_Init_8009B4AC(void *data, s32 kind) {
-    VehicleFileHdr *hdr = data;
+    VehicleFileHdr *hdr = (VehicleFileHdr *)data;
     Vehicle *o;
 
     o = (Vehicle *)Mem_BumpAlloc_8008C298(0xAC);
@@ -71,7 +71,7 @@ void Vehicle_Init_8009B4AC(void *data, s32 kind) {
     o->yAxis.vz = 0;
     o->yAxis.vx = 0;
     o->yAxis.vy = 0x1000;
-    o->animData = (s32)((u32 *)hdr + (hdr->animOfs + 1));
+    o->animData = PTOI(s32, ((u32 *)hdr + (hdr->animOfs + 1)));
     o->boneMats = D_800E9D20_boneMats;
     o->remountDelay = 0;
 

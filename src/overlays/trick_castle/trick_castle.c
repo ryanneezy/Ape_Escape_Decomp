@@ -395,7 +395,7 @@ void TrickCastle_DrawFadeQuad_8013D230(Bytes8 *v, s32 a, s32 b, s32 n) {
     if ((u32)(otz[0] - 1) < 0xFFF) {
         c1 = ((a * 255) & 0xFF) / n;
         c2 = ((b * 255) & 0xFF) / n;
-        p = D_800EC410_game.prim;
+        p = (PolyG4 *)D_800EC410_game.prim;
         idx = D_800EC410_game.bufIdx;
 
         setlen(p, 8);
@@ -410,13 +410,13 @@ void TrickCastle_DrawFadeQuad_8013D230(Bytes8 *v, s32 a, s32 b, s32 n) {
         p->c3 = (c2 << 16) | (c2 << 8) | c2;
         p->xy3 = sxy[3];
         ot = D_800EC410_game.db[idx].ot;
-        { OtTag *q = (OtTag *)((otz[0] * 4) + (u32)ot); addPrim(q, p); }
+        { OtTag *q = (OtTag *)((otz[0] * 4) + PTOI(u32, ot)); addPrim(q, p); }
         ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         p++;
         D_800EC410_game.prim = p;
         t = (DR_TPAGE *)p;
         setDrawTPage(t, 0, 1, getTPage(0, 1, 0, 0));
-        { OtTag *q = (OtTag *)((otz[0] * 4) + (u32)ot); addPrim(q, t); }
+        { OtTag *q = (OtTag *)((otz[0] * 4) + PTOI(u32, ot)); addPrim(q, t); }
         t++;
         D_800EC410_game.prim = t;
     }
@@ -532,7 +532,7 @@ void TrickCastle_EffectRing_8013D794(Ring *r) {
         i = 16;
         r1 = r->size << 4;
         r2 = r1 + 16;
-        p = D_800EC410_game.prim;
+        p = (PolyG4 *)D_800EC410_game.prim;
         ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         do {
             b = (i - 1) << 8;
@@ -561,7 +561,7 @@ void TrickCastle_EffectRing_8013D794(Ring *r) {
 
         { u32 *o2 = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         D_800EC410_game.prim = p;
-        t = D_800EC410_game.prim;
+        t = (DR_TPAGE *)D_800EC410_game.prim;
         setDrawTPage(t, 0, 1, getTPage(0, 2, 0, 0));
         addPrim(&o2[otz], t); }
         D_800EC410_game.prim = t + 1;
@@ -895,15 +895,15 @@ void ZakoAI_Type3C_Init_8013E930(Zako *z) {
     z->flags.w = (z->flags.w & ~ZAKO_FLAG_HIT_KIND_MASK) | 0x01000000;
     z->drops = 6;
     z->flags.w = z->flags.w | (ZAKO_FLAG_HAS_ATTACH | ZAKO_FLAG_HANDLER_IN_KNOCKBACK);
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0x12, 0xE7);
-    z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 0x12, 0xD2);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x12, 0xE7));
+    z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x12, 0xD2));
     z->collFlags = -0x4000;
     z->flags.w &= ~ZAKO_FLAG_HITTABLE;
     z->pathIdx = 1;
     z->flags.w &= ~ZAKO_FLAG_PATH_BACK;
 
     if (z->pathLen != 0) {
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
     }
 
@@ -959,7 +959,7 @@ void ZakoAI_Type3C_Update_8013EA4C(Zako *z) {
         }
         break;
     case ZAKO_T3C_STATE_WALK_OUT:
-        if (Zako_FollowPath_800585F0(z, ZakoAI_Type3C_MoveSpeed_8013E308((s32)z), 0, 1) != 0) {
+        if (Zako_FollowPath_800585F0(z, ZakoAI_Type3C_MoveSpeed_8013E308(PTOI(s32, z)), 0, 1) != 0) {
             z->state = ZAKO_T3C_STATE_APPROACH;
         }
 
@@ -1067,7 +1067,7 @@ void ZakoAI_Type3C_Update_8013EA4C(Zako *z) {
     case ZAKO_T3C_STATE_WALK_BACK:
         ZakoAI_Type3C_ResumeIfPlayerNear_8013E8EC(z);
 
-        if (Zako_FollowPath_800585F0(z, ZakoAI_Type3C_MoveSpeed_8013E308((s32)z), 0, 1) != 0) {
+        if (Zako_FollowPath_800585F0(z, ZakoAI_Type3C_MoveSpeed_8013E308(PTOI(s32, z)), 0, 1) != 0) {
             z->state = ZAKO_T3C_STATE_TURN_AT_HOME;
             Obj_TurnToward_8005687C(z, (u16)((SVECTOR *)z->path)[1].vx - z->posX, (u16)((SVECTOR *)z->path)[1].vz - z->posZ, 0, z->turnSpeed);
         }
@@ -1229,7 +1229,7 @@ void ZakoAI_Type57_Update_8013F740(Zako *z) {
         z->collFlags = COLLSHAPE_FLAG_PUSHES_PLAYER | COLLSHAPE_KNOCK_SLIDE | 3;
         z->pathIdx = 1;
         z->flags.w = z->flags.w & ~ZAKO_FLAG_PATH_BACK;
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
         z->size = 8;
         z->velY = 0;
@@ -1582,8 +1582,8 @@ void ZakoAI_Type1E_Attack_801403FC(Zako *self) {
     p1 = (Vec3s *) self->attach1;
 
     if (D_80145D38_type1ECharged != 0) {
-        ZakoAI_Type1E_Zigzag_80140398((s32) p0, 0);
-        ZakoAI_Type1E_Zigzag_80140398((s32) p1, 0);
+        ZakoAI_Type1E_Zigzag_80140398(PTOI(s32, p0), 0);
+        ZakoAI_Type1E_Zigzag_80140398(PTOI(s32, p1), 0);
     }
 
     if ((frame - 0x30) < 0x1DU) {
@@ -1653,9 +1653,9 @@ void ZakoAI_Type1E_PowerArcs_80140610(Zako *z, s32 blend) {
         D_80145D30_type1EArcPoint[2] = z->posZ;
     }
 
-    ZakoAI_Type1E_Zigzag_80140398((s32)D_80145D30_type1EArcPoint, 0);
-    ZakoAI_Type1E_Zigzag_80140398((s32)D_80145D30_type1EArcPoint, 30);
-    ZakoAI_Type1E_Zigzag_80140398((s32)D_80145D30_type1EArcPoint, 50);
+    ZakoAI_Type1E_Zigzag_80140398(PTOI(s32, D_80145D30_type1EArcPoint), 0);
+    ZakoAI_Type1E_Zigzag_80140398(PTOI(s32, D_80145D30_type1EArcPoint), 30);
+    ZakoAI_Type1E_Zigzag_80140398(PTOI(s32, D_80145D30_type1EArcPoint), 50);
 }
 
 void ZakoAI_Type1E_UpdatePower_80140778(Zako *z) {
@@ -1683,7 +1683,7 @@ void ZakoAI_Type1E_UpdatePower_80140778(Zako *z) {
         if (D_80145D24_type1EPowerTimer != 0) {
             state = z->state;
             if ((state == ZAKO_T1E_STATE_POWER_UP) || (state == ZAKO_T1E_STATE_TOUCHED_SPIKE)) {
-                ZakoAI_Type1E_FlickerModel_80140554((s32)z);
+                ZakoAI_Type1E_FlickerModel_80140554(PTOI(s32, z));
                 return;
             }
         }
@@ -1736,8 +1736,8 @@ void ZakoAI_Type1E_Init_80140A18(Zako *z) {
     z->flags.w = (z->flags.w & ~ZAKO_FLAG_HITTABLE) | ZAKO_FLAG_HANDLER_IN_KNOCKBACK;
     z->loopSE = -1;
     z->flags.w = z->flags.w | ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0x12, 0x135);
-    z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 0x12, 0x12E);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x12, 0x135));
+    z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x12, 0x12E));
     D_80145D20_type1EPhase = 0;
     D_80145D24_type1EPowerTimer = 0;
     D_80145D38_type1ECharged = 0;
@@ -1745,7 +1745,7 @@ void ZakoAI_Type1E_Init_80140A18(Zako *z) {
     Zako_DisableCollision_80051E54(z);
 
     if (z->pathLen != 0) {
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
     }
 
@@ -1899,7 +1899,7 @@ void ZakoAI_Type1E_Update_80140F84(Zako *z) {
         break;
     case ZAKO_T1E_STATE_CHASE:
         Zako_MoveTowardPlayer_800555F8(z, ((s32 (*)(Zako *))ZakoAI_Type1E_MoveSpeed_80140358)(z));
-        ZakoAI_Type1E_StayInArea_801409AC((s32)z, D_80145D24_type1EPowerTimer);
+        ZakoAI_Type1E_StayInArea_801409AC(PTOI(s32, z), D_80145D24_type1EPowerTimer);
         ZakoAI_Type1E_StepFrames_8014095C(z, 0x17, 0x39);
 
         if (D_80145D24_type1EPowerTimer != 0) {
@@ -1940,7 +1940,7 @@ void ZakoAI_Type1E_Update_80140F84(Zako *z) {
                 }
             }
 
-            ZakoAI_Type1E_FlickerModel_80140554((s32)z);
+            ZakoAI_Type1E_FlickerModel_80140554(PTOI(s32, z));
         } else if (z->animFrame == z->animTable[z->anim].start + 0x30) {
             Zako_SetTypeModel_80052058(z, 0x1E);
         }
@@ -1958,7 +1958,7 @@ void ZakoAI_Type1E_Update_80140F84(Zako *z) {
     case ZAKO_T1E_STATE_WIND_UP:
         if (z->anim == 0) {
             Zako_MoveTowardPlayer_800555F8(z, ((s32 (*)(Zako *))ZakoAI_Type1E_MoveSpeed_80140358)(z));
-            ZakoAI_Type1E_StayInArea_801409AC((s32)z, 0);
+            ZakoAI_Type1E_StayInArea_801409AC(PTOI(s32, z), 0);
             ZakoAI_Type1E_StepFrames_8014095C(z, 0x17, 0x39);
         }
 
@@ -1984,7 +1984,7 @@ void ZakoAI_Type1E_Update_80140F84(Zako *z) {
 
         if (z->anim == 9) {
             Zako_MoveTowardPlayer_800555F8(z, 0x14);
-            ZakoAI_Type1E_StayInArea_801409AC((s32)z, 0);
+            ZakoAI_Type1E_StayInArea_801409AC(PTOI(s32, z), 0);
             z->animFrame++;
             if (z->animFrame >= z->animTable[z->anim].end) {
                 z->animFrame = z->animTable[z->anim].end;
@@ -2186,7 +2186,7 @@ void ZakoAI_Type51_64_65_Update_80141C90(Zako *z) {
         z->flags.w = (z->flags.w & ~ZAKO_FLAG_HITTABLE) | ZAKO_FLAG_WIDE_CULL;
 
         if (z->pathLen != 0) {
-            Zako_WarpToPathPoint_80058658((int)z, 0);
+            Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
             Zako_FacePathPoint_8005868C(z, 1);
         }
 
@@ -2603,7 +2603,7 @@ s32 Mechanism_SlidePairUpdate_8014296C(Mechanism *p) {
 }
 
 s32 Mechanism_SpinRampInit_80142CCC(SpinRampInitTask *task) {
-    u32 base = (u32)&D_800EC410_game;
+    u32 base = PTOI(u32, &D_800EC410_game);
     Extra *extra = (Extra *)(base + 0x8000);
     SpinRampInitEntry *entry = &extra->entries[task->index];
     Channel *channel = extra->channels + task->channel;
@@ -2772,7 +2772,7 @@ s32 Mechanism_HideOnFlagInit_8014318C(HideOnFlagInitActor *self) {
             D_800B4E24_roomModels[i].areaMask = 0;
         }
 
-        zone = D_800EC410_game.triggerZones;
+        zone = (HideOnFlagInitEntry *)D_800EC410_game.triggerZones;
         if (zone == 0) {
             return 0;
         }
@@ -3050,7 +3050,7 @@ s32 Mechanism_BossRoomUpdate_801437E8(BossRoomUpdateActor* actor) {
 }
 
 s32 Mechanism_OpenPairInit_801439C8(Object *obj) {
-    u32 base = (u32)(&D_800EC410_game);
+    u32 base = PTOI(u32, (&D_800EC410_game));
     Channel *entry;
     Context *ctx = (Context *)(base + 0x8000);
 

@@ -477,7 +477,7 @@ void Effects_Draw_80069980(void) {
     i = 99;
     e = D_800B99C0_effects;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (; i >= 0; i--, e++) {
         if (e->type == 0) {
@@ -529,7 +529,7 @@ void Effects_Draw_80069980(void) {
         p->uv2 = e->uv2.w;
         p->uv3 = e->uv3.w;
         p->tag.addr = ot[scr->otz].addr;
-        ot[scr->otz].addr = (u32)p;
+        ot[scr->otz].addr = PTOI(u32, p);
         p++;
     }
 

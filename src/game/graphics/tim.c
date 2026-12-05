@@ -73,7 +73,7 @@ void Tim_LoadList_80068D70(u32 *p) {
         id = *p;
         switch (id) {
         default:
-            DebugText_Log_8008D144((s32)D_800A5CB0_strTimCount, n);
+            DebugText_Log_8008D144(PTOI(s32, D_800A5CB0_strTimCount), n);
             return;
         case 0x10:
             p++;
@@ -299,7 +299,7 @@ void Vram_AnimateTextures_80069258(void) {
     e = D_800B99B0_vramMoveList.ptr;
     buf = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     ot = &buf->ot[4095];
-    prim.b = D_800EC410_game.prim;
+    prim.b = (u8 *)D_800EC410_game.prim;
     frame = D_800EC410_game.frame;
 
     for (; e->type != 0; e++) {
@@ -317,7 +317,7 @@ void Vram_AnimateTextures_80069258(void) {
             r.h = e->h - off;
             SetDrawMove(prim.b, &r, e->x, e->y);
             prim.tag->addr = ot->addr;
-            ot->addr = (u32)prim.b;
+            ot->addr = PTOI(u32, prim.b);
             prim.b += sizeof(DR_MOVE);
 
             if (off != 0) {
@@ -325,7 +325,7 @@ void Vram_AnimateTextures_80069258(void) {
                 r.h = off;
                 SetDrawMove(prim.b, &r, e->x, e->y + e->h - off);
                 prim.tag->addr = ot->addr;
-                ot->addr = (u32)prim.b;
+                ot->addr = PTOI(u32, prim.b);
                 prim.b += sizeof(DR_MOVE);
             }
             break;
@@ -339,7 +339,7 @@ void Vram_AnimateTextures_80069258(void) {
             r.h = e->h;
             SetDrawMove(prim.b, &r, e->x2, e->y2);
             prim.tag->addr = ot->addr;
-            ot->addr = (u32)prim.b;
+            ot->addr = PTOI(u32, prim.b);
             prim.b += sizeof(DR_MOVE);
             break;
         case 3:
@@ -350,7 +350,7 @@ void Vram_AnimateTextures_80069258(void) {
             r.h = e->h;
             SetDrawMove(prim.b, &r, e->x2, e->y2);
             prim.tag->addr = ot->addr;
-            ot->addr = (u32)prim.b;
+            ot->addr = PTOI(u32, prim.b);
             prim.b += sizeof(DR_MOVE);
             break;
         }

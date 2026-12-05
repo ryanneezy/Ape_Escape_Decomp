@@ -64,7 +64,7 @@ typedef struct ScratchPad {
     u16 eyeToFocusZ;                    // see eyeToFocusX; eyeTargetZ = focusZ - eyeToFocusZ / 3
 } ScratchPad;
 
-static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 // Called through a cast where the bytes need it: calls that pass s16 where it takes s32.
 s32 BuzzAttack_AddMonkeyHitShapes_8013D290(s32 kind, s32 idx);
@@ -182,7 +182,7 @@ void BuzzAttack_DrawMinimap_8013D424(s32 mode) {
     s32 bx, by, mx, my;
 
     ot = &D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
-    p = D_800EC410_game.prim;
+    p = (MapSprt *)D_800EC410_game.prim;
 
     if (mode == 0) {
         mx = 0x124;

@@ -73,7 +73,7 @@ void Cutscene_CmdDrawGlow_8013B400(Arg0 *cmd, s16 *args) {
     sp->cC = (rsin(ang) * 48) >> 12;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     s = *args;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (j = 0; j < 4; j++) {
         k = -1;

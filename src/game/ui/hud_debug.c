@@ -18,7 +18,7 @@ void Hud_DebugBar_8005E038(s32 width) {
     TILE *p;
     u32 *ot;
 
-    p = D_800EC410_game.prim;
+    p = (TILE *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     setlen(p, 3);
@@ -41,7 +41,7 @@ void Hud_DebugBar_8005E038(s32 width) {
     }
 
     p->tag = (p->tag & 0xFF000000) | (*ot & 0x00FFFFFF);
-    *ot = (*ot & 0xFF000000) | ((u32)p & 0x00FFFFFF);
+    *ot = (*ot & 0xFF000000) | (PTOI(u32, p)& 0x00FFFFFF);
     p++;
     D_800EC414_gamePrim = p;
 }

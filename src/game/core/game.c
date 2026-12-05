@@ -121,7 +121,7 @@ int Unused_ReturnZero_8005CE1C(void) {
 }
 
 s32 Game_ResetNewGame_8005CE24(void) {
-    u32 base = (u32)&D_800EC410_game;
+    u32 base = PTOI(u32, &D_800EC410_game);
     GameHi *ctx = (GameHi *)(base + 0x8000);
 
     ctx->vibration = 0;
@@ -726,10 +726,10 @@ void Gfx_WaitFlip_8005DEBC(void) {
 
 void Gfx_QueueFlip_8005DF10(void *drawEnv, void *dispEnv, void *ot, void *ot2) {
     Gfx_WaitFlip_8005DEBC();
-    D_800B9880_vsyncFlip.drawEnv = (s32)drawEnv;
-    D_800B9880_vsyncFlip.dispEnv = (s32)dispEnv;
-    D_800B9880_vsyncFlip.ot = (s32)ot;
-    D_800B9880_vsyncFlip.ot2 = (s32)ot2;
+    D_800B9880_vsyncFlip.drawEnv = PTOI(s32, drawEnv);
+    D_800B9880_vsyncFlip.dispEnv = PTOI(s32, dispEnv);
+    D_800B9880_vsyncFlip.ot = PTOI(s32, ot);
+    D_800B9880_vsyncFlip.ot2 = PTOI(s32, ot2);
     D_800B9880_vsyncFlip.pending = 1;
 }
 
@@ -744,7 +744,7 @@ void Gfx_SwapBuffers_8005DF78(void) {
     D_800EC410_game.ot = buf->ot;
     buf->otTerm = 0xFFFFFF;
     ClearOTagR(buf->ot, 0x1000);
-    buf->ot[0] = (buf->ot[0] & 0xFF000000) | ((u32)&buf->otTerm & 0xFFFFFF);
+    buf->ot[0] = (buf->ot[0] & 0xFF000000) | (PTOI(u32, &buf->otTerm)& 0xFFFFFF);
 }
 
 // Returns D_800EC410_game.unk8104.

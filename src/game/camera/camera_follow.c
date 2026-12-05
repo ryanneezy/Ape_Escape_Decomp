@@ -1106,7 +1106,7 @@ void Slingshot_AimMarker_8004AF98(CameraActor *o) {
             y = out.s.vy;
             v.vy = Ground_GetHeight_80043420(v.vx, v.vy, v.vz);
             RotTransPers(&v, &out.s, &out.z, &out.z);
-            pp = D_800EC410_game.prim;
+            pp = (u8 *)D_800EC410_game.prim;
             {
                 // block-local ot: a single-set pseudo, separate from the loop's ot below
                 u32 *ot;
@@ -1155,7 +1155,7 @@ end:
         }
 
         ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        p = D_800EC410_game.prim;
+        p = (PolyFT4 *)D_800EC410_game.prim;
 
         if (half) {
             w = w >> 1;

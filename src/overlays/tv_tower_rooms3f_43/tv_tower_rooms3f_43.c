@@ -999,7 +999,7 @@ int Mechanism_LinkValueOnSignalInit_8013E59C(Mechanism *task)
 
 int Mechanism_LinkValueOnSignalUpdate_8013E64C(Mechanism *task)
 {
-    u32 base = (u32)(&D_800EC410_game);
+    u32 base = PTOI(u32, (&D_800EC410_game));
     Engine *engine;
     Mechanism *entry;
     Object *object;
@@ -1394,7 +1394,7 @@ void TVTower_TankFirstPersonSprite_8013F058(void) {
     }
 
     idx = idx * 8 + 0x60;
-    p = D_800EC410_game.prim;
+    p = (Prim24 *)D_800EC410_game.prim;
     e = (OtBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     setlen(p, 5);
     p->code[0] = _get_mode(0, 1, getTPage(0, 0, 704, 256));
@@ -1403,7 +1403,7 @@ void TVTower_TankFirstPersonSprite_8013F058(void) {
     p->code[4] = 0x200038;
     p->code[3] = (bit << 10) | 0x7CED00A0;
     p->tag = (p->tag & 0xFF000000) | (e->ot[1] & 0x00FFFFFF);
-    e->ot[1] = (e->ot[1] & 0xFF000000) | ((u32) p & 0x00FFFFFF);
+    e->ot[1] = (e->ot[1] & 0xFF000000) | (PTOI(u32, p)& 0x00FFFFFF);
     D_800EC410_game.prim = p + 1;
 }
 
@@ -1643,7 +1643,7 @@ void ZakoAI_Type42_4C_UpdateShots_8013FB40(void) {
                 g->dir.vz = p->vz;
                 VectorNormalSS(&g->dir, &g->dir);
                 ZakoAI_Type42_4C_DrawPart_8013F550(3);
-                owner->hit[0] = (s32)Zako_AddHitSphere_8005815C(owner, 0x64, p->x, p->y, p->z, 0x201, 0x203);
+                owner->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(owner, 0x64, p->x, p->y, p->z, 0x201, 0x203));
             }
         }
     }
@@ -1939,7 +1939,7 @@ void ZakoAI_Type42_4C_Update_801407DC(Zako *a) {
         a->attack = 0;
         a->size = 0;
         a->flags.bits.hasAttach = 1;
-        a->attach0 = (s32)Zako_AllocAttachPoint_80057160(a, 7, 0xD9);
+        a->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(a, 7, 0xD9));
         Zako_DisableCollision_80051E54(a);
         a->unkDE = 0;
 
@@ -2168,7 +2168,7 @@ void ZakoAI_Type06_ShootAtPlayer_8014105C(Zako *z, s32 yOfs, s32 fwd) {
     pos.vx = *(u16 *)&z->posX + (dx >> 12);
     pos.vy = *(u16 *)&z->posY - yOfs;
     pos.vz = *(u16 *)&z->posZ + (dz >> 12);
-    EnemyShot_Spawn_80059324(&pos, z, 2, (s32)p);
+    EnemyShot_Spawn_80059324(&pos, z, 2, PTOI(s32, p));
 }
 
 void ZakoAI_Type06_Fire_80141214(Zako *z) {
@@ -2219,7 +2219,7 @@ void ZakoAI_Type06_Update_801412FC(Zako *self) {
         self->flags.w &= ~ZAKO_FLAG_HITTABLE;
         self->flags.w &= ~ZAKO_FLAG_HIT_KIND_MASK;
         self->flags.w |= ZAKO_FLAG_DEFEAT_EXPLOSION;
-        Zako_WarpToPathPoint_80058658((int)self, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, self), 0);
         self->anim = 0;
         self->posY = self->homeY - 0x1A4;
         self->animFrame = self->animTable[0].start;
@@ -2660,7 +2660,7 @@ s32 Mechanism_ShellShardsUpdate_80142200(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 63; i >= 0; i--) {

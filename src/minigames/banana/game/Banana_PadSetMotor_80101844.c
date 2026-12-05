@@ -9,7 +9,7 @@ void Banana_PadSetMotor_80101844(BananaPad *pad, s32 port, s32 motor, u8 val, s3
 
     if (force || val >= *(motor + *(port + pad->motor))) {
         *(motor + *(port + pad->motor)) = val;
-        q = (u8 *)(port * 8 + (s32)pad) + (motor << 2);
+        q = (u8 *)(port * 8 + PTOI(s32, pad)) + (motor << 2);
         *(s32 *)(q + offsetof(BananaPad, motorTimer)) = frames;
     }
 }

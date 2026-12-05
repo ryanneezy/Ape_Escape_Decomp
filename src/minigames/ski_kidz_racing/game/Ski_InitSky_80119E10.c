@@ -20,7 +20,7 @@ void Ski_InitSky_80119E10(s32 unused) {
     POLY_FT4 *e;
 
     if (D_801403FC_terrainPrimBufs == 0) {
-        D_801403FC_terrainPrimBufs = Ski_Alloc_8011F054(0xA900);
+        D_801403FC_terrainPrimBufs = (u32 *)Ski_Alloc_8011F054(0xA900);
         if (D_801403FC_terrainPrimBufs == 0) {
             Ski_Fatal_8011F598();
         }

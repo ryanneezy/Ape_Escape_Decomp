@@ -74,7 +74,7 @@ u8 D_800B2924_optionsStrings[] = {
 };
 u32 D_800B291C_volumeBarUVs[] = { 0x7F6BC0C0, 0x7F6BC0D0 };
 
-static inline void addp5(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp5(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 // A packet cursor: one packet after another, of several kinds.
 typedef union {
@@ -104,7 +104,7 @@ s32 Pause_OptionsScreen_80082E3C(void) {
     s32 clamped;
 
     Pause_DrawWindow_80081FAC(0x1E, 0x1E, 0x130, 0xB0);
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
     p.sprt->len = 4;
     p.sprt->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     t = (D_800EC410_game.frame >> 2) % 3;
@@ -136,7 +136,7 @@ s32 Pause_OptionsScreen_80082E3C(void) {
     D_800EC410_game.prim = p.b;
     Pause_DrawVolumeBar_800833FC(0xA8, 0x68, D_800BF050_pauseOptions.bgmVol);
     Pause_DrawVolumeBar_800833FC(0xA8, 0x82, D_800BF050_pauseOptions.seVol);
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
     setDrawTPage(p.tpage, 0, 1, getTPage(0, 1, 640, 256));
     addPrim24(ot, p.b);
     p.tpage++;
@@ -291,7 +291,7 @@ void Pause_DrawVolumeBar_800833FC(s32 x, s32 y, s32 n) {
     s32 c0;
     u32 *uv = D_800B291C_volumeBarUVs;
 
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
     p.sprt16->len = 3;
     p.sprt16->code = (GPU_CODE_SPRT_16 | GPU_CODE_SHADE_TEX);
     p.sprt16->uvclut = uv[0];

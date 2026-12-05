@@ -224,11 +224,11 @@ void SpecterLand_BindModel_8013D440(s32 idx, AnimObj *obj, Room46BossAnimRange *
     ZakoAnimBlock *ptr;
     void *next;
 
-    file = D_800EC410_game.zakoData;
+    file = (ZedHeader *)D_800EC410_game.zakoData;
     D_80142240_actorModels[idx] = (u8 *)file + (table = (AnimEntry *)((u8 *)file + file->spawnsOfs))[idx].modelOfs;
     D_80142250_actorAnims[idx] = ptr = (D_800EC410_game.zakoData + table[idx].animOfs);
     next = ptr->ranges;
-    *anims = next;
+    *anims = (Room46BossAnimRange *)next;
     obj->animData = (AnimRange *)next + ptr->count;
     Model_BindAuto_80015BC0((SkinnedModel *)obj, D_80142240_actorModels[idx]);
 }
@@ -374,7 +374,7 @@ void SpecterLand_Room46Boss_DebrisUpdate_8013DA4C(void) {
     s32 v;
 
     sp->base = D_800E7980_viewMatrix;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     v = 0x18;
     sp->tri[0].v[0].vx = -v;
@@ -506,7 +506,7 @@ void SpecterLand_Room46Boss_LoopSEStart_8013DF38(s32 se) {
 // se is the SE number (0xB1 / 0xB2 from BossUpdate) despite its pointer type; the handle is not reset to -1.
 s32 SpecterLand_Room46Boss_LoopSEStop_8013DF60(Unk8013E034 *se) {
     if (D_80142728_loopSE != -1) {
-        Sound_StopSE_80088144((s32)se, D_80142728_loopSE);
+        Sound_StopSE_80088144(PTOI(s32, se), D_80142728_loopSE);
     }
 }
 
@@ -703,7 +703,7 @@ void SpecterLand_Room46Boss_SeekersUpdate_8013E2BC(void) {
                     o->state = ROOM46_SEEKER_EXPLODING;
 
                     if (D_80141880_bossCtl.itemDropped == 0 && !((RAND_ROOM46BOSSSEEKERSUPDATE() >> 8) & 1)) {
-                        SpecterLand_SeekerDropItem_8013DE94((int)&v);
+                        SpecterLand_SeekerDropItem_8013DE94(PTOI(int, &v));
                         D_80141880_bossCtl.itemDropped = 1;
                     }
                 } else {
@@ -835,7 +835,7 @@ void SpecterLand_Room46Boss_SeekersUpdate_8013E2BC(void) {
 
         if (o->state == ROOM46_SEEKER_FLYING) {
             if (ABS(D_800EC2A0_player.posX - o->pos.vx) < 0x200 && ABS(D_800EC2A0_player.posZ - o->pos.vz) < 0x200) {
-                SpecterLand_AddHitSphere_8013D890((int)&o->shape, (int)&D_80142260_bossBody, 0x50, 0x200);
+                SpecterLand_AddHitSphere_8013D890(PTOI(int, &o->shape), PTOI(int, &D_80142260_bossBody), 0x50, 0x200);
             }
         }
 
@@ -1192,7 +1192,7 @@ void SpecterLand_Room46Boss_MissilesUpdate_8013F6F8(void) {
             p->cur.vx = p->posX;
             p->cur.vy = p->posY;
             p->cur.vz = p->posZ;
-            SpecterLand_AddHitSphere_8013D890((int)&p->shape, (int)&D_80142260_bossBody, 0x50, 0x200);
+            SpecterLand_AddHitSphere_8013D890(PTOI(int, &p->shape), PTOI(int, &D_80142260_bossBody), 0x50, 0x200);
             VectorNormalSS((SVECTOR *)&p->velX, &p->dir);
             p->animFrame = 0;
             SpecterLand_DrawModel_8013D63C((DrawModelActor *)p, &t, 0);
@@ -1206,7 +1206,7 @@ void SpecterLand_ScreenFlash_8013F954(u32 color) {
     u32 *p;
     u32 *ot;
 
-    p = D_800EC410_game.prim;
+    p = (u32 *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     setlen(p, 3);
@@ -1513,7 +1513,7 @@ void SpecterLand_Room46Boss_Update_8013FA2C(void) {
         D_80142730_chargeHitPoint.x = o->posX;
         D_80142730_chargeHitPoint.y = o->posY + 0x100;
         D_80142730_chargeHitPoint.z = o->posZ + 0x200;
-        SpecterLand_AddHitSphere_8013D890((int)&D_80142730_chargeHitPoint, (int)o, 0x200, 0x200);
+        SpecterLand_AddHitSphere_8013D890(PTOI(int, &D_80142730_chargeHitPoint), PTOI(int, o), 0x200, 0x200);
         break;
     case ROOM46_BOSS_STATE_CRASHED:
         if (--D_80141880_bossCtl.stateTimer == 0) {

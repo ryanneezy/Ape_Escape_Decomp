@@ -201,7 +201,7 @@ void SpecterFactory_TankFirstPersonSprite_8013D058(void) {
     }
 
     t = (t << 3) + 0x60;
-    p = D_800EC410_game.prim;
+    p = (Prim8013 *)D_800EC410_game.prim;
     ot = (OtBuf8013 *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     setlen(p, 5);
     p->tpage = _get_mode(0, 1, getTPage(0, 0, 704, 256));
@@ -210,7 +210,7 @@ void SpecterFactory_TankFirstPersonSprite_8013D058(void) {
     p->wh = 0x200038;
     p->uvClut = (g << 10) | 0x7CED00A0;
     p->tag = (p->tag & 0xFF000000) | (ot->ot1 & 0xFFFFFF);
-    ot->ot1 = (ot->ot1 & 0xFF000000) | ((u32)p & 0xFFFFFF);
+    ot->ot1 = (ot->ot1 & 0xFF000000) | (PTOI(u32, p)& 0xFFFFFF);
     D_800EC410_game.prim = p + 1;
 }
 
@@ -430,7 +430,7 @@ void ZakoAI_Type42_4C_UpdateShots_8013DA0C(void) {
                 g->dir.vz = p->vz;
                 VectorNormalSS(&g->dir, &g->dir);
                 ZakoAI_Type42_4C_DrawPart_8013D41C(3);
-                owner->hit[0] = (s32)Zako_AddHitSphere_8005815C(owner, 0x64, p->x, p->y, p->z, 0x201, 0x203);
+                owner->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(owner, 0x64, p->x, p->y, p->z, 0x201, 0x203));
             }
         }
     }
@@ -526,7 +526,7 @@ void ZakoAI_Type10_4B_Return_8013DEA4(Zako *z) {
     }
 
     Zako_ReturnToHomeY_80055BBC(z, 8);
-    ZakoAI_Type10_4B_KeepAboveGround_8013DE84((int)z);
+    ZakoAI_Type10_4B_KeepAboveGround_8013DE84(PTOI(int, z));
 }
 
 // Other code than the ZakoAI_Type10_4B_Charge of Dark Ruins, Primitive Ocean and Dexter's Island (from the code), so
@@ -601,8 +601,8 @@ void ZakoAI_Type10_4B_Update_8013E150(Zako *z) {
         z->drops = 1;
         z->animFrame = z->animTable[0].start;
         z->flags.bits.hasAttach = 1;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C);
-        z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 6, 0x70);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C));
+        z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 6, 0x70));
         Zako_InitOrbit_80055F3C(z, 8);
         z->flags.bits.init = 1;
     }
@@ -617,7 +617,7 @@ void ZakoAI_Type10_4B_Update_8013E150(Zako *z) {
     case ZAKO_T10_4B_GLOW_STATE_ORBIT:
         Zako_OrbitHome_80055E8C(z, 8);
         Zako_ReturnToHomeY_80055BBC(z, 8);
-        ZakoAI_Type10_4B_KeepAboveGround_8013DE84((int)z);
+        ZakoAI_Type10_4B_KeepAboveGround_8013DE84(PTOI(int, z));
 
         if (Obj_Countdown_800558AC(z, -1) == 0) {
             if (Zako_SeesPlayer_800567D8(z, 0x168, -0x1000, 0x400) != 0) {
@@ -946,7 +946,7 @@ void ZakoAI_Type42_4C_Update_8013EEB4(Zako *z) {
         z->height = 0x1EA;
         z->size = 0;
         z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 7, 0xD9);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 7, 0xD9));
         Zako_DisableCollision_80051E54(z);
         z->unkDE = 0;
 
@@ -1386,7 +1386,7 @@ s32 Mechanism_ShellShardsUpdate_8013FDF0(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 63; i >= 0; i--) {

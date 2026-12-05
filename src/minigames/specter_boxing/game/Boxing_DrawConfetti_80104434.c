@@ -14,6 +14,7 @@ u32 D_8012CC50_confettiColors[] = {
     0x20FF00FF, 0x200000FF, 0x2000FF00, 0x2000FFFF, 0x20FF0000, 0x20FF00FF, 0x20FFFF00, 0x20FFFFFF,
 };
 
+#ifndef APE_NATIVE
 //  SZ3 read, biased by -0x800 and quartered, stored as a short -- local, in
 // the style of inline_n.h's gte_stszotz
 #define gte_stszotz_b800( r0 ) __asm__ volatile (               \
@@ -25,6 +26,7 @@ u32 D_8012CC50_confettiColors[] = {
         :                                                       \
         : "r"( r0 )                                             \
         : "$12", "memory" )
+#endif
 
 typedef struct {
     u32 tag;

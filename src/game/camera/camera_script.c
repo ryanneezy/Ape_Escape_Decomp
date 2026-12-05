@@ -116,7 +116,7 @@ void Camera_SetScript_8004BAF8(s32 idx, s32 id, s8 mode, s32 fromData) {
     if (fromData == 0) {
         addr = D_800E6990_cameraCtl.tblBase + D_800E6990_cameraCtl.tblList[id].offset;
     } else {
-        addr = (s32)D_800E6990_cameraCtl.dataBase + D_800E6990_cameraCtl.dataList[id].offset;
+        addr = PTOI(s32, D_800E6990_cameraCtl.dataBase)+ D_800E6990_cameraCtl.dataList[id].offset;
     }
 
     cam->script = (s16 *)addr;
@@ -642,7 +642,7 @@ void Camera_MoveScripted_8004CA90(CameraActor *o) {
     }
 
     if (o->motionHook != 0) {
-        Camera_CallMotionHook_8004D8A0((s32)o, o->motionHook);
+        Camera_CallMotionHook_8004D8A0(PTOI(s32, o), o->motionHook);
         return;
     }
 
@@ -714,7 +714,7 @@ void Camera_DrawZoomBlur_8004CED4(void) {
 
     if (D_800AF210_zoomBlurTimer != 0) {
         D_800AF210_zoomBlurTimer--;
-        p = D_800EC410_game.prim;
+        p = (u32 *)D_800EC410_game.prim;
         ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         y = D_800EC410_game.db[D_800EC410_game.bufIdx].draw.clip.y ^ 0x100;
 

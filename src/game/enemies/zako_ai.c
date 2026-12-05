@@ -1213,7 +1213,7 @@ void ZakoAI_Type3A_43_80055194(Zako *o) {
         }
 
         if (o->pathLen != 0) {
-            Zako_WarpToPathPoint_80058658((int)o, 0);
+            Zako_WarpToPathPoint_80058658(PTOI(int, o), 0);
             Zako_FacePathPoint_8005868C(o, 1);
         }
 

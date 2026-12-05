@@ -16,7 +16,7 @@ void Banana_DancerUpdatePrims_80102798(BananaDancer *o, s32 idx) {
     POLY_FT4 *p;
     POLY_FT4 *b;
 
-    b = (POLY_FT4 *)(idx * 0xF0 + (s32)o);
+    b = (POLY_FT4 *)(idx * 0xF0 + PTOI(s32, o));
     p = &b[3];
     SETQ(p, 3, 0x3A, 0x2F);
     p = &b[2];

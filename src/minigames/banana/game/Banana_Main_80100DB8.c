@@ -31,7 +31,7 @@ s32 Banana_Main_80100DB8(void) {
 
     do {
         Banana_PadUpdate_801018A8(&pad);
-        Banana_GameUpdate_8010527C(&game, &pad, (s32)&disp);
+        Banana_GameUpdate_8010527C(&game, &pad, PTOI(s32, &disp));
         Banana_DispFlip_80101368(&disp);
         srand(VSync(-1));
     } while (!(pad.held[0] & (PAD_SELECT | PAD_START)));

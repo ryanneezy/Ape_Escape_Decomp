@@ -344,7 +344,7 @@ void Boxing_CpuControl_80112378(Boxer *o) {
                 }
             }
         } else if (!(o->cpuTimer & 0x4000)) {
-            h = *(s16 *)((i << 1) + (s32)cfg + 4); // cfg->punchChance[i]
+            h = *(s16 *)((i << 1) + PTOI(s32, cfg)+ 4); // cfg->punchChance[i]
 
             if (*p7 > 0x1000) {
                 h -= (h * (*p7 - 0x1000)) >> 14;

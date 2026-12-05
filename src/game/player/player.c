@@ -353,7 +353,7 @@ void Player_Update_800607E0(void) {
                     s32 k;
                     h = Mem_Smalloc_8008C17C(0xA000);
                     D_800B4E30_idleAnim = (IdleAnim *)Mem_Smalloc_8008C17C(0x88);
-                    D_800B4E30_idleAnim->file = (s32)h;
+                    D_800B4E30_idleAnim->file = PTOI(s32, h);
                     Cd_FilePos_80012C0C(&file, 0x13);
                     base = CdPosToInt(&file.pos);
                     // do/while(0): sched1 barrier, keeps the k * 20 offset computed ahead of the lastIdleAnim test; needed for the byte match
@@ -1888,7 +1888,7 @@ loop:
                 sv.vx = s * rcos(q6->pitch << 4) / 4096;
                 sv.vy = rsin(q6->pitch << 4);
                 sv.vz = -rcos(q6->yaw << 4) * rcos(q6->pitch << 4) / 4096;
-                Gadget_SpawnHitSpheres_8007C4C8((s32)&sv, q6->radius * 8, q6->unk8, q6->flags);
+                Gadget_SpawnHitSpheres_8007C4C8(PTOI(s32, &sv), q6->radius * 8, q6->unk8, q6->flags);
                 break;
             }
         }
@@ -1931,7 +1931,7 @@ void Player_CheckTransitions_80064A38(PlayerTransition *list) {
     // goto next: both failed conditions share the i++/continue block inside the id test; continue or a
     // separate i++ per site lays the loop out differently. Needed for the byte match
     while (1) {
-        e = (PlayerTransition *)(i * 4 + (s32)list);
+        e = (PlayerTransition *)(i * 4 + PTOI(s32, list));
         if (cur < e->id)
             return;
 
@@ -3778,7 +3778,7 @@ void Player_UpdateEyes_80067B50(void) {
 
 // Copies the 16x64 VRAM rect at x 0x3D0 + index * 16 to (0x3C0, 0) through the OT. Called by Player_UpdateEyes_80067B50 and Briefing_Screen.
 void Player_SetEyeTexture_80067C68(s32 index) {
-    DR_MOVE *p = D_800EC410_game.prim;
+    DR_MOVE *p = (DR_MOVE *)D_800EC410_game.prim;
     RECT rect;
     OtTagBuf *buf;
     OtTag *ot;
@@ -4057,9 +4057,9 @@ void Player_UpdateGrabbed_80068694(void) {
     s32 t;
 
     if (D_800EC2A0_player.state < 0x80)
-        t = (s32)D_800F4EA0_playerAnimSets[0].states;
+        t = PTOI(s32, D_800F4EA0_playerAnimSets[0].states);
     else
-        t = (s32)D_800F4EA0_playerAnimSets[D_800EC2A0_player.heldGadget + 1].states;
+        t = PTOI(s32, D_800F4EA0_playerAnimSets[D_800EC2A0_player.heldGadget + 1].states);
     sc->states = (Anim *)t;
     sc->transitions = D_800F4EA0_playerAnimSets[D_800EC2A0_player.heldGadget + 1].transitions;
     sc->script = D_800F4EA0_playerAnimSets[D_800EC2A0_player.heldGadget + 1].script;

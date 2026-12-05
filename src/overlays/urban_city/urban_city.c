@@ -251,7 +251,7 @@ s32 Mechanism_DripsInit_8013D000(Actor *actor) {
     s16 tmp;
 
     D_801418F0_dripCount = 0;
-    hdr = D_800EC410_game.effData;
+    hdr = (SndHeader *)D_800EC410_game.effData;
     ent = hdr->items;
 
     if ((hdr->magic != 0x452E) || (hdr->unk2 != 0x46)) {
@@ -368,7 +368,7 @@ s32 Mechanism_DripsUpdate_8013D15C(void) {
     SetTransMatrix(&D_800E7980_viewMatrix);
     e = D_801414F0_drips;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (i = 0; i < D_801418F0_dripCount; i++, e++) {
         if (e->active == 0) {
@@ -699,7 +699,7 @@ void ZakoAI_Type6A_BeamGlow_8013E310(Zako *z, Sprite *sprite, s32 scale, s32 hit
 
     if (hitRadius != 0) {
         sprite->y += 0x80;
-        z->hit[0] = (s32) Zako_AddGrabHitSphere_80058344((s32)z, (Vec3s *)sprite, hitRadius);
+        z->hit[0] = PTOI(s32, Zako_AddGrabHitSphere_80058344(PTOI(s32, z), (Vec3s *)sprite, hitRadius));
         ((Prim *)z->hit[0])->unk18 = -z->dir.vx;
         ((Prim *)z->hit[0])->unk1C = -z->dir.vz;
         sprite->y -= 0x80;
@@ -895,7 +895,7 @@ void ZakoAI_Type6A_StepSE_8013EA38(Zako *z) {
         ((void (*)(void))Zako_WalkSnap_80055480)(); // takes z; it arrives through a0
     }
 
-    p = (u16 *)(z->anim * 4 + (u32)z->animTable);
+    p = (u16 *)(z->anim * 4 + PTOI(u32, z->animTable));
     if ((z->animFrame == p[0]) || (z->animFrame == ((p[0] + p[1]) >> 1))) {
         Obj_PlaySE_80055424(z, 0x4B);
     }
@@ -1119,11 +1119,11 @@ void ZakoAI_Type6A_Init_8013F3D0(Zako *z) {
     z->flags.w &= ~ZAKO_FLAG_HITTABLE;
     z->life = 0x14;
     z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0x11, 0xD7);
-    z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 0x11, 0xD9);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x11, 0xD7));
+    z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x11, 0xD9));
 
     if (z->pathLen != 0) {
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
     }
 
@@ -1364,7 +1364,7 @@ Zako *ZakoAI_Type67to69_FindTwin_8013FB38(Zako *z, s32 type, s32 active) {
 // Called through a cast where the bytes need it: calls that pass no arguments.
 s32 ZakoAI_Type67to69_ParentAlive_8013FBD4(Zako *z) {
     if (z->type == 0x68) {
-        return (s32)ZakoAI_Type67to69_FindTwin_8013FB38(z, 0x67, 1);
+        return PTOI(s32, ZakoAI_Type67to69_FindTwin_8013FB38(z, 0x67, 1));
     }
 
     return 0;
@@ -1604,7 +1604,7 @@ void ZakoAI_Type10_4B_Return_80140320(Zako *self) {
     }
 
     Zako_ReturnToHomeY_80055BBC(self, 8);
-    ZakoAI_Type10_4B_KeepAboveGround_80140300((int)self);
+    ZakoAI_Type10_4B_KeepAboveGround_80140300(PTOI(int, self));
 }
 
 // Other code than the ZakoAI_Type10_4B_Charge of Dark Ruins, Primitive Ocean and Dexter's Island (from the code), so
@@ -1675,8 +1675,8 @@ void ZakoAI_Type10_4B_Update_801405CC(Zako *z) {
         z->drops = 1;
         z->animFrame = z->animTable[0].start;
         z->flags.bits.hasAttach = 1;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C);
-        z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 6, 0x70);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C));
+        z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 6, 0x70));
         Zako_InitOrbit_80055F3C(z, 8);
         z->flags.bits.init = 1;
     }
@@ -1691,7 +1691,7 @@ void ZakoAI_Type10_4B_Update_801405CC(Zako *z) {
     case ZAKO_T10_4B_GLOW_STATE_ORBIT:
         Zako_OrbitHome_80055E8C(z, 8);
         Zako_ReturnToHomeY_80055BBC(z, 8);
-        ZakoAI_Type10_4B_KeepAboveGround_80140300((int)z);
+        ZakoAI_Type10_4B_KeepAboveGround_80140300(PTOI(int, z));
 
         if (Obj_Countdown_800558AC(z, -1) == 0) {
             if (Zako_SeesPlayer_800567D8(z, 0x168, -0x1000, 0x400) != 0) {

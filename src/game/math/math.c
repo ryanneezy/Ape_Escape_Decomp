@@ -9,9 +9,11 @@
 #include "matrix.h"
 #include "libgte.h"
 
+#ifndef APE_NATIVE
 #define gte_ReadLzcr( r0 ) __asm__ volatile ( \
         "mfc2   %0, $31"                      \
         : "=r"( r0 ) )
+#endif
 
 // Angle of direction (dx, dz) via ratan2(dz, dx), -0x800..0x800 (0x1000 = full
 // turn, not normalised); when dz is 0: 0 for dx >= 0, 0x800 for dx < 0.
@@ -29,7 +31,7 @@ s32 Math_AngleXZ_80046360(s32 dx, s32 dz) {
 
 // Sets a MATRIX to identity (diagonal 0x1000 = 1.0) with zero translation.
 void Matrix_Identity_8004639C(void *m) {
-    int *p = m;
+    int *p = (int *)m;
     p[5] = 0;
     p[6] = 0;
     p[7] = 0;

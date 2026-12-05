@@ -124,7 +124,7 @@ s16 Boxing_RunMatch_801158F8(void) {
 
             do {
                 if (i < 0xC8) {
-                    Boxing_DrawSprite_80101F00((s32)(D_80135D50_hudOt + 0xD), 0x80A0, 0x8080, 0xB);
+                    Boxing_DrawSprite_80101F00(PTOI(s32, (D_80135D50_hudOt + 0xD)), 0x80A0, 0x8080, 0xB);
                 }
 
                 Boxing_SplitViewFrame_80114B30();
@@ -313,7 +313,7 @@ s16 Boxing_RunMatch_801158F8(void) {
 
         do {
             if (i < 0x57) {
-                Boxing_DrawSprite_80101F00((s32)(D_80135D50_hudOt + 0xE), 0x80A0, 0x8080, 0x1B);
+                Boxing_DrawSprite_80101F00(PTOI(s32, (D_80135D50_hudOt + 0xE)), 0x80A0, 0x8080, 0x1B);
             }
 
             if (i >= 0x64) {
@@ -419,7 +419,7 @@ s16 Boxing_RunMatch_801158F8(void) {
     if (!(D_80135D08_gameFlags & BOXING_GAME_VS_MODE) && D_80135D88_matchResult > 0) {
         for (i = 0; i < 0x1F4; i++) {
             if (i >= 0x64) {
-                Boxing_DrawSprite_80101F00((s32)(D_80135D50_hudOt + 0xD), 0x80A0, 0x8080, 0x12);
+                Boxing_DrawSprite_80101F00(PTOI(s32, (D_80135D50_hudOt + 0xD)), 0x80A0, 0x8080, 0x12);
             }
 
             D_80135E18_frameFunc();

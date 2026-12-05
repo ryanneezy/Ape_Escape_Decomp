@@ -355,7 +355,7 @@ void ZakoAI_Type45_Update_8013D9D8(Zako *obj) {
         obj->flags.w &= ~ZAKO_FLAG_HITTABLE;
         obj->pathIdx = 1;
         obj->flags.w &= ~ZAKO_FLAG_PATH_BACK;
-        Zako_WarpToPathPoint_80058658((int)obj, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
         Zako_FacePathPoint_8005868C(obj, 1);
         obj->velY = 0x64;
         obj->homeY = obj->posY;
@@ -558,14 +558,14 @@ void ZakoAI_Type34_Update_8013E0D0(Zako *z) {
         z->turnSpeed = 0x16;
         e = z->animTable;
         // four nested do/while(0) (fewer is not enough): keep z->path loaded here and reloaded for q; needed for the byte match
-        do { do { do { do { p = (z->path); } while (0); } while (0); } while (0); } while (0);
+        do { do { do { do { p = (s16 *)(z->path); } while (0); } while (0); } while (0); } while (0);
         z->pathIdx = 0;
         z->anim = 0;
         z->animFrame = e->start;
         z->posX = p[0];
         z->posY = p[1];
         z->posZ = p[2];
-        q = z->path;
+        q = (s16 *)z->path;
         Obj_TurnToward_8005687C(z, q[4] - z->posX, q[6] - z->posZ, 0, z->turnSpeed);
         z->flags.w |= ZAKO_FLAG_INIT;
     }

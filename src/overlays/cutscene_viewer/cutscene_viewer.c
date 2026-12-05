@@ -268,7 +268,7 @@ s32 CutsceneViewer_Play_80146500(void) {
 }
 
 void CutsceneViewer_DrawText_8014666C(u8 *str, s32 x, s32 y, s32 clutY) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     u32 *ot = D_800EC410_game.ot;
     SPRT_16 *sprt;
     u8 c;

@@ -82,7 +82,7 @@ int Mechanism_EmptyUpdate_80090F98(void) {
 }
 
 s32 Mechanism_DefaultInit_80090FA0(void *entry) {
-    s16 *arg0s = entry;
+    s16 *arg0s = (s16 *)entry;
     RoomObj *obj;
     s16 idx;
 

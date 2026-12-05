@@ -48,6 +48,7 @@ MATRIX D_800E7980_viewMatrix;
 // nops between the writes), and VZ0-VZ2 loaded from an SVECTOR[3]
 // gte_stsxysz3c (include/gte_extra.h): SXY0/SZ1, SXY1/SZ2, SXY2/SZ3 stored interleaved
 
+#ifndef APE_NATIVE
 //  VXY0-VXY2 written from general registers (with the hazard nops between the
 // writes), and VZ0-VZ2 loaded from an SVECTOR[3] -- local, gte_extra.h style
 #define gte_ldVXY012( r0, r1, r2 ) __asm__ volatile ( \
@@ -75,6 +76,7 @@ MATRIX D_800E7980_viewMatrix;
         :                                      \
         : "r"( r0 )                            \
         : "memory" )
+#endif
 
 // A screen point, or the word it makes.
 typedef union { DVECTOR d; u32 w; } SxyWord;
@@ -830,6 +832,7 @@ void Model_DrawEnvOrLit_80016EDC(void *ot, void *verts, SkinnedModel *mdl) {
 // gte_SetTransVectorI (include/gte_extra.h): gte_SetTransVector with the SetTransMatrix interleave (lw,lw,ctc2,lw,ctc2,ctc2)
 // gte_strgb_r (include/gte_extra.h): SWC2 RGB2 through a register operand, no memory clobber
 
+#ifndef APE_NATIVE
 //  RFC/GFC/BFC (control regs 21-23) written one at a time from a general
 // register -- local, gte_extra.h style (gte_ldfcdir writes all three at once)
 #define gte_ldRFC( r0 ) __asm__ volatile ( \
@@ -859,6 +862,7 @@ void Model_DrawEnvOrLit_80016EDC(void *ot, void *verts, SkinnedModel *mdl) {
 #define gte_ldrgb1_m( r0 ) __asm__ volatile ( "lwc2   $21, %0" : : "m"( *(r0) ) )
 #define gte_ldrgb2_m( r0 ) __asm__ volatile ( "lwc2   $22, %0" : : "m"( *(r0) ) )
 #define gte_stotz_m( r0 ) __asm__ volatile ( "swc2   $7, %0" : "=m"( *(r0) ) )
+#endif
 
 // The scratchpad (0x1F800000) as RoomModels_Draw_80016F54 sets it up for the emitters.
 typedef struct RoomDrawScratch {
@@ -1106,10 +1110,10 @@ void RoomModels_Draw_80016F54(void) {
             s32 off = i << 5;
             do {
 
-                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posZ;
+                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
 
                 if (sc->v.h.mask & mask) {
-                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posX;
+                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posX;
                     gte_ldv0(&sc->v);
                     gte_rtv0tr();
                     gte_stlvnl(&sc->p);
@@ -1144,7 +1148,7 @@ void RoomModels_Draw_80016F54(void) {
                     break;
                 }
 
-                w = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).model->flags;
+                w = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).model->flags;
             } while ((w & ROOMMODEL_TYPE_MASK) == 0);
             }
             break;
@@ -1153,10 +1157,10 @@ void RoomModels_Draw_80016F54(void) {
             { s32 off = i << 5;
             do {
 
-                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posZ;
+                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
 
                 if (sc->v.h.mask & mask) {
-                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posX;
+                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posX;
                     gte_ldv0(&sc->v);
                     gte_rtv0tr();
                     gte_stlvnl(pv);
@@ -1188,7 +1192,7 @@ void RoomModels_Draw_80016F54(void) {
                     break;
                 }
 
-                w = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).model->flags;
+                w = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).model->flags;
             } while ((w & ROOMMODEL_TYPE_MASK) == 1);
             }
             break;
@@ -1197,10 +1201,10 @@ void RoomModels_Draw_80016F54(void) {
             { s32 off = i << 5;
             do {
 
-                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posZ;
+                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
 
                 if (sc->v.h.mask & mask) {
-                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posX;
+                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posX;
                     gte_ldv0(&sc->v);
                     gte_rtv0tr();
                     gte_stlvnl(pv);
@@ -1234,7 +1238,7 @@ void RoomModels_Draw_80016F54(void) {
                     break;
                 }
 
-                w = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).model->flags;
+                w = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).model->flags;
             } while ((w & ROOMMODEL_TYPE_MASK) == 8);
             }
             break;
@@ -1243,10 +1247,10 @@ void RoomModels_Draw_80016F54(void) {
             { s32 off = i << 5;
             do {
 
-                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posZ;
+                sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
 
                 if (sc->v.h.mask & mask) {
-                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posX;
+                    sc->v.w.xy = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posX;
                     gte_ldv0(&sc->v);
                     gte_rtv0tr();
                     gte_stlvnl(&sc->p);
@@ -1254,10 +1258,10 @@ void RoomModels_Draw_80016F54(void) {
                     d = zz + ((w >> 28) << 9);
                     if (d >= 0 && far >= zz && d >= sc->p.vx * 2 && d >= -sc->p.vx * 2 &&
                         d >= sc->p.vy * 3 && d >= -sc->p.vy * 3) {
-                        sc->m = *(MATRIX *)(*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).rotOrMtx;
-                        sc->m.t[0] = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posX;
-                        sc->m.t[1] = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posY;
-                        sc->m.t[2] = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).posZ;
+                        sc->m = *(MATRIX *)(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).rotOrMtx;
+                        sc->m.t[0] = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posX;
+                        sc->m.t[1] = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posY;
+                        sc->m.t[2] = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
                         CompMatrix(&D_800E7980_viewMatrix, pv, pv);
 
                         if ((w & (ROOMMODEL_COLOR_ANIM | ROOMMODEL_FRAME_BY_CODE)) == ROOMMODEL_COLOR_ANIM) {
@@ -1284,7 +1288,7 @@ void RoomModels_Draw_80016F54(void) {
                     break;
                 }
 
-                w = (*(RoomModel *)(off + (u32)D_800B4E24_roomModels)).model->flags;
+                w = (*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).model->flags;
             } while ((w & ROOMMODEL_TYPE_MASK) == ROOMMODEL_TYPE_OWN_MATRIX);
             }
             break;
@@ -1552,7 +1556,7 @@ PrimHeadCI *Model_EmitG3_80018270(u32 *ot0, PrimHeadCI *p, ProjVert *v) {
     s32 i0, i1, i2;
     s32 c0, c1, c2;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
     cp = &prim.g3->code;
     // the primitive loop is built from goto loop / goto test rather than while/do-while,
     // so loop.c does not strength-reduce it; needed for the byte match
@@ -1647,14 +1651,14 @@ loop:
             s->otz = 0xFBF;
         }
 
-        b = (u32)ot0;
+        b = PTOI(u32, ot0);
 
         if (!(s->emitFlags & 1)) {
             b += s->otz << 2;
         }
 
         t = getaddr24(b);
-        setaddr24m(b, (u32)prim.b << 8);
+        setaddr24m(b, PTOI(u32, prim.b)<< 8);
         setaddr24m(cp + AT_CODE(POLY_G3, tag), t);
         mn = ((s->otz - s->fogStart) * s->fogScale) >> 12;
         s->otz = mn;
@@ -1719,7 +1723,7 @@ PrimHeadCI *Model_EmitG4_80018624(u32 *ot, PrimHeadCI *p, ProjVert *v) {
     u32 ec;
     u8 k7;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
     ec = _get_mode(0, 1, getTPage(0, 0, 0, 0));
     k7 = 7;
     cp = &prim.g4->code;
@@ -1855,7 +1859,7 @@ loop:
             }
 
             t = getaddr24(o0);
-            setaddr24m(o0, (u32)prim.b << 8);
+            setaddr24m(o0, PTOI(u32, prim.b)<< 8);
             setaddr24m(cp + AT_CODE(POLY_G4, tag), t);
 
             if (s->w0.b[3] & 2) {
@@ -1927,7 +1931,7 @@ loop:
             }
 
             t = getaddr24(o1);
-            setaddr24m(o1, (u32)prim.b << 8);
+            setaddr24m(o1, PTOI(u32, prim.b)<< 8);
             setaddr24m(cp + AT_CODE(POLY_G3, tag), t);
 
             if (s->w0.b[3] & 2) {
@@ -1989,7 +1993,7 @@ loop:
             }
 
             t = getaddr24(o2);
-            setaddr24m(o2, (u32)prim.b << 8);
+            setaddr24m(o2, PTOI(u32, prim.b)<< 8);
             setaddr24m(cp + AT_CODE(POLY_G3, tag), t);
 
             if (s->w0.b[3] & 2) {
@@ -2071,6 +2075,7 @@ loop:
 // gte_stsxy3_nmm (SXY0-2 stored with the load->store hazard nop in front), and gte_ldL11L12 / gte_ldL31L32,
 // the light-matrix rows (ctc2 $8 / $11) that the subdivision midpoint code borrows for mvmva sums.
 
+#ifndef APE_NATIVE
 // local, gte_extra.h style
 #define gte_ldrgb_m( r0 ) __asm__ volatile ( "lwc2   $6, %0" : : "m"( *(r0) ) )
 #define gte_stsxy3_m( r0, r1, r2 ) __asm__ volatile (           \
@@ -2097,6 +2102,7 @@ loop:
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
 // The scratchpad (0x1F800000) as Model_EmitF3_80018EC0 uses it.
 typedef struct {
@@ -2488,7 +2494,7 @@ extern VertWorkUVAt6 D_800EA126_vertWorkUV[];
 
 void *Model_SubdivFT4_8001E848(u32 *ot, void *prim, SubdivQuadFT4 *p, s32 depth);
 
-static inline void addp(u32 *o, void *q) { u32 t = getaddr24(o); setaddr24m(o, (u32)q << 8); setaddr24m(q, t); }
+static inline void addp(u32 *o, void *q) { u32 t = getaddr24(o); setaddr24m(o, PTOI(u32, q)<< 8); setaddr24m(q, t); }
 
 #define s (sp.p)
 
@@ -2503,7 +2509,7 @@ PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
     s32 i0, i1, i2;
     s32 my; s16 y2;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -2586,7 +2592,7 @@ PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
             s->otz = 0xFBF;
         }
 
-        b = (u32)ot;
+        b = PTOI(u32, ot);
 
         if (!(s->emitFlags & 1)) {
             b += s->otz << 2;
@@ -2595,7 +2601,7 @@ PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
         {
             u32 t;
             t = getaddr24(b);
-            setaddr24m(b, (u32)prim.b << 8);
+            setaddr24m(b, PTOI(u32, prim.b)<< 8);
             setaddr24m(prim.b, t);
         }
 
@@ -2652,7 +2658,7 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
     s32 z, t;
     s32 i0, i1;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -2751,7 +2757,7 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
             {
                 u32 t;
                 t = getaddr24(o0);
-                setaddr24m(o0, (u32)prim.b << 8);
+                setaddr24m(o0, PTOI(u32, prim.b)<< 8);
                 setaddr24m(prim.b, t);
             }
 
@@ -2798,7 +2804,7 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
             {
                 u32 t;
                 t = getaddr24(o1);
-                setaddr24m(o1, (u32)prim.b << 8);
+                setaddr24m(o1, PTOI(u32, prim.b)<< 8);
                 setaddr24m(prim.b, t);
             }
 
@@ -2850,7 +2856,7 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
             {
                 u32 t;
                 t = getaddr24(o2);
-                setaddr24m(o2, (u32)prim.b << 8);
+                setaddr24m(o2, PTOI(u32, prim.b)<< 8);
                 setaddr24m(prim.b, t);
             }
 
@@ -2915,7 +2921,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
     s32 zb, zc, nr;
     u8 fl;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -3071,7 +3077,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
             prim.gt3w->uv2 = p->unk14.h[0];
             setlen(prim.gt3w, 9);
             prim.gt3w->rgbc.c.code = (s->w0.b[3] & 3) | 0x34;
-            addp((u32 *)((u32)ot + (s->otz << 2)), prim.b);
+            addp((u32 *)(PTOI(u32, ot)+ (s->otz << 2)), prim.b);
             prim.gt3w++;
 
             if (s->mode & EMIT_FOG_OVERLAY) {
@@ -3097,7 +3103,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
                 gte_dpcs();
                 prim.g3m->xy2 = t;
                 gte_strgb_m(&prim.g3m->rgb2);
-                addp((u32 *)((u32)ot + (s->otz << 2)), prim.b);
+                addp((u32 *)(PTOI(u32, ot)+ (s->otz << 2)), prim.b);
                 prim.g3m++;
             }
         } else {
@@ -3110,7 +3116,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
             prim.ft3w->uv2 = p->unk14.h[0];
             setlen(prim.ft3w, 7);
             prim.ft3w->rgbc.c.code = s->w0.b[3];
-            b = (u32)ot;
+            b = PTOI(u32, ot);
 
             if (!(s->emitFlags & 1)) {
                 b += s->otz << 2;
@@ -3119,7 +3125,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
             {
                 u32 t;
                 t = getaddr24(b);
-                setaddr24m(b, (u32)prim.b << 8);
+                setaddr24m(b, PTOI(u32, prim.b)<< 8);
                 setaddr24m(prim.b, t);
             }
 
@@ -3151,7 +3157,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
     u8 fl;
     s32 k1, k2;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -3317,7 +3323,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
             prim.gt3w->uv2 = u2_;
             }
 
-            addp((u32 *)((u32)ot + (s->otz << 2)), prim.b);
+            addp((u32 *)(PTOI(u32, ot)+ (s->otz << 2)), prim.b);
             prim.gt3w++;
 
             if (s->mode & EMIT_FOG_OVERLAY) {
@@ -3344,7 +3350,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
                 gte_dpcs();
                 prim.g3m->xy2 = t_;
                 gte_strgb_m(&prim.g3m->rgb2);
-                addp((u32 *)((u32)ot + (s->otz << 2)), prim.b);
+                addp((u32 *)(PTOI(u32, ot)+ (s->otz << 2)), prim.b);
                 prim.g3m++;
                 p++;
                 continue;
@@ -3383,7 +3389,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
             prim.gt3w->uv2 = u2_;
             }
 
-            b = (u32)ot;
+            b = PTOI(u32, ot);
 
             if (!(s->emitFlags & 1)) {
                 b += s->otz << 2;
@@ -3391,7 +3397,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
 
             {
                 u32 t = getaddr24(b);
-                setaddr24m(b, (u32)prim.b << 8);
+                setaddr24m(b, PTOI(u32, prim.b)<< 8);
                 setaddr24m(prim.b, t);
             }
 
@@ -3465,7 +3471,7 @@ void Model_DrawFlags7_8001A434(void *ot, void *verts, RoomModel *model) {
 #define WK w
 #define addp(o, p) { \
     u32 _t = getaddr24(o); \
-    setaddr24m(o, (u32)(p) << 8); \
+    setaddr24m(o, PTOI(u32, p) << 8); \
     setaddr24m(p, _t); \
 }
 
@@ -3484,7 +3490,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
     u32 *o0, *o1, *o2;
     u32 t, gt4Uv3, ft4Uv3, ft3Uv2;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -3628,7 +3634,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
                         s32 zz;
                         s->ci.w = p->unk18.w;
                         gte_stszn_r(16, zz);
-                        gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + (u32)s));
+                        gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + PTOI(u32, s)));
                         gte_lddp_n(zz);
                         gte_dpcs();
                         gte_strgb_m(&prim.gt4w->rc0.w);
@@ -3761,7 +3767,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
                     if (oz >= 0x4E21) depth = 2;
                     }
 
-                    prim.b = Model_SubdivFT4_8001E848(ot, prim.b, (SubdivQuadFT4 *)0x1F800280, depth);
+                    prim.b = (u8 *)Model_SubdivFT4_8001E848(ot, prim.b, (SubdivQuadFT4 *)0x1F800280, depth);
                     { p++; continue; }
             }
 
@@ -3779,7 +3785,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
                     s32 zz;
                     s->ci.w = p->unk18.w;
                     gte_stszn_r(16, zz);
-                    gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + (u32)s));
+                    gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + PTOI(u32, s)));
                     gte_lddp_n(zz);
                     gte_dpcs();
                     gte_strgb_m(&prim.gt3w->rgbc.w);
@@ -3869,7 +3875,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
                 s32 zz;
                 s->ci.w = p->unk18.w;
                 gte_stszn_r(17, zz);
-                gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + (u32)s));
+                gte_ldrgb((CVECTOR *)((s->ci.b[0] << 2) + PTOI(u32, s)));
                 gte_lddp_n(zz);
                 gte_dpcs();
                 gte_strgb_m(&prim.gt3w->rgbc.w);
@@ -3969,10 +3975,10 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
 #define WK w
 #define addp(o, p) { \
     u32 _t = getaddr24(o); \
-    setaddr24m(o, (u32)(p) << 8); \
+    setaddr24m(o, PTOI(u32, p) << 8); \
     setaddr24m(p, _t); \
 }
-#define COL(k) ((CVECTOR *)((s->ci.b[k] << 2) + (u32)s))
+#define COL(k) ((CVECTOR *)((s->ci.b[k] << 2) + PTOI(u32, s)))
 
 PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
     EmitGT4ScratchPtr sp = { (EmitGT4Scratch *)0x1F800000 };
@@ -3989,7 +3995,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
     u32 o2;
     u32 t;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
 
     do {
         w0 = p->h.w1;
@@ -4135,7 +4141,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
                         u32 c; u32 ta0, ta1, ta2; u32 tb0, tb1, tb2, tb3; u32 tc2; s32 zz;
                         c = s->ci.b[0];
                         gte_stszn_r(16, zz);
-                        gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                        gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                         gte_lddp_n(zz);
                         // nested do/while(0): sched1 barrier, keeps this load ahead of the sxy[0] load; needed for the byte match
                         do { do { ta0 = p->unkC.w; } while (0); } while (0);
@@ -4148,7 +4154,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
                         prim.gt4w->xy0 = tb0;
                         gte_strgb_m(&prim.gt4w->rc0.w);
                         gte_stszn_r(17, zz);
-                        gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                        gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                         gte_lddp_n(zz);
                         ta1 = p->unk10.h[0];
                         tb1 = s->uvOffset;
@@ -4158,7 +4164,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
                         prim.gt4w->uvt1 = (ta1 + tb1) | (s->tpage << 16);
                         gte_strgb_m(&prim.gt4w->rgb1);
                         gte_stszn_r(18, zz);
-                        gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                        gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                         gte_lddp_n(zz);
                         ta2 = p->unk14.w;
                         tb2 = s->uvOffset;
@@ -4171,7 +4177,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
                         prim.gt4w->uv3 = tc2 + tb2;
                         gte_strgb_m(&prim.gt4w->rgb2);
                         gte_stszn_r(19, zz);
-                        gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                        gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                         prim.gt4w->len = 0xC;
                         gte_lddp(zz);
                         prim.gt4w->rc0.b.code = s->w0.b[3];
@@ -4229,13 +4235,13 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
                     {
 u32 k0,k1; u32 ca, cb;
 k0 = s->ci.b[0]; k1 = s->ci.b[1];
-ca = *(u32 *)((k0<<2)+(u32)s);
-cb = *(u32 *)((k1<<2)+(u32)s);
+ca = *(u32 *)((k0<<2)+PTOI(u32, s));
+cb = *(u32 *)((k1<<2)+PTOI(u32, s));
 prim.gt4w->rc0.w = ca;
 prim.gt4w->rgb1 = cb;
 k0 = s->ci.b[2]; k1 = s->ci.b[3];
-ca = *(u32 *)((k0<<2)+(u32)s);
-cb = *(u32 *)((k1<<2)+(u32)s);
+ca = *(u32 *)((k0<<2)+PTOI(u32, s));
+cb = *(u32 *)((k1<<2)+PTOI(u32, s));
 prim.gt4w->rgb2 = ca;
 prim.gt4w->rgb3 = cb;
                     }
@@ -4295,25 +4301,25 @@ prim.gt4w->rgb3 = cb;
                     ka = k0 << 2;
                     kb = k1 << 2;
                     off = (s32)(x2 << 16) >> 13;
-                    zp = (u16 *)(off + (u32)v + 4);
-                    pa = (u32 *)(ka + (u32)s);
-                    pb = (u32 *)(kb + (u32)s);
+                    zp = (u16 *)(off + PTOI(u32, v)+ 4);
+                    pa = (u32 *)(ka + PTOI(u32, s));
+                    pb = (u32 *)(kb + PTOI(u32, s));
                     // do/while(0) wrappers: scheduling barriers
                     do { k0 = s->ci.b[2]; } while (0);
                     z2 = *zp;
                     x3 = s->idx.h[3];
                     do { k1 = s->ci.b[3]; } while (0);
-                    zp = (u16 *)(((s32)(x3 << 16) >> 13) + (u32)v + 4);
+                    zp = (u16 *)(((s32)(x3 << 16) >> 13) + PTOI(u32, v)+ 4);
                     WK->v[2].zz.f.z = z2;
                     zb = *zp;
                     WK->v[3].zz.f.z = zb;
                     ca = *pa;
                     cb = *pb;
                     WK->col[0] = ca;
-                    ca = *(u32 *)((k0 << 2) + (u32)s);
+                    ca = *(u32 *)((k0 << 2) + PTOI(u32, s));
                     WK->col[1] = cb;
                     i0 = (s16)s->idx.h[0];
-                    cb = *(u32 *)((k1 << 2) + (u32)s);
+                    cb = *(u32 *)((k1 << 2) + PTOI(u32, s));
                     za = v[i0].z.h.z;
                     i1 = (s16)s->idx.h[1];
                     WK->v[0].zz.f.z = za;
@@ -4347,7 +4353,7 @@ prim.gt4w->rgb3 = cb;
                     if (oz >= 0x4E21) depth = 2;
                     }
 
-                    prim.b = Model_SubdivGT4_8001DB94(ot, prim.b, (SubdivQuadGT4 *)0x1F800280, depth);
+                    prim.b = (u8 *)Model_SubdivGT4_8001DB94(ot, prim.b, (SubdivQuadGT4 *)0x1F800280, depth);
                     { p++; continue; }
             }
 
@@ -4365,7 +4371,7 @@ prim.gt4w->rgb3 = cb;
                     s32 zz; u32 ta, c; u32 a1_, b1_, c1_; u32 a3_;
                     c = s->ci.b[0];
                     gte_stszn_r(16, zz);
-                    gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                    gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                     gte_lddp_n(zz);
                     a1_ = s->sxy[0].w;
                     b1_ = s->sxy[1].w;
@@ -4378,7 +4384,7 @@ prim.gt4w->rgb3 = cb;
                     prim.gt3w->xy2 = c1_;
                     gte_strgb_m(&prim.gt3w->rgbc.w);
                     gte_stszn_r(17, zz);
-                    gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                    gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                     prim.gt3w->len = 9;
                     gte_lddp(zz);
                     ta = p->unkC.w + (s->clutOffset << 16);
@@ -4388,7 +4394,7 @@ prim.gt4w->rgb3 = cb;
                     prim.gt3w->uvc0 = ta;
                     gte_strgb_m(&prim.gt3w->rgb1);
                     gte_stszn_r(18, zz);
-                    gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                    gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                     gte_lddp_n(zz);
                     a3_ = p->unk10.h[0];
                     c = s->uvOffset;
@@ -4444,11 +4450,11 @@ prim.gt4w->rgb3 = cb;
                 u32 k0, k1, k2; u32 ca, cb;
                 k0 = s->ci.b[0];
                 k1 = s->ci.b[1];
-                ca = *(u32 *)((k0 << 2) + (u32)s);
+                ca = *(u32 *)((k0 << 2) + PTOI(u32, s));
                 k2 = s->ci.b[2];
                 prim.gt3w->rgbc.w = ca;
-                ca = *(u32 *)((k2 << 2) + (u32)s);
-                cb = *(u32 *)((k1 << 2) + (u32)s);
+                ca = *(u32 *)((k2 << 2) + PTOI(u32, s));
+                cb = *(u32 *)((k1 << 2) + PTOI(u32, s));
                 prim.gt3w->rgb1 = cb;
                 prim.gt3w->rgb2 = ca;
             }
@@ -4496,7 +4502,7 @@ prim.gt4w->rgb3 = cb;
                 s32 zz; u32 ta, tb, tc, c;
                 c = s->ci.b[1];
                 gte_stszn_r(17, zz);
-                gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                 gte_lddp_n(zz);
                 ta = s->sxy[1].w;
                 tb = s->sxy[2].w;
@@ -4509,7 +4515,7 @@ prim.gt4w->rgb3 = cb;
                 prim.gt3w->xy2 = tc;
                 gte_strgb_m(&prim.gt3w->rgbc.w);
                 gte_stszn_r(18, zz);
-                gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                 gte_lddp_n(zz);
                 {
                     u32 y1, y2, y3;
@@ -4526,7 +4532,7 @@ prim.gt4w->rgb3 = cb;
                 c = s->ci.b[3];
                 gte_strgb_m(&prim.gt3w->rgb1);
                 gte_stszn_r(19, zz);
-                gte_ldrgb((CVECTOR *)((c << 2) + (u32)s));
+                gte_ldrgb((CVECTOR *)((c << 2) + PTOI(u32, s)));
                 prim.gt3w->len = 9;
                 gte_lddp(zz);
                 prim.gt3w->rgbc.c.code = s->w0.b[3] ^ 8;
@@ -4574,11 +4580,11 @@ prim.g3m->xy2 = zz;
             u32 k0, k1, k2; u32 ca, cb;
             k0 = s->ci.b[1];
             k1 = s->ci.b[2];
-            ca = *(u32 *)((k0 << 2) + (u32)s);
+            ca = *(u32 *)((k0 << 2) + PTOI(u32, s));
             k2 = s->ci.b[3];
             prim.gt3w->rgbc.w = ca;
-            ca = *(u32 *)((k2 << 2) + (u32)s);
-            cb = *(u32 *)((k1 << 2) + (u32)s);
+            ca = *(u32 *)((k2 << 2) + PTOI(u32, s));
+            cb = *(u32 *)((k1 << 2) + PTOI(u32, s));
             prim.gt3w->rgb1 = cb;
             prim.gt3w->rgb2 = ca;
         }
@@ -4598,7 +4604,7 @@ prim.g3m->xy2 = zz;
         }
 
         prim.gt3w->rgbc.c.code = s->w0.b[3] ^ 8;
-        o2 = (u32)ot;
+        o2 = PTOI(u32, ot);
         if (!(s->emitFlags & 1)) o2 += s->otz << 2;
         addp((u32 *)o2, prim.b);
         prim.gt3w++;
@@ -4631,7 +4637,7 @@ void Model_DrawScreenTex_8001C308(u32 *ot, ProjVertS16 *v, BoundModel *m) {
     s32 tp;
 
     s = (ScreenTexScratch *)0x1F800000;
-    prim.b = D_800EC410_game.prim;
+    prim.b = (u8 *)D_800EC410_game.prim;
     tp = 0x101;
     p.h = m->prims;
 
@@ -4771,7 +4777,7 @@ void Model_DrawWireframe_8001C938(u32 *ot, ProjVertS16 *v, BoundModel *m) {
     s32 t;
 
     s = (ScreenTexScratch *)0x1F800000;
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
     p.h = m->prims;
 
     for (;;) {
@@ -4902,7 +4908,7 @@ void Model_DrawEnvMap_8001CE74(u32 *ot, ProjVertXY *v, BoundModel *m) {
     s32 cl;
 
     p.h = m->prims;
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
     s = (EnvMapScratch *)0x1F800000;
     tp = 0x3D;
     cl = 0x7037;
@@ -5073,7 +5079,7 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
     u32 o;
     u32 u1;
 
-    prim.b = D_800EC414_gamePrim;
+    prim.b = (u8 *)D_800EC414_gamePrim;
     p.h = obj->p;
 
     for (;;) {
@@ -5141,9 +5147,9 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
                 q0 = (ProjVertS16 *)(s->idx.h[0] << 3);
                 q1 = (ProjVertS16 *)(s->idx.h[1] << 3);
                 q2 = (ProjVertS16 *)(s->idx.h[2] << 3);
-                q0 = (ProjVertS16 *)((u32)q0 + (u32)v);
-                q1 = (ProjVertS16 *)((u32)q1 + (u32)v);
-                q2 = (ProjVertS16 *)((u32)q2 + (u32)v);
+                q0 = (ProjVertS16 *)(PTOI(u32, q0)+ PTOI(u32, v));
+                q1 = (ProjVertS16 *)(PTOI(u32, q1)+ PTOI(u32, v));
+                q2 = (ProjVertS16 *)(PTOI(u32, q2)+ PTOI(u32, v));
                 avsz3_cpu(q0, q1, q2, s->otz);
             }
 
@@ -5159,9 +5165,9 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
             }
 
             s->otz = t;
-            o = (u32)ot + (t << 2);
+            o = PTOI(u32, ot)+ (t << 2);
             z = getaddr24(o);
-            setaddr24m(o, (u32)prim.b << 8);
+            setaddr24m(o, PTOI(u32, prim.b)<< 8);
             setaddr24m(prim.b, z);
             gte_stsxy_mm(12, &prim.g3w->xy0);
             gte_stsxy_mm(13, &prim.g3w->xy1);
@@ -5249,13 +5255,13 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
                 ProjVertS16 *q0, *q1, *q2, *q3;
                 q0 = (ProjVertS16 *)(s->idx.h[0] << 3);
                 q1 = (ProjVertS16 *)(s->idx.h[1] << 3);
-                q0 = (ProjVertS16 *)((u32)q0 + (u32)v);
-                q1 = (ProjVertS16 *)((u32)q1 + (u32)v);
+                q0 = (ProjVertS16 *)(PTOI(u32, q0)+ PTOI(u32, v));
+                q1 = (ProjVertS16 *)(PTOI(u32, q1)+ PTOI(u32, v));
                 avsz2_cpu(q0, q1);
                 q2 = (ProjVertS16 *)(s->idx.h[2] << 3);
                 q3 = (ProjVertS16 *)(s->idx.h[3] << 3);
-                q2 = (ProjVertS16 *)((u32)q2 + (u32)v);
-                q3 = (ProjVertS16 *)((u32)q3 + (u32)v);
+                q2 = (ProjVertS16 *)(PTOI(u32, q2)+ PTOI(u32, v));
+                q3 = (ProjVertS16 *)(PTOI(u32, q3)+ PTOI(u32, v));
                 avsz4_cpu(q0, q1, q2, q3, s->otz);
             }
 
@@ -5271,9 +5277,9 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
             }
 
             s->otz = t;
-            u1 = (u32)ot + (t << 2);
+            u1 = PTOI(u32, ot)+ (t << 2);
             w1 = getaddr24(u1);
-            setaddr24m(u1, (u32)prim.b << 8);
+            setaddr24m(u1, PTOI(u32, prim.b)<< 8);
             setaddr24m(prim.b, w1);
             prim.g4w->xy0 = s->sxy[0].w;
             gte_stsxy_mm(12, &prim.g4w->xy3);
@@ -5375,7 +5381,7 @@ void *Model_SubdivGT4_8001DB94(u32 *ot, void *prim, SubdivQuadGT4 *p, s32 depth)
         o = ot;
         if (!(s->emitFlags & 1)) o = ot + t;
         addp(o, prim);
-        q = prim;
+        q = (PolyGT4 *)prim;
         w3 = p->v[3].sxy.w;
         gte_stsxy3_mm(&q->xy0, &q->xy1, &q->xy2);
         q->xy3 = w3;
@@ -5731,7 +5737,7 @@ void *Model_SubdivFT4_8001E848(u32 *ot, void *prim, SubdivQuadFT4 *p, s32 depth)
         o = ot;
         if (!(s->emitFlags & 1)) o = ot + t;
         addp(o, prim);
-        q = prim;
+        q = (PolyFT4Halves *)prim;
         mn = p->v[0].sxy.w;
         w1 = p->v[1].sxy.w;
         q->xy0 = mn;

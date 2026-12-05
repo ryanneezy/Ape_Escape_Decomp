@@ -156,7 +156,7 @@ void Boxing_AdviceScreen_8010FAD8(void) {
             box.y = 0x31;
             box.w = 0xC;
             box.h = 0x10;
-            Boxing_DrawArrows_80115334(&box, (s32)(D_80135D50_hudOt + 0xD), 3);
+            Boxing_DrawArrows_80115334(&box, PTOI(s32, (D_80135D50_hudOt + 0xD)), 3);
         }
 
         if (mark != 0 && ((D_80135D00_frameCount - mark) & 0x18)) {
@@ -210,7 +210,7 @@ void Boxing_AdviceScreen_8010FAD8(void) {
         }
 
         Boxing_UpdateBoxer_80108468(e);
-        Boxing_DrawBoxer_80101620(e, 0, &D_801360E0_camMatrix, (s32)D_80135D90_curOt, 0, 0);
+        Boxing_DrawBoxer_80101620(e, 0, &D_801360E0_camMatrix, PTOI(s32, D_80135D90_curOt), 0, 0);
 
         for (i = 0; i < 4; i += 2) {
             m.t[0] = i * 36 - 36;

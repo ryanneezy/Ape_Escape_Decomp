@@ -207,7 +207,7 @@ s16 Ski_CourseSelect_8010560C(u16 flags) {
     }
 
     model = (s32 *)Ski_Decompress_8011E748((u8 *)((s32 *)((u8 *)D_8014038C_courseSelectPack + *D_8014038C_courseSelectPack)), 0);
-    buf0 = (s32)Ski_Alloc_8011F054(0x9C04);
+    buf0 = PTOI(s32, Ski_Alloc_8011F054(0x9C04));
     if (buf0 == 0) {
         Ski_Fatal_8011F598();
     }

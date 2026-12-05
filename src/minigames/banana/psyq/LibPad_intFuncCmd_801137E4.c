@@ -15,8 +15,8 @@ s32 LibPad_intFuncCmd_801137E4(PadPort *p) {
     }
 
     if (D_80118C80_sendAuto) {
-        D_80118C18_padFuncSendAuto((s32)p->unkC);
-        D_80118C18_padFuncSendAuto((s32)p->unkC + 0xF0);
+        D_80118C18_padFuncSendAuto(PTOI(s32, p->unkC));
+        D_80118C18_padFuncSendAuto(PTOI(s32, p->unkC)+ 0xF0);
     }
 
     if (p->cmd != 0) {

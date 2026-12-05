@@ -122,7 +122,7 @@ void Effect_DrawRing_8006FA70(RingEffect *t) {
         oz++;
     }
 
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     u0 = t->u0;
     clut = t->clut;
@@ -148,7 +148,7 @@ void Effect_DrawRing_8006FA70(RingEffect *t) {
             p->uv2 = (u8)u | ((v2 + v) << 8);
             p->uv3 = (u8)nu | ((v2 + v) << 8);
             p->tag.addr = ot[*pz].addr;
-            ot[*pz].addr = (u32)p;
+            ot[*pz].addr = PTOI(u32, p);
             p++;
         }
 
@@ -467,7 +467,7 @@ void Effect_UpdateChunks_800705C0(void) {
         gte_ldv01c(D_800B20D4_chunkVerts6);
         gte_rtpt();
         gte_stsxy01c(&scr->sxy[6]);
-        p = D_800EC410_game.prim;
+        p = (PolyGT3 *)D_800EC410_game.prim;
         ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         tpg = e->tpage;
         uu = e->u;
@@ -498,7 +498,7 @@ void Effect_UpdateChunks_800705C0(void) {
             p->xy2 = scr->sxy[f->i2];
             p->uv2 = uu | ((vv + dv) << 8);
             p->tag.addr = ot[scr->otz].addr;
-            ot[scr->otz].addr = (u32)p;
+            ot[scr->otz].addr = PTOI(u32, p);
             p++;
         }
 

@@ -474,7 +474,7 @@ u32 Save_SetProgressByte_80096440(u32 idx, u32 value) {
 // Progress byte `idx` of the save (D_800DFE98_progressBytes + idx); most callers compare it with 5; Mechanisms_LoadSaveProgress_8005B338 stores it.
 u32 Save_ProgressByte_8009648C(u32 idx) {
     u32 shift = idx & 3;
-    u32 base = (u32)D_800DFE98_progressBytes;
+    u32 base = PTOI(u32, D_800DFE98_progressBytes);
     return (*(u32 *)(base + (idx & 0x3FFFC)) >> (shift * 8)) & 0xFF;
 }
 

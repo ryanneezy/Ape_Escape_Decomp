@@ -101,7 +101,7 @@ s32 CardMenu_PocketMenuUpdate_8013F838(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24m(ot, (u32)D_800EC410_game.prim << 8);
+        setaddr24m(ot, PTOI(u32, D_800EC410_game.prim)<< 8);
         setaddr24(D_800EC410_game.prim, t);
     }
 
@@ -153,7 +153,7 @@ s32 CardMenu_PocketMenuUpdate_8013F838(void) {
 s32 CardMenu_PocketDrawCursor_8013FA28(s32 row) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
     setlen(t, 4);
     t->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     t->x0 = 0x4C;
@@ -166,7 +166,7 @@ s32 CardMenu_PocketDrawCursor_8013FA28(s32 row) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 a = getaddr24(ot);
-        setaddr24m(ot, (u32)t << 8);
+        setaddr24m(ot, PTOI(u32, t)<< 8);
         setaddr24m(t, a);
     }
 
@@ -175,7 +175,7 @@ s32 CardMenu_PocketDrawCursor_8013FA28(s32 row) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 a = getaddr24(ot);
-        setaddr24m(ot, (u32)t << 8);
+        setaddr24m(ot, PTOI(u32, t)<< 8);
         setaddr24m(t, a);
     }
 

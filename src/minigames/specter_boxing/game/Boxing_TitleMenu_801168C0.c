@@ -39,16 +39,16 @@ u16 D_8012F434_deleteNoText[] = { 0xFF00, 0x80A0, 124, 78, 111, 0xFFFF };
 // then shows the item's second text; any other is 0xFFFFccmm: go to menu mm with the cursor on item cc. An option item's
 // text is two records, its off and on states.
 s32 D_8012ED74_titleMenu[] = {
-    3, (s32)D_8012F244_startText, (s32)D_8012F258_optionText, (s32)D_8012F26C_titleQuitText,
+    3, PTOI(s32, D_8012F244_startText), PTOI(s32, D_8012F258_optionText), PTOI(s32, D_8012F26C_titleQuitText),
     0x100, (s32)0xFFFF0004, (s32)0xFFFF0103,
 };
-s32 D_8012ED90_quitMenu[] = { 2, (s32)D_8012F2F4_quitYesText, (s32)D_8012F304_quitNoText, -1, 0 };
+s32 D_8012ED90_quitMenu[] = { 2, PTOI(s32, D_8012F2F4_quitYesText), PTOI(s32, D_8012F304_quitNoText), -1, 0 };
 s32 D_8012EDA4_optionMenu[] = {
-    5, (s32)D_8012F310_vibration1PText, (s32)D_8012F368_vibration2PText, (s32)D_8012F3C0_soundModeText,
-    (s32)D_8012F3EC_deleteRecordText, (s32)D_8012F410_optionsReturnText,
+    5, PTOI(s32, D_8012F310_vibration1PText), PTOI(s32, D_8012F368_vibration2PText), PTOI(s32, D_8012F3C0_soundModeText),
+    PTOI(s32, D_8012F3EC_deleteRecordText), PTOI(s32, D_8012F410_optionsReturnText),
     (s32)0xFFFFF001, (s32)0xFFFFF010, (s32)0xFFFFF000, (s32)0xFFFF0105, 0,
 };
-s32 D_8012EDD0_deleteMenu[] = { 2, (s32)D_8012F424_deleteYesText, (s32)D_8012F434_deleteNoText, 0x400, 0 };
+s32 D_8012EDD0_deleteMenu[] = { 2, PTOI(s32, D_8012F424_deleteYesText), PTOI(s32, D_8012F434_deleteNoText), 0x400, 0 };
 // Menus 1 to 5 (the argument of Boxing_TitleMenu_801168C0); menu 2 has none (0), and no action goes to it.
 s32 *D_8012EDE4_titleMenus[] = {
     D_8012ED74_titleMenu, 0, D_8012ED90_quitMenu, D_8012EDA4_optionMenu, D_8012EDD0_deleteMenu,

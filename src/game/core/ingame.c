@@ -536,7 +536,7 @@ void DebugMenu_DrawColorSwatch_8005CBBC(void) {
     POLY_F4 *p;
     DrawBufOt *b;
 
-    p = D_800EC410_game.prim;
+    p = (POLY_F4 *)D_800EC410_game.prim;
     b = (DrawBufOt *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     *(u32 *)&p->r0 = D_800F46D8_monColor;
     setlen(p, 5);

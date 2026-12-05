@@ -8,5 +8,5 @@ u8 *LibPad_padGetActSize_80113030(PadPort *p) {
 
     a = ((p->idCount + 1) >> 1) * 4;
     b = (((p->actCount * 5) + 3) & 0xFFC) + 4;
-    return (u8 *)(a + b + (s32)p->combSize);
+    return (u8 *)(a + b + PTOI(s32, p->combSize));
 }

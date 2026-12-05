@@ -1113,7 +1113,7 @@ s32 Collision_PushOut_800734B0(s32 ownerType, CollisionShape *o) {
             acc[2] += res->r2;
         }
 
-        obj = (RoomObj *)(i * 56 + (s32)D_800EC410_game.roomObjs);
+        obj = (RoomObj *)(i * 56 + PTOI(s32, D_800EC410_game.roomObjs));
         objKind = obj->kind;
         flags = obj->surface | 0xA0000000;
 
@@ -2707,16 +2707,16 @@ s32 Collision_UpdateAttack_800780E8(s32 type, CollisionNode *self) {
             if (type == 6 || type == 7 || type == COLLISION_PUNCH_ARM || type == COLLISION_PUNCH_FIST) {
                 self->shape->contact = 0x60000000;
                 obj = (CollisionShape *)(s32)self->shape->attack;
-                obj = (CollisionShape *)((s32)obj << 12);
+                obj = (CollisionShape *)(PTOI(s32, obj)<< 12);
 
                 if (node->type == COLLISION_PLAYER && Collision_ReturnZero_80098400() != 0) {
-                    self->shape->contact = ((s32)obj & 0xFFFF000) | mkB(node->id);
+                    self->shape->contact = (PTOI(s32, obj)& 0xFFFF000) | mkB(node->id);
 
                     if (self->owner != 0) {
                         self->owner->contact = self->shape->contact;
                     }
                 } else {
-                    node->shape->contact = ((s32)obj & 0xFFFF000) | mkB(self->id);
+                    node->shape->contact = (PTOI(s32, obj)& 0xFFFF000) | mkB(self->id);
 
                     if (self->owner != 0) {
                         self->owner->contact = 0x60000000;
@@ -3020,14 +3020,14 @@ s32 Collision_QuerySurface_80078CFC(u32 queryCode, s32 *pos, s16 *hit) {
 
         res = D_800B2190_collisionProbes[i].node->surface;
 
-        if (mode != 0 && Collision_MemoIsNew_800723E0(1, (s32)D_800B2190_collisionProbes[i].node) == 0) {
+        if (mode != 0 && Collision_MemoIsNew_800723E0(1, PTOI(s32, D_800B2190_collisionProbes[i].node)) == 0) {
             continue;
         }
 
         *hit = 1;
 
         if (mode != 0) {
-            Collision_MemoAdd_80072394(1, (s32)D_800B2190_collisionProbes[i].node);
+            Collision_MemoAdd_80072394(1, PTOI(s32, D_800B2190_collisionProbes[i].node));
         }
     }
 
@@ -3062,9 +3062,9 @@ s32 Collision_QuerySurface_80078CFC(u32 queryCode, s32 *pos, s16 *hit) {
         res = D_800B219C_collisionObj->surface;
 
         if (mode == 1) {
-            if (Collision_MemoIsNew_800723E0(2, (s32)&g->roomObjs[i])) {
+            if (Collision_MemoIsNew_800723E0(2, PTOI(s32, &g->roomObjs[i]))) {
                 *hit = mode;
-                Collision_MemoAdd_80072394(2, (s32)&g->roomObjs[i]);
+                Collision_MemoAdd_80072394(2, PTOI(s32, &g->roomObjs[i]));
                 D_800B219C_collisionObj->contact = queryCode;
                 g->roomObjs[i] = *D_800B219C_collisionObj;
             }
@@ -3077,9 +3077,9 @@ s32 Collision_QuerySurface_80078CFC(u32 queryCode, s32 *pos, s16 *hit) {
         }
 
         if ((u16)(mode - 2) < 2) {
-            if (Collision_MemoIsNew_800723E0(2, (s32)&g->roomObjs[i])) {
+            if (Collision_MemoIsNew_800723E0(2, PTOI(s32, &g->roomObjs[i]))) {
                 *hit = 1;
-                Collision_MemoAdd_80072394(2, (s32)&g->roomObjs[i]);
+                Collision_MemoAdd_80072394(2, PTOI(s32, &g->roomObjs[i]));
             }
         }
 

@@ -145,7 +145,7 @@ void Ski_UpdateCamera_80117B94(s32 active) {
 
                 for (; i < 5; i++) {
                     D_80140490_camRacer = ln[D_80140490_camRacer];
-                    obj = (SkiRacer *)((D_80140490_camRacer << 7) + (s32)lb);
+                    obj = (SkiRacer *)((D_80140490_camRacer << 7) + PTOI(s32, lb));
                     // volatile: forces D_801404A0_camPoints to be reloaded inside the loop (without it 4 insns go); needed for the byte match
                     p = &(*(SkiCamPoint * volatile *)&D_801404A0_camPoints)[(u8)lt[obj->gate].camIdx];
                     mode = p->flags & SKI_CAMPOINT_MODE_MASK;

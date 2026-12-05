@@ -441,7 +441,7 @@ void ZakoAI_Type11_ChaseNearHome_8013D790(Zako *this) {
     dist = (dx * dx) + (dy * dy);
     if (dist < (this->areaRadius * this->areaRadius)) {
         frame = this->animFrame + 3;
-        entry = (AnimRange *) (this->anim * sizeof(AnimRange) + (u32) this->animTable);
+        entry = (AnimRange *) (this->anim * sizeof(AnimRange) + PTOI(u32, this->animTable));
         this->animFrame = frame;
 
         if (frame >= entry->end) {
@@ -754,7 +754,7 @@ void ZakoAI_Type4E_DrawLeaves_8013E1E0(void) {
     s32 sy;
     s32 xy;
 
-    prim = D_800EC410_game.prim;
+    prim = (PolyFT4Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     sp->base = D_800E7980_viewMatrix;
 
@@ -862,7 +862,7 @@ void ZakoAI_Type4E_CheckHit_8013E688(Zako *z) {
         pos[0] = shape->x;
         pos[1] = shape->y;
         pos[2] = shape->z;
-        Effect_Hit_8006B42C((s32)pos);
+        Effect_Hit_8006B42C(PTOI(s32, pos));
         Obj_PlaySE_80055424(z, 0xB7);
         Zako_TakeDamage_800525C0(z, Collision_GetShape_800721D0((u16) z->contact & CONTACT_NODE_MASK));
         z->hitFlash = 0x14;
@@ -941,8 +941,8 @@ void ZakoAI_Type4E_Init_8013E8A8(Zako *z) {
     z->flags.w &= ~0x8000;
     z->loopSE = -1;
     z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0xA, 0x78);
-    z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 9, 0x6F);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0xA, 0x78));
+    z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 9, 0x6F));
     Zako_SpawnType_80056BE4(0x50, 0, z->slot);
     Zako_SpawnType_80056BE4(0x50, 0, z->slot);
     D_80143164_type4EAttackSide = 0;
@@ -1265,7 +1265,7 @@ void ZakoAI_Type50_Init_8013F608(Zako *z) {
     z->animFrame = z->animTable[0].start;
 
     if (z->pathLen != 0) {
-        p = z->path;
+        p = (Pair *)z->path;
         ang = Math_AngleXZ_80046360(p->x1 - p->x0, p->y1 - p->y0);
         z->heading = (ang + 0x1400) % 0x1000;
         z->dir.vx = rcos(z->heading);
@@ -1310,7 +1310,7 @@ void ZakoAI_Type50_Update_8013F71C(Zako *z) {
         ZakoAI_Type50_CheckHit_8013F020(z);
         break;
     case ZAKO_T4E_STATE_DEFEATED:
-        ZakoAI_Type50_Die_8013EFDC((s32)z);
+        ZakoAI_Type50_Die_8013EFDC(PTOI(s32, z));
         break;
     }
 }
@@ -1522,7 +1522,7 @@ s32 ZakoAI_Type52_PastPathPoint1_80140044(Zako *self) {
     s32 ex;
     s32 ey;
 
-    pt = self->path;
+    pt = (Sub *)self->path;
     x = pt->x;
     dx = x - self->posX;
     y = pt->z;
@@ -1550,7 +1550,7 @@ void ZakoAI_Type52_ReturnToStart_80140150(Zako *self) {
     s16 dx;
     s16 dz;
 
-    target = self->path;
+    target = (SVECTOR *)self->path;
     dx = target->vx - self->posX;
     delta.vx = dx;
     delta.vy = 0;
@@ -1586,7 +1586,7 @@ void ZakoAI_Type52_Init_80140214(Zako *self) {
     self->pathIdx = 1;
 
     if (self->pathLen != 0) {
-        Zako_WarpToPathPoint_80058658((int)self, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, self), 0);
         Zako_FacePathPoint_8005868C(self, 1);
     }
 
@@ -1594,7 +1594,7 @@ void ZakoAI_Type52_Init_80140214(Zako *self) {
     self->state = ZAKO_T52_STATE_WAIT;
     self->anim = 0;
     self->animFrame = self->animTable[0].start;
-    ZakoAI_Type52_RegisterCollider_8013F8A4((s32)self);
+    ZakoAI_Type52_RegisterCollider_8013F8A4(PTOI(s32, self));
 }
 
 // ZAKO type 0x52 (level 4 / 0x21): once Spike is within searchRadius of home it runs Charge along its facing (Init faces path
@@ -1785,7 +1785,7 @@ void ZakoAI_Type3E_Update_801407F8(Zako *z) {
         ZakoAI_Type3E_ChasePlayer_80140684(z);
 
         if (Zako_PopHitResult_8005830C(z, 0) == CONTACT_ATTACK_LANDED) {
-            ZakoAI_Type3E_Die_8014055C((s32)z);
+            ZakoAI_Type3E_Die_8014055C(PTOI(s32, z));
             return;
         }
 
@@ -1856,7 +1856,7 @@ void ZakoAI_Type2E_Update_80140BC8(Zako *obj) {
         obj->flags.w &= ~ZAKO_FLAG_HITTABLE;
         obj->pathIdx = 1;
         obj->flags.w &= ~ZAKO_FLAG_PATH_BACK;
-        Zako_WarpToPathPoint_80058658((int)obj, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
         obj->anim = 0;
         obj->animFrame = obj->animTable[0].start;
         obj->flags.w |= ZAKO_FLAG_INIT;

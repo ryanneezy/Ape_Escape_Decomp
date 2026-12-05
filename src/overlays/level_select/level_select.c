@@ -45,13 +45,13 @@ extern void SetDrawTPage(void *, s32, s32, s32);
 // this file needs it.
 extern MATRIX D_800E7DC0_projVerts;
 
-#define addPrim24MM(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24m(_o, (u32)(prim) << 8); setaddr24m(prim, _t); })
+#define addPrim24MM(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24m(_o, PTOI(u32, prim) << 8); setaddr24m(prim, _t); })
 
-#define addPrim24M(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24m(_o, (u32)(prim) << 8); setaddr24(prim, _t); })
+#define addPrim24M(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24m(_o, PTOI(u32, prim) << 8); setaddr24(prim, _t); })
 
-#define addPrim24Main(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24(_o, (u32)(prim) << 8); setaddr24(prim, _t); })
+#define addPrim24Main(ot, prim) ({ u32 *_o = (u32 *)(ot); u32 _t = getaddr24(_o); setaddr24(_o, PTOI(u32, prim) << 8); setaddr24(prim, _t); })
 
-#define addPrimX(ot, prim) ({ void *_o = (ot); u32 _t = getaddr24(_o); setaddr24m(_o, (u32)(prim) << 8); setaddr24(prim, _t); })
+#define addPrimX(ot, prim) ({ void *_o = (ot); u32 _t = getaddr24(_o); setaddr24m(_o, PTOI(u32, prim) << 8); setaddr24(prim, _t); })
 
 #define PAD (D_800E53E0_pad.changed & D_800E53E0_pad.held)
 
@@ -474,7 +474,7 @@ s32 LevelSelect_Main_8013606C(void) {
     }
 
     // p is reloaded before use; this dead load is needed for the byte match (register allocation)
-    p = D_800EC410_game.prim;
+    p = (PolyFT4 *)D_800EC410_game.prim;
     ang = 0;
     speed = 0x10;
     fp = 0;
@@ -641,7 +641,7 @@ s32 LevelSelect_Main_8013606C(void) {
                 LevelSelect_DrawStageModel_8013759C(&pos, &rot, (Model *)&mp[i], LevelSelect_IsUnlocked_801382B4(D_80139BA4_selEra, i) ? 0x1000 : 0x200);
                 k = ((s32 (*)(s32, s32))LevelSelect_ClearStatus_801383C8)(D_80139BA4_selEra, i);
                 if (k == 1 || (k == 2 && (((&D_800EC410_game)->frame / 15) & 1))) {
-                    p = D_800EC410_game.prim;
+                    p = (PolyFT4 *)D_800EC410_game.prim;
                     pos.vz = 0;
                     pos.vx = 0;
                     pos.vy = -0x400;
@@ -697,7 +697,7 @@ s32 LevelSelect_Main_8013606C(void) {
                 }
 
                 if (LevelSelect_AllCoins_80138444(D_80139BA4_selEra, i)) {
-                    p2 = D_800EC410_game.prim;
+                    p2 = (PolyFT4 *)D_800EC410_game.prim;
                     pos.vz = 0;
                     pos.vx = 0;
                     pos.vy = -0x200;
@@ -778,7 +778,7 @@ s32 LevelSelect_Main_8013606C(void) {
                 break;
             }
 
-            sprt = D_800EC410_game.prim;
+            sprt = (Sprt *)D_800EC410_game.prim;
             sprt->mode = _get_mode(0, 1, getTPage(0, 0, 448, 0));
             setlen(sprt, 5);
             sprt->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
@@ -811,7 +811,7 @@ s32 LevelSelect_Main_8013606C(void) {
             if (((s32 (*)(s32, s32))LevelSelect_ClearStatus_801383C8)(D_80139BA4_selEra, D_80139BAC_selStage) == 2 && res != STAGE_FINAL_GET) {
                 if (((*(u32 *)&D_80139BC0_statusBlinkTimer)++ >> 6) & 1) {
                     Sprt *sp;
-                    sp = D_800EC410_game.prim;
+                    sp = (Sprt *)D_800EC410_game.prim;
                     sp->mode = _get_mode(0, 1, getTPage(0, 1, 448, 0));
                     sp->code = (GPU_CODE_SPRT | GPU_CODE_SEMI_TRANS | GPU_CODE_SHADE_TEX);
                     sp->y = 0xAC;
@@ -827,7 +827,7 @@ s32 LevelSelect_Main_8013606C(void) {
                     D_800EC410_game.prim = sp;
                 } else {
                     Sprt *sp;
-                    sp = D_800EC410_game.prim;
+                    sp = (Sprt *)D_800EC410_game.prim;
                     sp->mode = _get_mode(0, 1, getTPage(0, 1, 448, 0));
                     sp->code = (GPU_CODE_SPRT | GPU_CODE_SEMI_TRANS | GPU_CODE_SHADE_TEX);
                     sp->x = 0x28;
@@ -847,7 +847,7 @@ s32 LevelSelect_Main_8013606C(void) {
             }
 
             ot = &D_800EC410_game.db[D_800EC410_game.bufIdx].ot[1];
-            l = D_800EC410_game.prim;
+            l = (LineG2 *)D_800EC410_game.prim;
 
             for (j = 0x20; j < 0x5C; j++) {
                 r = (D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1) & 0x7F00;
@@ -1412,7 +1412,7 @@ void LevelSelect_LookAt_8013853C(SVECTOR *a, SVECTOR *b) {
 // as glyph indices, which read as ASCII after adding 0x31. Each glyph is
 // nudged up by one pixel at random, giving a slight jitter.
 void LevelSelect_DrawText_801386DC(u8 *text) {
-    Packet *p = D_800EC414_gamePrim;
+    Packet *p = (Packet *)D_800EC414_gamePrim;
     u32 ch;
 
     while ((ch = *text) != 0) {
@@ -1481,7 +1481,7 @@ s32 LevelSelect_TextWidth_80138808(u8 *str) {
 // the same sequence every call), at ot[4095]. Nothing in this overlay calls it.
 void LevelSelect_DrawDots_80138848(void) {
     s32 state = 0, i = 0;
-    Dot *p = D_800EC410_game.prim;
+    Dot *p = (Dot *)D_800EC410_game.prim;
     OtTagBuf *buf = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     OtTag *ot = &buf->ot[4095];
 

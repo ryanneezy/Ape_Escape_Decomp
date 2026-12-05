@@ -32,7 +32,7 @@ void DrawOTagEnv_80108F90(u32 *ot, DRAWENV *env) {
     }
 
     LibGpu_SetDrawEnv2_8010998C((u8 *)&env->dr_env.tag, env);
-    env->dr_env.tag = (env->dr_env.tag & 0xFF000000) | ((u32)ot & 0xFFFFFF);
+    env->dr_env.tag = (env->dr_env.tag & 0xFF000000) | (PTOI(u32, ot)& 0xFFFFFF);
     D_80116440_gpuJtbPtr->addque2(D_80116440_gpuJtbPtr->cwc, &env->dr_env.tag, 0x40, 0);
     memcpy(&D_80116448_gpuEnv.draw, env, 0x5C);
 }

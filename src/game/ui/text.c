@@ -94,7 +94,7 @@ void Text_DrawGlyph_8008DAB0(u16 ch, s32 pal, s32 unused) {
     }
 
     x = D_800DF8D0_textPos.x;
-    p = D_800EC410_game.prim;
+    p = (GlyphSprt *)D_800EC410_game.prim;
     y = D_800DF8D0_textPos.y;
     ot = (P_TAG *)&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
     // empty do/while(0): a scheduling barrier; without it the code changes, needed for the byte match
@@ -132,7 +132,7 @@ void Text_DrawGlyph_8008DAB0(u16 ch, s32 pal, s32 unused) {
         p->wh = *(u32 *)&e->w;
         p->uvclut = e->uv | (e->clut << 16);
         p->addr = (p->addr & hm) | (*(u32 *)ot & lm);
-        *(u32 *)ot = (*(u32 *)ot & hm) | ((u32)p & lm);
+        *(u32 *)ot = (*(u32 *)ot & hm) | (PTOI(u32, p)& lm);
         p++;
         // n >> 24 is 0. This keeps n live past the ori (so combine can't merge
         // the lui into it) and gives n a second set, so sched1 doesn't hoist the lui
@@ -152,7 +152,7 @@ void Text_DrawGlyph_8008DAB0(u16 ch, s32 pal, s32 unused) {
         p->wh = *(u32 *)&e->w;
         p->uvclut = e->uv | (e->clut << 16);
         p->addr = ot->addr;
-        ot->addr = (u32)p;
+        ot->addr = PTOI(u32, p);
         p++;
         x = x + (e->w + 1);
     } else {
@@ -164,7 +164,7 @@ void Text_DrawGlyph_8008DAB0(u16 ch, s32 pal, s32 unused) {
             p->wh = D_800B3700_textWidths[ch] | 0x100000;
             p->uvclut = ((ch << 8) & 0x7000) | ((ch % 16) << 4) | ((((pal + (ch >> 7)) << 6) | 0x1C) << 16);
             p->addr = ot->addr;
-            ot->addr = (u32)p;
+            ot->addr = PTOI(u32, p);
             p++;
         }
 

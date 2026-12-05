@@ -12,7 +12,7 @@ static inline void set_alarm(void)
 s32 DrawOTag2_8010B3B0(void *ot)
 {
     if (D_8011644A_gpuDebugLevel >= 2) {
-        D_80116444_gpuPrintf(D_80100414_drawOTagFmt, (s32)ot);
+        D_80116444_gpuPrintf(D_80100414_drawOTagFmt, PTOI(s32, ot));
     }
 
     set_alarm();

@@ -51,6 +51,7 @@ extern void SetDrawTPage(void *, s32, s32, s32);
 extern u32 D_800F5284_gadgetsOwned[];
 
 //  OFX/OFY (control regs 24/25) written from general registers already shifted
+#ifndef APE_NATIVE
 // by the caller -- local, gte_extra.h style
 #define gte_ldOFXY( r0, r1 ) __asm__ volatile ( \
         "ctc2   %0, $24;"                        \
@@ -59,6 +60,7 @@ extern u32 D_800F5284_gadgetsOwned[];
         : "r"( r0 ), "r"( r1 ) )
 #define gte_ldOFX(r0) __asm__ volatile ("ctc2 %0, $24" : : "r"(r0))
 #define gte_ldOFY(r0) __asm__ volatile ("ctc2 %0, $25" : : "r"(r0))
+#endif
 
 // The glyph of time digit d in the status screens' font.
 #define DIG(d) (((d) < 6) ? (d) + 0x6A : (d) + 0x74)
@@ -312,11 +314,11 @@ u8 D_800B27A8_successRateLabel[] = { 34, 68, 50, 50, 52, 66, 66, 255, 33, 48, 67
 
 // Link primitive p in front of OT entry ot (include/tag24.h), the OT entry (and in addpBothM the primitive)
 // as a memory operand.
-static inline void addpBothM(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpBothM(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 static inline u32 mk(u32 a, u32 b) { return a | b; }
 
-static inline void addpOtM(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpOtM(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 // LEFTOVER COMMENT
 // Blurs one row of the saved screen at 0x801A8000: each pixel becomes a weighted 9-tap sum
@@ -765,7 +767,7 @@ s32 Pause_Run_8007FAB0(void) {
         ot = (u32 *)&D_800EC490_gameDbOt[D_800EC410_game.bufIdx];
         D_800EC410_game.ot = ot;
         DebugText_Reset_8008C470();
-        p = D_800EC410_game.prim;
+        p = (u8 *)D_800EC410_game.prim;
 
         if (D_800BF034_pause.toGadgets != 0) {
             D_800BF034_pause.toGadgets = 0;
@@ -795,7 +797,7 @@ s32 Pause_Run_8007FAB0(void) {
             Text_SetPos_8008DE90(0x100, 0xAA);
             Text_Print_8008DEA8(D_800B2774_returnLabel);
             Pause_DrawLabels_80081DE8();
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
 
             for (i = 0; i < 4; i++) {
                 a = rcos(i << 10) / 52;
@@ -936,7 +938,7 @@ s32 Pause_Run_8007FAB0(void) {
             p = ((volatile Game *)&D_800EC410_game)->prim;
             Pause_DrawWindow_80081FAC(0x5C, 0x50, 0xC0, Stage_IsTimed_80097758() ? 0x80 : 0x70);
             Pause_DrawLabels_80081DE8();
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
 
             if (D_800E53E0_pad.held & D_800E53E0_pad.changed & (PAD_FACE | PAD_START)) {
                 switch (cur) {
@@ -989,7 +991,7 @@ s32 Pause_Run_8007FAB0(void) {
                     s16 x;
                     u32 t;
 
-                    d = D_800EC410_game.prim;
+                    d = (ModeSprt *)D_800EC410_game.prim;
                     f = D_800EC410_game.frame & 0xF;
                     if (f >= 8) {
                         f = (f - 8) ^ 7;
@@ -1108,7 +1110,7 @@ s32 Pause_Run_8007FAB0(void) {
             Text_SetPos_8008DE90(0x114, 0x8A);
             Text_Print_8008DEA8(D_800B2774_returnLabel);
             b = D_800E53E0_pad.held & D_800E53E0_pad.changed;
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
             // do/while(0) + break: a handled cursor key skips the gadget keys (a goto
             // version lays the blocks out differently); needed for the byte match
             do {
@@ -1201,7 +1203,7 @@ s32 Pause_Run_8007FAB0(void) {
             Pause_DrawLabels_80081DE8();
             Pause_DrawWindow_80081FAC(8, 0x38, 0x100, 0x68);
             Pause_DrawWindow_80081FAC(8, 0xA2, 0x170, 0x50);
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
             SetPriority(p, 0, 0);
             addpBothM(ot + 0xFFE, p);
             p += sizeof(DR_STP);     // SetPriority writes a mask-bit (0xE6) packet, the same size
@@ -1240,7 +1242,7 @@ s32 Pause_Run_8007FAB0(void) {
                 Sound_PlaySE_800878D0(1);
             }
 
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
             break;
         case PAUSE_STATE_OPTIONS:
             D_800EC410_game.prim = p;
@@ -1251,7 +1253,7 @@ s32 Pause_Run_8007FAB0(void) {
                 Pause_SetLabelLayout_80081C30(PAUSE_LAYOUT_RING);
             }
 
-            p = D_800EC410_game.prim;
+            p = (u8 *)D_800EC410_game.prim;
             break;
         }
 
@@ -1291,7 +1293,7 @@ s32 Pause_Run_8007FAB0(void) {
             break;
         }
 
-        p = D_800EC410_game.prim;
+        p = (u8 *)D_800EC410_game.prim;
         SetPriority(p, 0, 0);
         addpBothM(ot + 0xFFF, p);
         // the original assembler left the next call's delay slot empty; the fence
@@ -1311,7 +1313,7 @@ s32 Pause_Run_8007FAB0(void) {
 
         DrawOTag(&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm);
 
-        if ((u32)(bufs[D_800EC410_game.bufIdx] + PAUSE_PACKET_BUF_SIZE) < (u32)D_800EC410_game.prim) {
+        if (PTOI(u32, (bufs[D_800EC410_game.bufIdx] + PAUSE_PACKET_BUF_SIZE))< PTOI(u32, D_800EC410_game.prim)) {
             printf(D_800A61C4_strPacketFlow);
         }
 
@@ -1361,7 +1363,7 @@ void Hud_DrawOxygenMeter_80081214(void) {
     s32 ns;
     s32 nc;
 
-    p.polyF4 = D_800EC410_game.prim;
+    p.polyF4 = (PolyF4 *)D_800EC410_game.prim;
     ot = &((OtBuf *)D_800EC410_game.db[0].ot)[D_800EC410_game.bufIdx].otTerm;
     p.polyF4->len = 5;
     p.modeSprt->code = (GPU_CODE_SPRT | GPU_CODE_SEMI_TRANS | GPU_CODE_SHADE_TEX);
@@ -1421,7 +1423,7 @@ void Hud_DrawSlingshotAmmo_8008146C(void) {
     s32 n;
 
     ot = &((OtBuf *)D_800EC410_game.db[0].ot)[D_800EC410_game.bufIdx].otTerm;
-    p = D_800EC410_game.prim;
+    p = (ModeSprtUV *)D_800EC410_game.prim;
     x = D_800F51E0_gadgets.ammoPanelX;
 
     for (i = 0, y = 0x5A; i < 3; i++, y += 12) {
@@ -1526,7 +1528,7 @@ void Hud_DrawGadgets_800816F8(void) {
         Hud_DrawSlingshotAmmo_8008146C();
     }
 
-    p = D_800EC410_game.prim;
+    p = (ModeSprt *)D_800EC410_game.prim;
     cx = 0;
     cy = 0;
 
@@ -1733,7 +1735,7 @@ void Pause_DrawLabels_80081DE8(void) {
     PacketCursor p;
     u32 *ot = &((OtBuf *)D_800EC410_game.db[0].ot)[D_800EC410_game.bufIdx].otTerm;
     s32 i;
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
 
     if (Stage_IsTimed_80097758() != 0 && D_800BF034_pause.state != PAUSE_STATE_RING) {
         return;
@@ -1766,7 +1768,7 @@ void Pause_DrawLabels_80081DE8(void) {
 void Pause_DrawWindow_80081FAC(s32 x, s32 y, s32 w, s32 h) {
     s32 i, j;
     s32 u, v;
-    SPRT_8 *p = D_800EC410_game.prim;
+    SPRT_8 *p = (SPRT_8 *)D_800EC410_game.prim;
     u32 *ot = &D_800EC410_game.ot[0xFFF];
 
     for (j = 0; j < h; j += 8) {
@@ -1833,7 +1835,7 @@ s32 Pause_ButtonEnabled_800820C4(s32 button) {
 u8 *Pause_DrawCursor_800821B0(s32 x, s32 y, s32 width) {
     PacketCursor p;
     u32 *ot = D_800EC410_game.ot;
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
 
     width >>= 1;
     p.sprt8UVClut->len = 3;
@@ -1898,7 +1900,7 @@ void SetUnreadGlobal_80082310(s32 value) {
 }
 
 void Font_DrawString_8008231C(u8 *text, s32 x, s32 y, s32 palette) {
-    SPRT_16 *p = D_800EC410_game.prim;
+    SPRT_16 *p = (SPRT_16 *)D_800EC410_game.prim;
     u32 *ot = &((OtBuf *)D_800EC410_game.db[0].ot)[D_800EC410_game.bufIdx].otTerm;
     u32 ch;
 
@@ -1943,7 +1945,7 @@ void Pause_StatusScreen_8008242C(void) {
     u8 *buf;
     u8 *b2;
 
-    sp = D_800EC410_game.prim;
+    sp = (SPRT *)D_800EC410_game.prim;
     ot = D_800EC410_game.ot;
 
     for (i = 0; i < D_800EC410_game.stageMonkeys; i++) {

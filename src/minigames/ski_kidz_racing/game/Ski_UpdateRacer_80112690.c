@@ -1240,7 +1240,7 @@ void Ski_UpdateRacer_80112690(SkiRacer *o, s16 id) {
                                 if (Ski_CompareTime_8011ED9C(&D_80179D68_fastestLapTimes[D_8014043A_course], pp) > 0) {
                                     if (id == D_80140380_player1Char) {
                                         D_801404E8_record2Holders[D_8014043A_course] |= D_801403B6_sameCharMode * 8;
-                                        Ski_ShowBanner_8010A25C((s32)D_801398F0_strReferenceRecord, 0x100, 3);
+                                        Ski_ShowBanner_8010A25C(PTOI(s32, D_801398F0_strReferenceRecord), 0x100, 3);
                                     } else {
                                         Ski_ShowBanner_8010A25C(0, 0, 3);
                                     }
@@ -1260,7 +1260,7 @@ void Ski_UpdateRacer_80112690(SkiRacer *o, s16 id) {
 
                             if (f) {
                                 *q8 = id | (D_801403B6_sameCharMode * 8);
-                                Ski_ShowBanner_8010A25C((s32)D_801398E0_strNewRecord, 0x100, 3);
+                                Ski_ShowBanner_8010A25C(PTOI(s32, D_801398E0_strNewRecord), 0x100, 3);
                             } else {
                                 Ski_ShowBanner_8010A25C(0, 0, 3);
                             }

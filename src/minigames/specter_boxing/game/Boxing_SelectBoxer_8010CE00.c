@@ -242,7 +242,7 @@ s16 Boxing_SelectBoxer_8010CE00(s16 id, s16 player, u16 flags) {
         Boxing_DrawFrame_80114F98(&r, D_80135D50_hudOt + 0xD, 0xF);
 
         if (D_80135D00_frameCount & 8) {
-            Boxing_DrawArrows_80115334(&r, (s32)(D_80135D50_hudOt + 0xD), 3);
+            Boxing_DrawArrows_80115334(&r, PTOI(s32, (D_80135D50_hudOt + 0xD)), 3);
         }
 
         if ((D_80135D34_pad1Held & (PAD_L1 | PAD_R1)) && (flags & 4)) {

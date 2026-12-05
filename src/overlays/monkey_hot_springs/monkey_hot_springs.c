@@ -204,7 +204,7 @@ void ZakoAI_Type09_SlideUntilCrash_8013D5BC(Zako *e) {
     pos.vx = e->posX;
     pos.vy = e->posY - e->height / 2;
     pos.vz = e->posZ;
-    Zako_AddHitSphereAttack800_8005838C((s32)e, (Vec3s *)&pos, 0x12C, 0x204);
+    Zako_AddHitSphereAttack800_8005838C(PTOI(s32, e), (Vec3s *)&pos, 0x12C, 0x204);
     Zako_ShakeCamera_800553EC(e, (void *)CAMERA_SHAKE_LARGE);
     Pad_Vibrate_8001418C(PAD_MOTOR_LEVEL, 0xF0, 5);
     Sound_PlaySE_800878D0(0x80);
@@ -391,12 +391,12 @@ void ZakoAI_Type09_Init_8013DD5C(Zako *obj) {
     obj->dir.vz = rsin(obj->heading);
 
     if (obj->pathLen != 0) {
-        Zako_WarpToPathPoint_80058658((int)obj, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
         Zako_FacePathPoint_8005868C(obj, 1);
     }
 
     obj->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-    obj->attach0 = (s32)Zako_AllocAttachPoint_80057160(obj, 9, 0);
+    obj->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(obj, 9, 0));
     obj->loopSE = -1;
     obj->anim = 4;
     obj->animFrame = obj->animTable[4].start;
@@ -940,8 +940,8 @@ void ZakoAI_Type59to5E_Update_8013EFBC(Zako *obj) {
 // ---- Zako type 0x26 -------------------------------------------------------
 
 void ZakoAI_Type26_LoadModelAtZako_8013F2EC(Zako *src, ShotModel *dst, void *asset) {
-    Zako_SetTypeModel_80052058((Zako *)dst, (s32)asset);
-    Zako_GetAnimTable_800520C8((Zako *)dst, (s32)asset);
+    Zako_SetTypeModel_80052058((Zako *)dst, PTOI(s32, asset));
+    Zako_GetAnimTable_800520C8((Zako *)dst, PTOI(s32, asset));
     dst->animFrame = 0;
     dst->dir.pad = 3;
     dst->dir = src->dir;
@@ -1065,7 +1065,7 @@ void ZakoAI_Type26_UpdateShots_8013F6D4(Zako *self) {
                 D_80141380_type26ShotModel[0].dir.vz = p->vz;
                 VectorNormalSS(&D_80141380_type26ShotModel[0].dir, &D_80141380_type26ShotModel[0].dir);
                 ZakoAI_Type26_DrawShot_8013F38C(0, 3);
-                self->hit[0] = (s32)Zako_AddHitSphere_8005815C(self, 0x1E, p->x, p->y, p->z, 1, 0x203);
+                self->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(self, 0x1E, p->x, p->y, p->z, 1, 0x203));
             }
         }
     }
@@ -1093,7 +1093,7 @@ void ZakoAI_Type26_StartEmerge_8013F958(Zako *z) {
     z->velZ = 0;
     z->velY = 0;
     z->velX = 0;
-    ZakoAI_Type26_BurrowEffect_8013F89C((int)z);
+    ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, z));
     Obj_TurnToward_8005687C(z, (D_800EC2A0_player.posX - z->posX), (D_800EC2A0_player.posZ - z->posZ), 0, 0x1000);
 }
 
@@ -1134,7 +1134,7 @@ void ZakoAI_Type26_Update_8013FAEC(Zako *a) {
         a->state=ZAKO_T26_STATE_BURROW;
         a->anim=0;
         a->animFrame=a->animTable[0].start;
-        ZakoAI_Type26_BurrowEffect_8013F89C((int)a);
+        ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, a));
     }
 
     switch(a->state) {
@@ -1185,7 +1185,7 @@ void ZakoAI_Type26_Update_8013FAEC(Zako *a) {
             a->state=ZAKO_T26_STATE_BURROW;
             a->anim=0;
             a->animFrame=a->animTable[0].start;
-            ZakoAI_Type26_BurrowEffect_8013F89C((int)a);
+            ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, a));
         }
         break;
     case ZAKO_T26_STATE_FIRE_WINDUP:
@@ -1204,7 +1204,7 @@ void ZakoAI_Type26_Update_8013FAEC(Zako *a) {
             a->state=ZAKO_T26_STATE_BURROW;
             a->anim=0;
             a->animFrame=a->animTable[0].start;
-            ZakoAI_Type26_BurrowEffect_8013F89C((int)a);
+            ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, a));
         }
         else if(a->animFrame==a->animTable[a->anim].start+20) ZakoAI_Type26_Fire_8013F9E8(a);
         break;
@@ -1226,7 +1226,7 @@ void ZakoAI_Type26_Update_8013FAEC(Zako *a) {
                 a->state=ZAKO_T26_STATE_BURROW;
                 a->anim=0;
                 a->animFrame=a->animTable[0].start;
-                ZakoAI_Type26_BurrowEffect_8013F89C((int)a);
+                ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, a));
             }
         }
         break;
@@ -1241,7 +1241,7 @@ void ZakoAI_Type26_Update_8013FAEC(Zako *a) {
             a->anim=1;
             a->animFrame=a->animTable[1].start;
             Zako_SetRandomDir_80055D48(a,60,0);
-            ZakoAI_Type26_BurrowEffect_8013F89C((int)a);
+            ZakoAI_Type26_BurrowEffect_8013F89C(PTOI(int, a));
         }
         break;
     }

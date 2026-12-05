@@ -23,9 +23,9 @@ u16 D_8012F200_vsQuitText[] = { 0xFF00, 0x80A0, 132, 81, 85, 73, 84, 0xFFFF };
 // A menu is a table of words: its item count, then each item's text, then (for a menu whose choice the code acts on)
 // one action per item. Boxing_DrawMenu_801154EC reads an action for every item, so for these menus, which have none,
 // it reads the words of the table that follows (none of them is an option-toggle action, so nothing changes).
-s32 D_8012ED38_pauseMenu[] = { 2, (s32)D_8012F1B0_pauseContinueText, (s32)D_8012F1C8_pauseQuitText };
-s32 D_8012ED44_pauseMenuTraining[] = { 2, (s32)D_8012F1D8_trainingVsContinueText, (s32)D_8012F1F0_trainingQuitText };
-s32 D_8012ED50_pauseMenuVs[] = { 2, (s32)D_8012F1D8_trainingVsContinueText, (s32)D_8012F200_vsQuitText };
+s32 D_8012ED38_pauseMenu[] = { 2, PTOI(s32, D_8012F1B0_pauseContinueText), PTOI(s32, D_8012F1C8_pauseQuitText)};
+s32 D_8012ED44_pauseMenuTraining[] = { 2, PTOI(s32, D_8012F1D8_trainingVsContinueText), PTOI(s32, D_8012F1F0_trainingQuitText)};
+s32 D_8012ED50_pauseMenuVs[] = { 2, PTOI(s32, D_8012F1D8_trainingVsContinueText), PTOI(s32, D_8012F200_vsQuitText)};
 // "-PAUSE-"
 u16 D_8012F198_pauseText[] = { 0xFF03, 0x80A0, 88, 45, 80, 65, 85, 83, 69, 45, 0xFFFF };
 

@@ -39,7 +39,7 @@ s32 LibGpu_addque2_8010A6E0(s32 (*exec)(u32 *, u32), u32 *param, s32 n, u32 mode
     s->unk8 = 1;
 
     if (s->que == 0 ||
-        (D_80116570_queueIn == D_80116574_queueOut && !(*D_8011655C_gpuDmaChcr & 0x1000000) && (s32)s->drawSyncCb == 0)) {
+        (D_80116570_queueIn == D_80116574_queueOut && !(*D_8011655C_gpuDmaChcr & 0x1000000) && PTOI(s32, s->drawSyncCb == 0))) {
         while (!(*D_80116550_gpuStatus & 0x4000000)) {
         }
 

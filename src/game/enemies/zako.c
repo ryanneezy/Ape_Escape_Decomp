@@ -194,7 +194,7 @@ void Zako_InitRoom_800505E8(void) {
     }
 
     Zako_InitDebugMenu_8005880C();
-    hdr = D_800EC410_game.zakoData;
+    hdr = (ZedHeader *)D_800EC410_game.zakoData;
     if (hdr->magic != 0x44455A2E) {
         return;
     }
@@ -909,7 +909,7 @@ void Zako_SetTypeModel_80052058(Zako *z, s32 type) {
     table = (ZakoTypeData *)D_800E7894_zakoSpawnPoints;
     idx = Zako_FindEntryByType_80052008(type);
     if (idx != -1) {
-        Model_BindAuto_80015BC0((SkinnedModel *)z, (u8 *)((s32)D_800EC410_game.zakoData + table[idx].modelOfs));
+        Model_BindAuto_80015BC0((SkinnedModel *)z, (u8 *)(PTOI(s32, D_800EC410_game.zakoData)+ table[idx].modelOfs));
     }
 }
 
@@ -925,10 +925,10 @@ s32 Zako_GetAnimTable_800520C8(Zako *obj, s32 type) {
         return 0;
     }
 
-    p = (ZakoAnimBlock *)((s32)D_800EC410_game.zakoData + table[idx].animOfs);
+    p = (ZakoAnimBlock *)(PTOI(s32, D_800EC410_game.zakoData)+ table[idx].animOfs);
     q = p->ranges;
-    obj->animData = (s32)(q + p->count);
-    return (s32)q;
+    obj->animData = PTOI(s32, (q + p->count));
+    return PTOI(s32, q);
 }
 
 void Zako_SetAnimSet_80052154(Zako *z, s32 type) {

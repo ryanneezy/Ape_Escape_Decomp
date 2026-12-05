@@ -258,24 +258,24 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
             Room_SetAreaBoxes_800433A0(a);
             break;
         case 48:
-            Cutscene_SetRoomData_8009B8A8((s32)a);
+            Cutscene_SetRoomData_8009B8A8(PTOI(s32, a));
             break;
         case 49:
-            Cutscene_SetRoomData49_8009B8C4((s32)a);
+            Cutscene_SetRoomData49_8009B8C4(PTOI(s32, a));
             break;
         case 50:
-            Cutscene_SetRoomData50_8009B8D0((s32)a);
+            Cutscene_SetRoomData50_8009B8D0(PTOI(s32, a));
             break;
         }
     }
 
     base = (u8 *)0x80154000;
-    D_800EC410_game.cameraTable = (void *)0x80102800;
+    D_800EC410_game.cameraTable = (struct CameraTable *)(void *)0x80102800;
     D_800EC410_game.zakoData = base + tbl[7];
     D_800EC410_game.itemData = base + tbl[6];
     D_800EC410_game.cameraData = base + tbl[5];
     D_800EC410_game.effData = base + tbl[9];
-    D_800EC410_game.monkeyData = (s32)(base + tbl[8]);
+    D_800EC410_game.monkeyData = PTOI(s32, (base + tbl[8]));
 
     if (Sound_RoomSwapsBGM_80086FD8(room, (s16)old) != 0) {
         dst = (u32 *)D_800EC410_game.bgmSeq;
@@ -319,12 +319,12 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     D_800EC410_game.gridHalfX = x << 8;
     D_800EC410_game.gridH = y;
     D_800EC410_game.gridHalfZ = y << 8;
-    D_800EC410_game.roomObjs = (void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o2))->data;
+    D_800EC410_game.roomObjs = (struct RoomObj *)(void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o2))->data;
     D_800EC410_game.roomObjCount = ((RoomSection *)((u8 *)&((s32 *)p)[p->offsetTableOfs] + o2))->count;
-    D_800EC410_game.pathNodes = (void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o3))->data;
-    D_800EC410_game.links = (void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o4))->data;
+    D_800EC410_game.pathNodes = (struct PathNode *)(void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o3))->data;
+    D_800EC410_game.links = (struct LinkNode *)(void *)((RoomSection *)((u8 *)((s32 *)p + p->offsetTableOfs) + o4))->data;
     D_800EC410_game.modelTable = (s32 *)p + p->modelTableOfs;
-    D_800EC410_game.modelPlacements = (void *)((s32 *)p + p->modelPlacementsOfs + 1);
+    D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)p + p->modelPlacementsOfs + 1);
     D_800EC410_game.modelCount = ((s32 *)p)[p->modelPlacementsOfs];
     D_800EC410_game.mechanismGroups = (u8 *)0x80154004 + tbl[4];
     z = *(s32 *)(tbl[4] + 0x80154000);
@@ -442,7 +442,7 @@ s32 Room_SetupModels_8003246C(void) {
         if ((D_800B4E24_roomModels[i].model->flags & ROOMMODEL_MATRIX_TYPE_MASK) != ROOMMODEL_TYPE_OWN_MATRIX) {
             D_800B4E24_roomModels[i].rotOrMtx = D_800EC410_game.modelPlacements[i].rot;
         } else {
-            D_800B4E24_roomModels[i].rotOrMtx = (s32)&D_800E79C0_roomModelMats[cnt];
+            D_800B4E24_roomModels[i].rotOrMtx = PTOI(s32, &D_800E79C0_roomModelMats[cnt]);
             Matrix_Identity_8004639C(&D_800E79C0_roomModelMats[cnt]);
             RotMatrixY(D_800EC410_game.modelPlacements[i].rot, &D_800E79C0_roomModelMats[cnt]);
 
@@ -486,13 +486,13 @@ s32 Player_Init_8003274C(void) {
     D_800EC410_game.gadgetModels = (u16 *)((u8 *)hdr + hdr[4] * 4);
     D_800EC410_game.itemModelTable = (s32 *)((u8 *)hdr + hdr[6] * 4);
     D_800EC410_game.monkeyAttachModelTable = (s32 *)((u8 *)hdr + hdr[8] * 4);
-    D_800EC410_game.playerAnim = (s32)((u8 *)hdr + hdr[10] * 4);
+    D_800EC410_game.playerAnim = PTOI(s32, ((u8 *)hdr + hdr[10] * 4));
 
     do {
-        D_800F4EA0_playerAnimSets[i].frames = (s32)((u8 *)hdr + hdr[i * 8 + 10] * 4);
+        D_800F4EA0_playerAnimSets[i].frames = PTOI(s32, ((u8 *)hdr + hdr[i * 8 + 10] * 4));
         D_800F4EA0_playerAnimSets[i].states = (PlayerAnimState *)((u8 *)hdr + hdr[i * 8 + 12] * 4);
-        D_800F4EA0_playerAnimSets[i].transitions = (s32)((u8 *)hdr + hdr[i * 8 + 14] * 4);
-        D_800F4EA0_playerAnimSets[i].script = (s32)((u8 *)hdr + hdr[i * 8 + 16] * 4);
+        D_800F4EA0_playerAnimSets[i].transitions = PTOI(s32, ((u8 *)hdr + hdr[i * 8 + 14] * 4));
+        D_800F4EA0_playerAnimSets[i].script = PTOI(s32, ((u8 *)hdr + hdr[i * 8 + 16] * 4));
         i++;
     } while (i < 10);
 
@@ -553,7 +553,7 @@ s32 Player_Init_8003274C(void) {
     }
 
     tbl = D_800EC410_game.gadgetModels;
-    TimeNet_InitModel_80099090((s32)((u8 *)tbl + tbl[i * 2 + 2] * 4));
+    TimeNet_InitModel_80099090(PTOI(s32, ((u8 *)tbl + tbl[i * 2 + 2] * 4)));
 
     n = D_800EC410_game.itemModelTable[0];
     for (i = 0; i < n; i++) {
@@ -584,16 +584,16 @@ void Player_SetIdleAnim_80032AFC(ObjFileHdr *file) {
 
     temp = (u32 *)file + file->framesOfs;
     D_800B4E30_idleAnim->frames = temp;
-    D_800F4EA0_playerAnimSets[10].frames = (s32)temp;
+    D_800F4EA0_playerAnimSets[10].frames = PTOI(s32, temp);
     temp = (u32 *)file + file->statesOfs;
     D_800B4E30_idleAnim->states = temp;
-    D_800F4EA0_playerAnimSets[10].states = temp;
+    D_800F4EA0_playerAnimSets[10].states = (PlayerAnimState *)temp;
     temp = (u32 *)file + file->transitionsOfs;
     D_800B4E30_idleAnim->transitions = temp;
-    D_800F4EA0_playerAnimSets[10].transitions = (s32)temp;
+    D_800F4EA0_playerAnimSets[10].transitions = PTOI(s32, temp);
     temp = (u32 *)file + file->scriptOfs;
     D_800B4E30_idleAnim->script = temp;
-    D_800F4EA0_playerAnimSets[10].script = (s32)temp;
+    D_800F4EA0_playerAnimSets[10].script = PTOI(s32, temp);
     Model_Bind_80015AE0((SkinnedModel *)D_800B4E30_idleAnim->obj, (u8 *)((u32 *)file + file->modelOfs));
     D_800B4E30_idleAnim->animData = (u32 *)file + file->animDataOfs;
 }

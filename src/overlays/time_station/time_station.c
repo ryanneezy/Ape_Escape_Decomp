@@ -78,7 +78,7 @@ s32 Mechanism_DefaultInit_8013DDDC(Mechanism *spawn) {
 
 // Room 0x58 (SELECT1) pad (room object 0x15: Spike lands on floorObj 21, seen in game): standing on it while game.inputLock (0x815A) is not 0xB starts exit reason 7 (level select) and pins Spike in place during the fade.
 s32 TimeStation_LevelSelectPadUpdate_8013DE28(Mechanism *spawn) {
-    u32 base = (u32)(&D_800EC410_game);
+    u32 base = PTOI(u32, (&D_800EC410_game));
     Extra *hi = (Extra *)(base + 0x8000);
     s32 idx;
     Player *player;
@@ -108,7 +108,7 @@ s32 TimeStation_LevelSelectPadUpdate_8013DE28(Mechanism *spawn) {
 // Room 0x5B arcade pad: once TimeStation_CoinCount_8013E2DC's count reaches unk8, standing on it stores unkA as
 // game.arcadeGame and starts exit reason 0x15 (0x1E for game 2), pinning Spike during the fade.
 s32 TimeStation_ArcadePadUpdate_8013DEFC(Mechanism *spawn) {
-    u32 base = (u32)(&D_800EC410_game);
+    u32 base = PTOI(u32, (&D_800EC410_game));
     Extra *hi = (Extra *)(base + 0x8000);
     s32 idx;
 
@@ -142,7 +142,7 @@ s32 TimeStation_ArcadePadUpdate_8013DEFC(Mechanism *spawn) {
 
 // Room 0x58 (SELECT1) pad, object 0x14: standing on it while game.inputLock (0x815A) is not 0xB starts exit reason 0x17 (game mode 0x15, the PocketStation / Memory Card / Monkey Book menu) and pins Spike in place during the fade. Twin of TimeStation_LevelSelectPadUpdate_8013DE28.
 s32 TimeStation_MemCardPadUpdate_8013E014(Mechanism *spawn) {
-    u32 base = (u32)(&D_800EC410_game);
+    u32 base = PTOI(u32, (&D_800EC410_game));
     Extra *hi = (Extra *)(base + 0x8000);
     s32 idx;
     Player *player;

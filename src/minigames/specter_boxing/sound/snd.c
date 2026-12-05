@@ -1006,7 +1006,7 @@ u8 Snd_LookupProgram_80123564(u8 seq) {
         k = p->status & 0xF;
 
         if (p->status < 0xA0
-            && (e = (u8 *)(k * 16 + (s32)D_8016F3D4_sndSeqData),
+            && (e = (u8 *)(k * 16 + PTOI(s32, D_8016F3D4_sndSeqData)),
                 D_8016F3D8_sndProgramTable[e[offsetof(SndSeqFile, ch[0].program)] + 1] == 0xFFFF || D_8016F3D8_sndProgramTable[0] < e[offsetof(SndSeqFile, ch[0].program)]
                 || D_8016F3F0_sndBankHeader->progOff == -1)) {
             seq = 0;
@@ -1014,11 +1014,11 @@ u8 Snd_LookupProgram_80123564(u8 seq) {
             seq = 1;
 
             { u8 *e2;
-            D_80170F40_sndProgram = (u8 *)(D_8016F3F0_sndBankHeader->progOff + (s32)ctrl->bank + D_8016F3D8_sndProgramTable[(e2 = (u8 *)(k * 16 + (s32)D_8016F3D4_sndSeqData))[offsetof(SndSeqFile, ch[0].program)] + 1]);
+            D_80170F40_sndProgram = (u8 *)(D_8016F3F0_sndBankHeader->progOff + PTOI(s32, ctrl->bank)+ D_8016F3D8_sndProgramTable[(e2 = (u8 *)(k * 16 + PTOI(s32, D_8016F3D4_sndSeqData)))[offsetof(SndSeqFile, ch[0].program)] + 1]);
             { u16 *q = &D_8016F3D8_sndProgramTable[e2[offsetof(SndSeqFile, ch[0].program)] + 1];
             D_80170F48_sndCurData = p->data;
             D_80170F4C_sndChannel = &((SndSeqFile *)p->data)->ch[k];
-            D_80170F44_sndTone = ((SndProgram *)(D_8016F3F0_sndBankHeader->progOff + (s32)ctrl->bank + *q))->tones; } }
+            D_80170F44_sndTone = ((SndProgram *)(D_8016F3F0_sndBankHeader->progOff + PTOI(s32, ctrl->bank)+ *q))->tones; } }
         }
     }
 
@@ -1429,7 +1429,7 @@ s32 Snd_FindSEData_801244E0(u8 id, u8 prog, u8 key) {
             D_8016F3D8_sndProgramTable = (u16 *)((u8 *)h + off);
             D_8016F3E0_sndVelocityTable = (u8 *)h + h->velOff;
             hf = t[prog + 1] >> 1;
-            ret = (s32)((u8 *)h + h->seMapOff) + t[key + hf + 1];
+            ret = PTOI(s32, ((u8 *)h + h->seMapOff))+ t[key + hf + 1];
             goto end; // skips the shared ret = 0; an early return or if/else reallocates registers; needed for the byte match
         }
     }
@@ -1569,7 +1569,7 @@ void Snd_CtlModulation_801248FC(u8 seq) {
         for (; i < 0x18; i++) {
             e = &D_8016E370_sndVoices.v[i];
             if (e->isSE == 1) {
-                q = (u8 *)(p->pos + (u32)D_8016F3D4_sndSeqData);
+                q = (u8 *)(p->pos + PTOI(u32, D_8016F3D4_sndSeqData));
                 if ((e->tag == q[3]) && (e->note == q[4]) && (e->bank == p->bank) &&
                     (e->seq == seq) && (e->active == 1)) {
                     tmp = q[2];
@@ -1581,13 +1581,13 @@ void Snd_CtlModulation_801248FC(u8 seq) {
 
         p->pos += 5;
     } else {
-        D_80170F4C_sndChannel->modulation = ((SndCtlEvent *)(p->pos + (u32)D_8016F3D4_sndSeqData))->value;
+        D_80170F4C_sndChannel->modulation = ((SndCtlEvent *)(p->pos + PTOI(u32, D_8016F3D4_sndSeqData)))->value;
 
         for (; i < 0x18; i++) {
             e2 = &D_8016E370_sndVoices.v[i];
             if ((e2->midiCh == (p->status & 0xF)) && (e2->bank == p->bank) &&
                 (e2->seq == seq) && (e2->active == 1)) {
-                tmp2 = ((SndCtlEvent *)(p->pos + (u32)D_8016F3D4_sndSeqData))->value;
+                tmp2 = ((SndCtlEvent *)(p->pos + PTOI(u32, D_8016F3D4_sndSeqData)))->value;
                 e2->vibOn = e2->active;
                 e2->vibDepth = tmp2;
             }
@@ -1606,13 +1606,13 @@ void Snd_CtlVibratoRate_80124ADC(u8 seq) {
 
     p = D_8016F3F8_sndSeqs;
     p = &p[seq];
-    val = 240 / (60 - ((((SndCtlEvent *)(p->pos + (u32)D_8016F3D4_sndSeqData))->value * 58) / 127));
+    val = 240 / (60 - ((((SndCtlEvent *)(p->pos + PTOI(u32, D_8016F3D4_sndSeqData)))->value * 58) / 127));
 
     if (p->sePlaying != 0) {
         for (i = 0; i < 0x18; i++) {
             e = &D_8016E370_sndVoices.v[i];
             if (e->midiCh == (p->status & 0xF)) {
-                q = (u8 *)(p->pos + (u32)D_8016F3D4_sndSeqData);
+                q = (u8 *)(p->pos + PTOI(u32, D_8016F3D4_sndSeqData));
                 if ((e->tag == q[3]) && (e->note == q[4]) && (e->bank == p->bank) &&
                     (e->seq == seq) && (e->active == 1)) {
                     e->vibRate = val;
@@ -1787,9 +1787,9 @@ void Snd_CtlDamper_80125544(u8 seq) {
 
     p = D_8016F3F8_sndSeqs;
     p += seq;
-    D_80170F4C_sndChannel->damper = *(u8 *)(p->pos + (s32)D_8016F3D4_sndSeqData + 2);
+    D_80170F4C_sndChannel->damper = *(u8 *)(p->pos + PTOI(s32, D_8016F3D4_sndSeqData)+ 2);
 
-    if (*(u8 *)(p->pos + (s32)D_8016F3D4_sndSeqData + 2) == 0) {
+    if (*(u8 *)(p->pos + PTOI(s32, D_8016F3D4_sndSeqData)+ 2) == 0) {
         for (i = 0; (i & 0xFF) < 0x18; i++) {
             j = i & 0xFF;
             e = &D_8016E370_sndVoices.v[j];
@@ -2571,7 +2571,7 @@ void Snd_Init_80127078(void) {
     ctrl->rate = 0x3C;
     D_8016F3F4_spuRegs->ctrl = 0xC000;
     Snd_SpinDelay_80123490(2);
-    Snd_QueueSpuWrite_801274E4((u32)&buf, 0x1010, 0x10);
+    Snd_QueueSpuWrite_801274E4(PTOI(u32, &buf), 0x1010, 0x10);
 
     while (Snd_GetDmaBusy_801276D8() != 0) {
     }
@@ -2720,7 +2720,7 @@ s16 Snd_OpenBank_80127710(u32 src, SndBankHdr *hdr, u32 spuAddr) {
     s32 i;
     s32 ret;
 
-    if (!(src & 3) && !((u32)hdr & 3) && spuAddr <= 0x80000 && !(spuAddr & 0xF)) {
+    if (!(src & 3) && !(PTOI(u32, hdr)& 3) && spuAddr <= 0x80000 && !(spuAddr & 0xF)) {
         sampleSize = hdr->sampleSize;
 
         if (hdr->magic == 0x64685353) {
@@ -2792,7 +2792,7 @@ s16 Snd_OpenSeq_801279C0(s16 id, u8 *data) {
 
     // gotos: the shared fail/end exit and the found block placed inside the retry loop
     // set the block layout; early returns and structured loops move them, needed for the byte match
-    if (((s32)data & 3) != 0) {
+    if ((PTOI(s32, data)& 3) != 0) {
         goto fail;
     }
 

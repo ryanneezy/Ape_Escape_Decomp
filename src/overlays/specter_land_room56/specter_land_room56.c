@@ -385,7 +385,7 @@ void SpecterLand_Room56Boss_ClearShards_8013D47C(void) {
 }
 
 void SpecterLand_Room56Boss_SpawnShardBurst_8013D4A4(void *pos) {
-    Vec3u *src = pos;
+    Vec3u *src = (Vec3u *)pos;
     s32 i;
     u16 x;
     u16 y;
@@ -415,7 +415,7 @@ void SpecterLand_Room56Boss_UpdateShards_8013D60C(void) {
     s32 v;
 
     sp->base = D_800E7980_viewMatrix;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     v = 0x18;
     sp->tri[0].v[0].vx = -v;
@@ -542,7 +542,7 @@ void SpecterLand_Room56Boss_Init_8013DAE8(void) {
     Room56BossTipBox *q;
 
     D_800E6A7E_zako0Status = 0;
-    hdr = D_800EC410_game.zakoData;
+    hdr = (ZedHeader *)D_800EC410_game.zakoData;
 
     if (Save_ProgressByte_8009648C(3) == SAVE_PROGRESS_DONE) {
         D_800AF920_bossOff = 1;
@@ -761,7 +761,7 @@ void SpecterLand_Room56Boss_UpdateChargeSparks_8013E22C(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    prim = D_800EC410_game.prim;
+    prim = (LineG2T *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 31; i >= 0; i--) {
@@ -1037,13 +1037,13 @@ void SpecterLand_Room56Boss_UpdateBeams_8013E8D4(void)
           if ((((D_800AE9D0_rand1 = (D_800AE9D0_rand1 * 5) + 1) >> 8) & 3) < 3)
           {
             D_80144BE8_bossCtl.itemDropped = 1;
-            SpecterLand_Room56Boss_DropItem_8013DA54((s32)&s->pos);
+            SpecterLand_Room56Boss_DropItem_8013DA54(PTOI(s32, &s->pos));
           }
 
           if (((D_800AE9D0_rand1 = (D_800AE9D0_rand1 * 5) + 1) >> 8) & 1)
           {
             D_80144BE8_bossCtl.itemDropped = 1;
-            SpecterLand_Room56Boss_DropItem_8013DA54((s32)&s->pos);
+            SpecterLand_Room56Boss_DropItem_8013DA54(PTOI(s32, &s->pos));
           }
         }
 
@@ -1054,7 +1054,7 @@ void SpecterLand_Room56Boss_UpdateBeams_8013E8D4(void)
       }
       else
       {
-        SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450((int)s, (int)D_80144460_bossParts, 0x50, 0x200);
+        SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450(PTOI(int, s), PTOI(int, D_80144460_bossParts), 0x50, 0x200);
       }
         break;
 
@@ -1198,7 +1198,7 @@ void SpecterLand_Room56Boss_UpdateMortars_8013F198(void) {
                 Sound_PlaySE_800878D0(0x4D);
             }
 
-            SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450((int)p, (int)D_80144460_bossParts, 0x80, 0x200);
+            SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450(PTOI(int, p), PTOI(int, D_80144460_bossParts), 0x80, 0x200);
             break;
         case ROOM56_MORTAR_LANDED:
             if (--p->timer == 0) {
@@ -1206,13 +1206,13 @@ void SpecterLand_Room56Boss_UpdateMortars_8013F198(void) {
 
                 if ((((D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1) >> 8) & 1) && D_80144BE8_bossCtl.itemDropped == 0) {
                     D_80144BE8_bossCtl.itemDropped = 1;
-                    SpecterLand_Room56Boss_DropItem_8013DA54((s32)&p->x);
+                    SpecterLand_Room56Boss_DropItem_8013DA54(PTOI(s32, &p->x));
                 }
             }
 
             Effect_SpawnFrom_8006974C(0xCB, (Vec3s *)&p->x, D_80143F00_effectScripts, 0);
             Effect_SpawnFrom_8006974C(0xCC, (Vec3s *)&p->x, D_80143F00_effectScripts, 0);
-            SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450((int)p, (int)D_80144460_bossParts, 0x80, 0x200);
+            SpecterLand_Room56Boss_AddHitSphereNoAttack_8013D450(PTOI(int, p), PTOI(int, D_80144460_bossParts), 0x80, 0x200);
             break;
         }
 
@@ -1412,7 +1412,7 @@ void SpecterLand_Room56Boss_UpdateDrones_8013FAA4(void) {
         o->cur.vy = o->posY;
         o->cur.vz = o->posZ;
         o->animFrame++;
-        r = (Room56BossAnimRange *)(o->animIdx * 4 + (s32)o->anims);
+        r = (Room56BossAnimRange *)(o->animIdx * 4 + PTOI(s32, o->anims));
         if (r->end < o->animFrame) {
             o->animFrame = r->start;
         }
@@ -1425,7 +1425,7 @@ void SpecterLand_Room56Boss_UpdateDrones_8013FAA4(void) {
                 v.vx = o->cur.vx + (((RAND() >> 8) - 0x80) << 3);
                 v.vy = o->cur.vy - ((RAND() >> 5) & 0x7F8);
                 v.vz = ((RAND() >> 5) & 0x7F8) + 0x7D2;
-                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, (s32)&o->cur);
+                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, PTOI(s32, &o->cur));
             }
 
             if ((o->timer & 7) == 0) {
@@ -1459,7 +1459,7 @@ void SpecterLand_Room56Boss_UpdateDrones_8013FAA4(void) {
                 v.vx = o->cur.vx + (((RAND() >> 8) - 0x80) << 1);
                 v.vy = o->cur.vy - (((RAND() >> 8) - 0x80) << 1);
                 v.vz = ((RAND() >> 7) & 0x1FE) + 0xAD2;
-                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, (s32)&o->cur);
+                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, PTOI(s32, &o->cur));
             }
             break;
         case ROOM56_DRONE_STATE_HOVER:
@@ -1503,7 +1503,7 @@ void SpecterLand_Room56Boss_UpdateDrones_8013FAA4(void) {
                 v.vx = o->cur.vx + (((RAND() >> 8) - 0x80) << 1);
                 v.vy = o->cur.vy - (((RAND() >> 8) - 0x80) << 1);
                 v.vz = ((RAND() >> 7) & 0x1FE) + 0xAD2;
-                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, (s32)&o->cur);
+                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&v, PTOI(s32, &o->cur));
             }
 
             if (o->timer == 0x50) {
@@ -1592,7 +1592,7 @@ void SpecterLand_Room56Boss_CopyClutRowBD_80140498(s32 row) {
 
     // empty do/while(0): keeps the global base load out of the prologue saves; needed for the byte match
     do {} while (0);
-    prim = D_800EC410_game.prim;
+    prim = (u8 *)D_800EC410_game.prim;
     buf = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     r.x = 0x200;
     r.y = row + 0xBE;
@@ -1611,7 +1611,7 @@ void SpecterLand_Room56Boss_CopyClutRowC1_80140564(s32 row) {
 
     // empty do/while(0): keeps the global base load out of the prologue saves; needed for the byte match
     do {} while (0);
-    prim = D_800EC410_game.prim;
+    prim = (u8 *)D_800EC410_game.prim;
     buf = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     r.x = 0x200;
     r.y = row + 0xC2;
@@ -1666,7 +1666,7 @@ void SpecterLand_Room56Boss_AdvanceAnim_80140738(void) {
     prev = D_80144BE8_bossCtl.animFrame;
     frame = prev + 1;
     D_80144BE8_bossCtl.animFrame = frame;
-    entry = (Room56BossAnimRange *)((D_80144BE8_bossCtl.anim * 4) + (u32)D_80144BE8_bossCtl.animTable);
+    entry = (Room56BossAnimRange *)((D_80144BE8_bossCtl.anim * 4) + PTOI(u32, D_80144BE8_bossCtl.animTable));
     if (frame == entry->end) {
         D_80144BE8_bossCtl.animPlaying = 0;
     }
@@ -1944,7 +1944,7 @@ void SpecterLand_Room56Boss_Update_80140A60(void) {
             v->vx = pv6->vx + (((u16)RND() >> 8) - 0x80) * 16;
             v->vy = pv6->vy + (((u16)RND() >> 8) - 0x80) * 16;
             v->vz = pv6->vz + (((u16)RND() >> 8) - 0x80) * 16;
-            SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)v, (s32)pv6);
+            SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)v, PTOI(s32, pv6));
             D_80144BE8_bossCtl.flashKind = 1;
             D_80144BE8_bossCtl.flashTimer = ((RND() >> 8) & 7) + 9;
         }
@@ -1971,7 +1971,7 @@ void SpecterLand_Room56Boss_Update_80140A60(void) {
             v->vx = pv7->vx + (((u16)RND() >> 8) - 0x80) * 4;
             v->vy = pv7->vy + (((u16)RND() >> 8) - 0x80) * 4;
             v->vz = pv7->vz + (((u16)RND() >> 8) - 0x80) * 4;
-            SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)v, (s32)pv7);
+            SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)v, PTOI(s32, pv7));
             Sound_PlaySE_800878D0(0x77);
         }
 
@@ -2160,7 +2160,7 @@ void SpecterLand_Room56Boss_Update_80140A60(void) {
             fxOrigin.vz = q->stump.vz + (((u16)RND() >> 8) + 0xFF80);
 
             if (((RND() >> 8) & 7) == 0) {
-                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&fxOrigin, (s32)&q->stump);
+                SpecterLand_Room56Boss_SpawnZap_8013E4D0((Bytes8 *)&fxOrigin, PTOI(s32, &q->stump));
             }
 
             if (!((RND() >> 8) & 1)) {
@@ -2372,7 +2372,7 @@ void SpecterLand_Room56Boss_DrawScreenFlash_80142310(u32 rgb) {
     u32 *ot;
     u8 *p;
 
-    p = D_800EC410_game.prim;
+    p = (u8 *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     tile = (TILE_T *)p;

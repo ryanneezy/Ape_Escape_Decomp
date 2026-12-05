@@ -540,7 +540,7 @@ void ZakoAI_Type40_Update_8013DD40(Zako *obj) {
         obj->flags.w &= ~ZAKO_FLAG_HITTABLE;
         obj->pathIdx = 1;
         obj->flags.w &= ~ZAKO_FLAG_PATH_BACK;
-        Zako_WarpToPathPoint_80058658((int)obj, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
         Zako_FacePathPoint_8005868C(obj, 2);
         ZakoAI_Type40_InitDebris_8013D804();
         obj->anim = 0;
@@ -586,8 +586,8 @@ void ZakoAI_Type40_Update_8013DD40(Zako *obj) {
 // ---- Zako type 0x26 -------------------------------------------------------
 
 void ZakoAI_Type26_LoadModelAtZako_8013DF78(Obj *src, Obj *dst, void *modelId) {
-    Zako_SetTypeModel_80052058((Zako *)dst, (s32)modelId);
-    Zako_GetAnimTable_800520C8((Zako *)dst, (s32)modelId);
+    Zako_SetTypeModel_80052058((Zako *)dst, PTOI(s32, modelId));
+    Zako_GetAnimTable_800520C8((Zako *)dst, PTOI(s32, modelId));
     dst->animFrame = 0;
     dst->u60.h.d = 3;
     dst->u60.blk = src->u60.blk;
@@ -706,7 +706,7 @@ void ZakoAI_Type26_UpdateShots_8013E360(Zako *self) {
                 D_80142270_type26ShotModel[0].dir.vz = p->vz;
                 VectorNormalSS(&D_80142270_type26ShotModel[0].dir, &D_80142270_type26ShotModel[0].dir);
                 ZakoAI_Type26_DrawShot_8013E018(0, 3);
-                self->hit[0] = (s32)Zako_AddHitSphere_8005815C(self, 0x1E, p->x, p->y, p->z, 1, 0x203);
+                self->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(self, 0x1E, p->x, p->y, p->z, 1, 0x203));
             }
         }
     }
@@ -739,7 +739,7 @@ void ZakoAI_Type26_StartEmerge_8013E5E4(Zako *z) {
     z->velY = 0;
     z->velX = 0;
     z->animFrame = frame;
-    ZakoAI_Type26_BurrowEffect_8013E528((int)z);
+    ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, z));
     Obj_TurnToward_8005687C(z, D_800EC2A0_player.posX - z->posX, D_800EC2A0_player.posZ - z->posZ, 0, 0x1000);
 }
 
@@ -784,7 +784,7 @@ void ZakoAI_Type26_Update_8013E778(Zako *a) {
         a->state=ZAKO_T26_STATE_BURROW;
         a->anim=0;
         a->animFrame=a->animTable[0].start;
-        ZakoAI_Type26_BurrowEffect_8013E528((int)a);
+        ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, a));
     }
 
     switch(a->state) {
@@ -835,7 +835,7 @@ void ZakoAI_Type26_Update_8013E778(Zako *a) {
             a->state=ZAKO_T26_STATE_BURROW;
             a->anim=0;
             a->animFrame=a->animTable[0].start;
-            ZakoAI_Type26_BurrowEffect_8013E528((int)a);
+            ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, a));
         }
         break;
     case ZAKO_T26_STATE_FIRE_WINDUP:
@@ -854,7 +854,7 @@ void ZakoAI_Type26_Update_8013E778(Zako *a) {
             a->state=ZAKO_T26_STATE_BURROW;
             a->anim=0;
             a->animFrame=a->animTable[0].start;
-            ZakoAI_Type26_BurrowEffect_8013E528((int)a);
+            ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, a));
         }
         else if(a->animFrame==a->animTable[a->anim].start+20) ZakoAI_Type26_Fire_8013E674(a);
         break;
@@ -876,7 +876,7 @@ void ZakoAI_Type26_Update_8013E778(Zako *a) {
                 a->state=ZAKO_T26_STATE_BURROW;
                 a->anim=0;
                 a->animFrame=a->animTable[0].start;
-                ZakoAI_Type26_BurrowEffect_8013E528((int)a);
+                ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, a));
             }
         }
         break;
@@ -891,7 +891,7 @@ void ZakoAI_Type26_Update_8013E778(Zako *a) {
             a->anim=1;
             a->animFrame=a->animTable[1].start;
             Zako_SetRandomDir_80055D48(a,60,0);
-            ZakoAI_Type26_BurrowEffect_8013E528((int)a);
+            ZakoAI_Type26_BurrowEffect_8013E528(PTOI(int, a));
         }
         break;
     }
@@ -1460,7 +1460,7 @@ s32 Mechanism_DripsInit_8013FFC8(void) {
     u16 t;
 
     D_801426E8_dripCount = 0;
-    hdr = D_800EC410_game.effData;
+    hdr = (EfHdr *)D_800EC410_game.effData;
     entries = (EfEntry *)(hdr + 1);
 
     if (hdr->magic != 0x452E || hdr->unk2 != 0x46) {
@@ -1582,7 +1582,7 @@ s32 Mechanism_DripsUpdate_80140124(void) {
     SetTransMatrix(&D_800E7980_viewMatrix);
     e = D_801422E8_dripSources;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (i = 0; i < D_801426E8_dripCount; i++, e++) {
         if (e->active == 0) {

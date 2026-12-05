@@ -351,7 +351,7 @@ s32 Mechanism_DebrisUpdate_8013D218(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 15; i >= 0; i--) {
@@ -638,8 +638,8 @@ void ZakoAI_Type10_4B_Update_8013E02C(Zako *z) {
         z->drops = 1;
         z->animFrame = z->animTable[0].start;
         z->flags.bits.hasAttach = 1;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C);
-        z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 6, 0x70);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C));
+        z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 6, 0x70));
         Zako_InitOrbit_80055F3C(z, 8);
         z->flags.bits.init = 1;
     }
@@ -1163,7 +1163,7 @@ void ZakoAI_Type6B_FireShots_8013F4C8(Zako *obj) {
             v.vy /= 48;
             v.vz /= 48;
             Obj_PlaySE_80055424(obj, 0x58);
-            EnemyShot_Spawn_80059324((SVECTOR *)a, obj, 1, (s32)&v);
+            EnemyShot_Spawn_80059324((SVECTOR *)a, obj, 1, PTOI(s32, &v));
         } else if (t == 2) {
             Obj_PlaySE_80055424(obj, 0x58);
         }
@@ -1275,7 +1275,7 @@ s32 ZakoAI_Type6B_CheckHit_8013F8BC(Zako *z) {
         }
 
         if (z->homeY + 0x600 < z->posY) {
-            ZakoAI_Type6B_Remove_8013F800((s32)z);
+            ZakoAI_Type6B_Remove_8013F800(PTOI(s32, z));
         }
 
         return 1;
@@ -1384,12 +1384,12 @@ void ZakoAI_Type6B_Init_8013FBDC(Zako *a) {
     a->flags.w |= ZAKO_FLAG_HAS_ATTACH;
 
     p = &D_80144658_type6BLauncherPorts[D_800E7860_zakoGen.live].attach0;
-    a->attach0 = (s32)p;
+    a->attach0 = PTOI(s32, p);
     p->bone = 7;
     ((SubThing *)a->attach0)->vertex = 0x5D;
 
     p = &D_80144658_type6BLauncherPorts[D_800E7860_zakoGen.live].attach1;
-    a->attach1 = (s32)p;
+    a->attach1 = PTOI(s32, p);
     p->bone = 7;
     ((SubThing *)a->attach1)->vertex = 0x5E;
 
@@ -1436,7 +1436,7 @@ void ZakoAI_Type6B_Update_8013FD38(Zako *z) {
         ZakoAI_Type6B_UpdateParts_8013ECCC(z);
 
         if (Obj_Countdown_800558AC(z, -1) == 0) {
-            ZakoAI_Type6B_Remove_8013F800((s32)z);
+            ZakoAI_Type6B_Remove_8013F800(PTOI(s32, z));
         }
         break;
     case ZAKO_T6B_STATE_WAIT:
@@ -1674,7 +1674,7 @@ void ZakoAI_Type08_Fire_80140598(Zako *self) {
 
     vel = &self->velX;
     dir.vz = z >> 4;
-    EnemyShot_Spawn_80059324(vel, self, 2, (s32)&dir);
+    EnemyShot_Spawn_80059324(vel, self, 2, PTOI(s32, &dir));
     Effect_SpawnRings_800702E4(vel, D_8014416C_fireRing, 1, 0, &self->dir);
     Obj_PlaySE_80055424(self, 0xA0);
 }
@@ -1841,7 +1841,7 @@ s32 Mechanism_AllListedOn_80140B7C(AllListedOnObj *self) {
     }
 
     for (i = 0; i < n; i++) {
-        e = (Mechanism *) (D_800F4638_mechanisms + *(s16 *) (i * 2 + (s32) self + 0x10) * sizeof(Mechanism));
+        e = (Mechanism *) (D_800F4638_mechanisms + *(s16 *) (i * 2 + PTOI(s32, self)+ 0x10) * sizeof(Mechanism));
         if (e->state != 1) {
             return 0;
         }
@@ -2623,7 +2623,7 @@ s32 Mechanism_BarrierFlagInit_801423C8(Mechanism *self) {
     s32 st;
     Mechanism *e;
 
-    e = (Mechanism *)((u32)D_800EC410_game.mechanisms + self->unk8 * sizeof(Mechanism));
+    e = (Mechanism *)(PTOI(u32, D_800EC410_game.mechanisms)+ self->unk8 * sizeof(Mechanism));
     st = e->state;
     if (st == TOUCHSWITCH_HIT) {
         self->state = st;
@@ -3307,7 +3307,7 @@ s32 Mechanism_AmbientSEUpdate_80143AEC(AmbientSEUpdateObj *self) {
     Mechanism *p;
 
     if (D_800EC410_game.room == ROOM_AMUSEF1) {
-        p = (Mechanism *)((s32)D_800EC410_game.mechanisms + self->watchEntry * sizeof(Mechanism));
+        p = (Mechanism *)(PTOI(s32, D_800EC410_game.mechanisms)+ self->watchEntry * sizeof(Mechanism));
         if (p->state != SHRINKAWAY_WAIT) {
             if (self->loopSE91 < 0) {
                 self->loopSE91 = Sound_PlayLooped_800879B8(1, 0x91);

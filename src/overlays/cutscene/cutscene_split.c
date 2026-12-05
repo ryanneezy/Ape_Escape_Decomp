@@ -19,7 +19,7 @@ typedef struct Struct8013A020Arg {
     u8 speed;                           // packet data byte 0: split speed
 } Struct8013A020Arg;
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 void Cutscene_CmdSetSplitSpeed_8013A020(Struct8013A020Arg *cmd) {
     u8 speed = cmd->speed;
@@ -40,7 +40,7 @@ void Cutscene_CmdSplitScreen_8013A038(void) {
         D_8013C5F2_splitOffset = D_8013C5F0_splitSpeed;
     }
 
-    s = D_800EC410_game.prim;
+    s = (SPRT *)D_800EC410_game.prim;
     r = (RECT *)&D_800EC410_game.db[D_800EC410_game.bufIdx].disp;
     setlen(s, 4);
     s->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
@@ -54,7 +54,7 @@ void Cutscene_CmdSplitScreen_8013A038(void) {
     // each packet advances the cursor by sizeof() counted in words, so by 4 x the packet's size (0x50 for a SPRT,
     // 0xA0 for a POLY_FT4): both steps in this file are exactly that, and the rest of the space goes unused
     D_800EC410_game.prim = (u32 *)D_800EC410_game.prim + sizeof(SPRT);
-    p = D_800EC410_game.prim;
+    p = (POLY_FT4 *)D_800EC410_game.prim;
     setlen(p, 9);
     p->code = (GPU_CODE_POLY_FT4 | GPU_CODE_SHADE_TEX);
     code = (GPU_CODE_POLY_FT4 | GPU_CODE_SHADE_TEX);
@@ -77,7 +77,7 @@ void Cutscene_CmdSplitScreen_8013A038(void) {
     p->tpage = GetTPage(2, 0, 0, r->y);
     addp(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0], p);
     D_800EC410_game.prim = (u32 *)D_800EC410_game.prim + sizeof(POLY_FT4);
-    s = D_800EC410_game.prim;
+    s = (SPRT *)D_800EC410_game.prim;
     setlen(s, 4);
     s->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     s->x0 = D_8013C5F2_splitOffset + 0xD0;
@@ -88,7 +88,7 @@ void Cutscene_CmdSplitScreen_8013A038(void) {
     s->h = 0x100;
     addp(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0], s);
     D_800EC410_game.prim = (u32 *)D_800EC410_game.prim + sizeof(SPRT);
-    p = D_800EC410_game.prim;
+    p = (POLY_FT4 *)D_800EC410_game.prim;
     setlen(p, 9);
     p->code = code;
     p->x0 = D_8013C5F2_splitOffset + 0xC0;
@@ -111,7 +111,7 @@ void Cutscene_CmdSplitScreen_8013A038(void) {
     p->tpage = tp;
     addp(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0], p);
     D_800EC410_game.prim = (u32 *)D_800EC410_game.prim + sizeof(POLY_FT4);
-    p = D_800EC410_game.prim;
+    p = (POLY_FT4 *)D_800EC410_game.prim;
     setlen(p, 9);
     p->code = code;
     p->x0 = D_8013C5F2_splitOffset + 0xC0;

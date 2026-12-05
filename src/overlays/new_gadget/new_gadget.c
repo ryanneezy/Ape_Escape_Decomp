@@ -144,16 +144,16 @@ extern u32 *D_80138D10_scriptCtlCounterLimits;
 extern void *D_80138D2C_xaTrack;
 s32 D_80138CD0_jitterTimer = 90;
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addpDrawText(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpDrawText(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 static inline u16 rnd(void) {
     D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1;
     return D_800AE9D0_rand1 >> 8;
 }
 
-static inline void addpDrawScanlines(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpDrawScanlines(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 NewGadget_Update_80136954(void);
 void NewGadget_RunScript_801374CC(void);
@@ -456,7 +456,7 @@ s32 NewGadget_Update_80136954(void) {
         base = (Table *)0x80154000;
         pp = &D_800B4E24_roomModels;
         D_800EC410_game.modelTable = ((u8 *)base + base->ent[4].off * 4);
-        D_800EC410_game.modelPlacements = (void *)((s32 *)base + base->ent[5].off + 1);
+        D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[5].off + 1);
         D_800EC410_game.modelCount = ((s32 *)base)[base->ent[5].off];
         *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount << 5);
 
@@ -475,7 +475,7 @@ s32 NewGadget_Update_80136954(void) {
         for (i = 0; i < 2; i++) {
             t = &D_80138D40_models[i];
             Model_Bind_80015AE0((SkinnedModel *)t, (u8 *)base + ((u16 *)base)[i * 2 + 2] * 4);
-            q = (s32 *)(((u16 *)base)[i * 2 + 6] * 4 + (u32)base);
+            q = (s32 *)(((u16 *)base)[i * 2 + 6] * 4 + PTOI(u32, base));
             t->animData = (u32 *)(q + *q + 1);
             t->anims = (AnimRange *)((s32 *)base + ((u16 *)base)[i * 2 + 6] + 1);
             t->animFrame = 0;
@@ -507,7 +507,7 @@ s32 NewGadget_Update_80136954(void) {
         POLY_FT4 *p;
         s32 x, y;
         buf = (OtBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        p = D_800EC410_game.prim;
+        p = (POLY_FT4 *)D_800EC410_game.prim;
 
         if (D_80138CE0_scriptCtl.wipeStep < 6) {
             x = D_80138CE0_scriptCtl.wipeStep * 3 * 64 / 5;
@@ -596,7 +596,7 @@ s32 NewGadget_Update_80136954(void) {
         POLY_FT4 *p;
         s32 x, y;
         buf = (OtBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        p = D_800EC410_game.prim;
+        p = (POLY_FT4 *)D_800EC410_game.prim;
 
         if (D_80138CE0_scriptCtl.wipeStep < 6) {
             x = D_80138CE0_scriptCtl.wipeStep * 3 * 64 / 5;
@@ -774,7 +774,7 @@ void NewGadget_AnimateTexture_801373A0(void) {
     }
 
     if (k != 0) {
-        prim = D_800EC410_game.prim;
+        prim = (u8 *)D_800EC410_game.prim;
         r.w = 0x10;
         r.h = 0x10;
         r.x = 0x230;
@@ -1006,7 +1006,7 @@ done:
             NewGadget_DrawText_80137210(NewGadget_NthString_801361D8(D_80138AEC_strings, e->stringIdx));
             break;
         case 1:
-            NewGadget_PrintBold_80137330((s32)(NewGadget_NthString_801361D8(D_80138AEC_strings, e->stringIdx)));
+            NewGadget_PrintBold_80137330(PTOI(s32, (NewGadget_NthString_801361D8(D_80138AEC_strings, e->stringIdx))));
             break;
         case 2:
             NewGadget_DrawGadget_801380D4();
@@ -1019,7 +1019,7 @@ done:
 // ---- VRAM helpers ---------------------------------------------------------
 
 void NewGadget_AddDrawStp_80137CD0(void) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
 
@@ -1031,7 +1031,7 @@ void NewGadget_AddDrawStp_80137CD0(void) {
 }
 
 void NewGadget_CopyVramTile_80137D48(s32 tile) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
     RECT r;
@@ -1180,7 +1180,7 @@ s32 NewGadget_CenterTextX_801383D4(u8 *text) {
 }
 
 void NewGadget_PlayXA_80138464(void) {
-    Cd_PlayXA_80011F6C((s32)D_80138D2C_xaTrack);
+    Cd_PlayXA_80011F6C(PTOI(s32, D_80138D2C_xaTrack));
 }
 
 void NewGadget_DrawScanlines_8013848C(void) {
@@ -1191,7 +1191,7 @@ void NewGadget_DrawScanlines_8013848C(void) {
     s32 t, lim, off;
     s32 amp;
 
-    p = D_800EC410_game.prim;
+    p = (u8 *)D_800EC410_game.prim;
     r.x = 0;
     r.y = 0xFE;
     r.w = 0x180;

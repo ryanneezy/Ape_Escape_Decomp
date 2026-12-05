@@ -53,7 +53,7 @@ s32 CardMenu_ThreadStart_80141A40(s32 entry) {
     D_80141BB8_threadId = OpenTh(entry, 0x801EFFF0, gp);
     ExitCriticalSection();
     D_80141BBC_threadActive = 1;
-    p = (Entry *) ((s32) D_80141BA0_sysToT->tcb + (u16) D_80141BB8_threadId * sizeof(Entry));
+    p = (Entry *) (PTOI(s32, D_80141BA0_sysToT->tcb)+ (u16) D_80141BB8_threadId * sizeof(Entry));
     p->sr = 0x404;
     tcbSlot = D_80141BA0_sysToT->tcbh;
     D_80141BB4_currentTcbSlot = tcbSlot;

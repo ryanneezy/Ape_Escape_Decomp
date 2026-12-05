@@ -183,11 +183,11 @@ AnimEntry D_8013F58C_iconAnims[] = {
     { 8, 32, 1, 2, 0, 10, 0 }, { 9, 32, 0, 2, 0, 10, 0 }, { 4, 16, 2, 4, 0, 6, 80 }, { 5, 16, 0, 4, 0, 6, 144 },
 };
 
-static inline void addp(OtTag *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(OtTag *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addpPocketDrawCounts(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpPocketDrawCounts(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addpPocketDrawButtonIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpPocketDrawButtonIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 int CardMenu_PocketGetStats_8013C908(void);
 s32 CardMenu_PocketRunDownload_8013C974(void);
@@ -296,7 +296,7 @@ s32 CardMenu_PocketRunDownload_8013C974(void) {
 
     D_800EC410_game.bufIdx = 0;
     CardMenu_PocketStartCheck_8013D1BC();
-    CardMenu_ThreadStart_80141A40((s32)CardMenu_PocketDownloadThread_8013D6A8);
+    CardMenu_ThreadStart_80141A40(PTOI(s32, CardMenu_PocketDownloadThread_8013D6A8));
     D_8013AF8E_fadeState = 0;
     D_8013AF90_fadeLevel = 0x1E;
 
@@ -357,7 +357,7 @@ s32 CardMenu_PocketRunTransfer_8013CB50(void) {
 
     D_800EC410_game.bufIdx = 0;
     CardMenu_PocketStartCheck_8013D1BC();
-    CardMenu_ThreadStart_80141A40((s32)CardMenu_PocketTransferThread_8013D784);
+    CardMenu_ThreadStart_80141A40(PTOI(s32, CardMenu_PocketTransferThread_8013D784));
     D_8013AF90_fadeLevel = 0x1E;
     D_8013AF8E_fadeState = 0;
     D_8013F2B8_transferRow = 0;
@@ -1267,7 +1267,7 @@ s32 CardMenu_PocketDrawIcons_8013E458(void) {
     s32 i;
     s32 t;
 
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
 
     for (i = 0; i < 20; i++) {
         if (D_8013F2CC_pocketIcons[i].row == D_8013F2B8_transferRow && D_8013AF7E_state == CARDMENU_STATE_POCKET_TRANSFER_SCREEN) {
@@ -1292,7 +1292,7 @@ s32 CardMenu_PocketDrawIcons_8013E458(void) {
         {
             u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
             u32 t = getaddr24(ot);
-            setaddr24(ot, (u32)p.b << 8);
+            setaddr24(ot, PTOI(u32, p.b)<< 8);
             setaddr24(p.b, t);
         }
 
@@ -1301,7 +1301,7 @@ s32 CardMenu_PocketDrawIcons_8013E458(void) {
         {
             u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
             u32 t = getaddr24(ot);
-            setaddr24(ot, (u32)p.b << 8);
+            setaddr24(ot, PTOI(u32, p.b)<< 8);
             setaddr24(p.b, t);
         }
 
@@ -1319,7 +1319,7 @@ s32 CardMenu_PocketDrawCounts_8013E628(void) {
     s32 i, j, n, x;
     s16 v;
 
-    p = D_800EC410_game.prim;
+    p = (PocketDrawCountsSprt *)D_800EC410_game.prim;
 
     for (i = 0; i < 12; i++) {
         if (D_8013F484_countItems[i].row == D_8013F2B8_transferRow && D_8013AF7E_state == CARDMENU_STATE_POCKET_TRANSFER_SCREEN) {
@@ -1443,7 +1443,7 @@ s32 CardMenu_PocketAnimateIcons_8013EB4C(void) {
 s32 CardMenu_PocketDrawButtonIcons_8013EC08(void) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
     setlen(t, 4);
     t->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     t->clut = 0x7C5D;
@@ -1483,7 +1483,7 @@ s32 CardMenu_PocketDrawDownloadProgress_8013ED44(void) {
     s32 i;
     s32 v;
 
-    t.sprt = D_800EC410_game.prim;
+    t.sprt = (SPRT *)D_800EC410_game.prim;
     now = VSync(-1);
 
     for (i = 0; i < 10; i++) {

@@ -893,7 +893,7 @@ void RoomGrid_Draw_80043AAC(void) {
     // s + 0x200 as s | 0x200 and the s16 scratch reads stay lhu/sll/sra instead of lh.
     if ((u16)y >> 16) {
         s = (GridDrawScratch *)x;
-        Gfx_EmitDepthCuedGT4_80044F14((s32)s);
+        Gfx_EmitDepthCuedGT4_80044F14(PTOI(s32, s));
     }
 }
 
@@ -933,7 +933,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
 
     switch (m) {
     case 0: {
-        u8 *prim = D_800EC414_gamePrim;
+        u8 *prim = (u8 *)D_800EC414_gamePrim;
 
         if (mask == 0 || s->d0 - s->d1 < 5000) {
             s32 z0, z1, z2, z3, n;
@@ -1040,7 +1040,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
                     u32 *o = s->ot + s->otz;
                     a = getaddr24(o);
                     next = prim + sizeof(FogG4);
-                    setaddr24(o, (u32)next << 8);
+                    setaddr24(o, PTOI(u32, next)<< 8);
                     a = (a >> 8) | 0x0C000000;
                     *(u32 *)next = a;
                 }
@@ -1054,7 +1054,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
                 {
                     u32 *o = s->ot + s->otz;
                     a = getaddr24(o);
-                    setaddr24(o, (u32)prim << 8);
+                    setaddr24(o, PTOI(u32, prim)<< 8);
                     a = (a >> 8) | 0x0C000000;
                     *(u32 *)prim = a;
                 }
@@ -1207,7 +1207,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
         }
     }
     case 1: {
-        u8 *prim = D_800EC414_gamePrim;
+        u8 *prim = (u8 *)D_800EC414_gamePrim;
 
         if (s->d0 < 5000) {
             s32 idx;
@@ -1240,7 +1240,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
 
             {
                 u32 tt = getaddr24(s->ot + idx);
-                setaddr24(s->ot + idx, (u32)prim << 8);
+                setaddr24(s->ot + idx, PTOI(u32, prim)<< 8);
                 setaddr24(prim, tt);
             }
 
@@ -1364,7 +1364,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
         }
     }
     case 2: {
-        u8 *prim = D_800EC414_gamePrim;
+        u8 *prim = (u8 *)D_800EC414_gamePrim;
 
         if (s->d1 < -5000) {
             s32 idx;
@@ -1397,7 +1397,7 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
 
             {
                 u32 tt = getaddr24(s->ot + idx);
-                setaddr24(s->ot + idx, (u32)prim << 8);
+                setaddr24(s->ot + idx, PTOI(u32, prim)<< 8);
                 setaddr24(prim, tt);
             }
 
@@ -1637,7 +1637,7 @@ void Gfx_EmitDepthCuedG4_80045C04(void) {
         ((PolyG4 *)D_800EC410_game.prim)->xy1 = s->v[2].sxy;
         ((PolyG4 *)D_800EC410_game.prim)->xy2 = s->v[3].sxy;
         s->z = CLAMP(s->z, 0, 0xFFF);
-        { u32 *o = D_800EC410_game.db[D_800EC410_game.bufIdx].ot; { u32 _t = getaddr24(&o[s->z]); setaddr24m(&o[s->z], (u32)D_800EC410_game.prim << 8); setaddr24(D_800EC410_game.prim, _t); } }
+        { u32 *o = D_800EC410_game.db[D_800EC410_game.bufIdx].ot; { u32 _t = getaddr24(&o[s->z]); setaddr24m(&o[s->z], PTOI(u32, D_800EC410_game.prim)<< 8); setaddr24(D_800EC410_game.prim, _t); } }
         gte_ldrgb3(&s->cols[s->ci[1]], &s->cols[s->ci[2]], &s->cols[s->ci[3]]);
         s->z = ((s->z - D_800EC060_roomGrid.fogStart) * D_800EC060_roomGrid.fogScale) >> 12;
         s->z = CLAMP(s->z, 0, 0x1000);

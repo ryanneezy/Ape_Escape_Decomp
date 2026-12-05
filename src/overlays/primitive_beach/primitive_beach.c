@@ -550,7 +550,7 @@ void ZakoAI_Type46_Update_8013E090(Zako *obj) {
 
 s32 PrimitiveBeach_AmbientSE_8013E0F4(void) {
     SVECTOR pos;
-    u32 base = (u32)&D_800EC410_game;
+    u32 base = PTOI(u32, &D_800EC410_game);
     Extra *extra;
 
     extra = (Extra *)(base + 0x8000);

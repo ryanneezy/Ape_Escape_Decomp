@@ -158,7 +158,7 @@ s32 Ground_FindFloor_8004D8E0(s32 x, s32 y, s32 z) {
         c38 = 0;
         c44 = 0;
         c40 = 0;
-        D_800B8DB4_groundNodes = D_800EC410_game.floorNodes;
+        D_800B8DB4_groundNodes = (GroundNode *)D_800EC410_game.floorNodes;
         D_800B8DB0_groundGrid = D_800EC410_game.floorGrid;
         gx = (x + hx) / 512;
         gz = (z + hz) / 512;
@@ -238,7 +238,7 @@ s32 Ground_FindFloor_8004D8E0(s32 x, s32 y, s32 z) {
 
     for (;;) {
         for (i = D_800EC410_game.roomObjCount - 1; i >= 0; i--) {
-            o = (RoomObj *)(i * 0x38 + (s32)D_800EC410_game.roomObjs);
+            o = (RoomObj *)(i * 0x38 + PTOI(s32, D_800EC410_game.roomObjs));
             if (!(o->areaMask & mask)) continue;
 
             if (D_800EC410_game.floorIgnoreObj == i) continue;
@@ -1128,7 +1128,7 @@ GroundNode *Ground_FindNode_8004F708(s16 *p) {
 
     return 0;
 start:
-    D_800B8DB4_groundNodes = D_800EC410_game.floorNodes;
+    D_800B8DB4_groundNodes = (GroundNode *)D_800EC410_game.floorNodes;
     D_800B8DB0_groundGrid = D_800EC410_game.floorGrid;
     gx = (p[0] + hx) / 512;
     gz = (p[2] + hz) / 512;
@@ -1139,7 +1139,7 @@ start:
     }
 
     idx = k;
-    n = (GroundNode *)(idx * 20 + (s32)D_800B8DB4_groundNodes);
+    n = (GroundNode *)(idx * 20 + PTOI(s32, D_800B8DB4_groundNodes));
     t = n->y;
     res = 0;
     // goto loop entered at its test: a while/for loop gets rotated and loop.c hoists the
@@ -1160,7 +1160,7 @@ body:
         goto done;
     }
 
-    n = (GroundNode *)(idx * 20 + (s32)D_800B8DB4_groundNodes);
+    n = (GroundNode *)(idx * 20 + PTOI(s32, D_800B8DB4_groundNodes));
     t = n->y;
 test:
     if (y != t) {

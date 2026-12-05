@@ -34,7 +34,7 @@ void Banana_PadCheckPort_801015A4(BananaPad *o, s32 i) {
             *(i + o->state) = BANANA_PAD_STABLE;
         }
 
-        if (o->actAlignPending[i] != 0 && PadSetActAlign_80112174(D_80118CA8_padPortIds[i], (int)D_80118CB0_padActAlign) != 0) {
+        if (o->actAlignPending[i] != 0 && PadSetActAlign_80112174(D_80118CA8_padPortIds[i], PTOI(int, D_80118CB0_padActAlign)) != 0) {
             o->actAlignPending[i] = 0;
         }
         break;
@@ -49,7 +49,7 @@ void Banana_PadCheckPort_801015A4(BananaPad *o, s32 i) {
         Banana_PadSetMainModeWait_80101768(o, D_80118CA8_padPortIds[i], 1, 2);
         *(i + o->state) = 3;
         Banana_PadSetConnected_8010180C(o, i, 1);
-        PadSetAct_801121F4(D_80118CA8_padPortIds[i], (s32)o->motor[i], 2);
+        PadSetAct_801121F4(D_80118CA8_padPortIds[i], PTOI(s32, o->motor[i]), 2);
         o->actAlignPending[i] = 1;
     }
 }

@@ -236,18 +236,18 @@ extern Unk80139E78 *D_80139E78_swirlMesh;
 // code in this file needs it.
 extern UnkF4 D_800F4CF0_itemModels[];
 
-static inline void addpUpdate(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpUpdate(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addpDrawMonkeyIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpDrawMonkeyIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 static inline u16 rnd(void) {
     D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1;
     return D_800AE9D0_rand1 >> 8;
 }
 
-static inline void addpDrawScanlines(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpDrawScanlines(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 Results_Update_801368FC(void);
 void Results_RunScript_801374C4(void);
@@ -586,7 +586,7 @@ s32 Results_Update_801368FC(void) {
         base = (Table *)0x80154000;
         pp = &D_800B4E24_roomModels;
         D_800EC410_game.modelTable = (u8 *)base + base->ent[10].off * 4;
-        D_800EC410_game.modelPlacements = (void *)((s32 *)base + base->ent[11].off + 1);
+        D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[11].off + 1);
         D_800EC410_game.modelCount = ((s32 *)base)[base->ent[11].off];
         *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount << 5);
 
@@ -605,7 +605,7 @@ s32 Results_Update_801368FC(void) {
         for (i = 0; i < 2; i++) {
             t = &D_80139BD0_models[i];
             Model_Bind_80015AE0((SkinnedModel *)t, (u8 *)base + ((u16 *)base)[i * 2 + 2] * 4);
-            q = (s32 *)(((u16 *)base)[i * 2 + 12] * 4 + (u32)base);
+            q = (s32 *)(((u16 *)base)[i * 2 + 12] * 4 + PTOI(u32, base));
             t->animData = (u32 *)(q + *q + 1);
             t->anims = (AnimRange *)((s32 *)base + ((u16 *)base)[i * 2 + 12] + 1);
             t->animFrame = 0;
@@ -657,7 +657,7 @@ s32 Results_Update_801368FC(void) {
         POLY_FT4 *p;
         s32 x, y;
         buf = (OtBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        p = D_800EC410_game.prim;
+        p = (POLY_FT4 *)D_800EC410_game.prim;
 
         if (D_80139B70_scriptCtl.wipeStep < 6) {
             x = D_80139B70_scriptCtl.wipeStep * 3 * 64 / 5;
@@ -751,7 +751,7 @@ s32 Results_Update_801368FC(void) {
         POLY_FT4 *p;
         s32 x, y;
         buf = (OtBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        p = D_800EC410_game.prim;
+        p = (POLY_FT4 *)D_800EC410_game.prim;
 
         if (D_80139B70_scriptCtl.wipeStep < 6) {
             x = D_80139B70_scriptCtl.wipeStep * 3 * 64 / 5;
@@ -863,7 +863,7 @@ s32 Results_Update_801368FC(void) {
 // Draws a glyph string as textured quads scaled to D_80139B70_scriptCtl.scale
 // pixels per glyph (16 = normal size).
 void Results_DrawText_801372CC(u8 *text) {
-    POLY_FT4 *p = D_800EC414_gamePrim;
+    POLY_FT4 *p = (POLY_FT4 *)D_800EC414_gamePrim;
     s32 x = D_80139B70_scriptCtl.x, y = D_80139B70_scriptCtl.y;
     s32 scale = D_80139B70_scriptCtl.scale;
     u32 ch;
@@ -1117,7 +1117,7 @@ done:
             Results_DrawText_801372CC(Results_NthString_801361D8(D_80139980_strings, e->stringIdx));
             break;
         case 1:
-            Results_PrintAtCursor_801373F4((int)(Results_NthString_801361D8(D_80139980_strings, e->stringIdx)));
+            Results_PrintAtCursor_801373F4(PTOI(int, (Results_NthString_801361D8(D_80139980_strings, e->stringIdx))));
             break;
         case 2:
             Results_DrawMonkeyIcons_80137DC0();
@@ -1143,7 +1143,7 @@ done:
 // ---- VRAM helpers ---------------------------------------------------------
 
 void Results_AddDrawStp_80137CA4(void) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
 
@@ -1155,7 +1155,7 @@ void Results_AddDrawStp_80137CA4(void) {
 }
 
 void Results_CopyVramTile_80137D1C(s32 tile) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
     RECT r;
@@ -1179,7 +1179,7 @@ void Results_DrawMonkeyIcons_80137DC0(void) {
     PacketCursor p;
     u32 *ot = &((OtBuf *)D_800EC410_game.db[0].ot)[D_800EC410_game.bufIdx].otTerm;
 
-    p.sprt = D_800EC410_game.prim;
+    p.sprt = (SPRT *)D_800EC410_game.prim;
     n = D_800EC410_game.monkeysCaught;
     for (i = 0; i < n; i++) {
         s32 x, y;
@@ -1261,7 +1261,7 @@ void Results_UpdateModels_80137F48(ScriptModel *arr) {
 void Results_DrawFrame_80138254(s32 x, s32 y, s32 w, s32 h) {
     s32 i, j;
     s32 u, v;
-    SPRT_8 *p = D_800EC410_game.prim;
+    SPRT_8 *p = (SPRT_8 *)D_800EC410_game.prim;
     u32 *ot = D_800EC410_game.ot;
 
     for (j = 0; j < h; j += 8) {
@@ -1300,7 +1300,7 @@ void Results_DrawFrame_80138254(s32 x, s32 y, s32 w, s32 h) {
 }
 
 void Results_DrawBanner_80138368(void) {
-    TpSprt *p = D_800EC410_game.prim;
+    TpSprt *p = (TpSprt *)D_800EC410_game.prim;
     u32 *ot = D_800EC410_game.ot;
     u16 uv, clut;
     s32 mode;
@@ -1351,7 +1351,7 @@ void Results_DrawTimeAttack_8013849C(void) {
     s32 val;
 
     val = D_800EC410_game.stageClock;
-    ptr = TimeAttack_RankTimes_80097F40(D_800EC410_game.stage);
+    ptr = (s16 *)TimeAttack_RankTimes_80097F40(D_800EC410_game.stage);
     D_80139B70_scriptCtl.scale = 0x10;
     D_80139B70_scriptCtl.x = 0x20;
     D_80139B70_scriptCtl.y = 0x4A;
@@ -1411,7 +1411,7 @@ void Results_DrawScanlines_801386B8(void) {
     s32 t, lim, off;
     s32 amp;
 
-    p = D_800EC410_game.prim;
+    p = (u8 *)D_800EC410_game.prim;
     yoff = (D_800EC410_game.bufIdx != 0) << 8;
     r.x = 0;
     r.y = yoff + 0xFE;
@@ -1616,7 +1616,7 @@ void Results_DrawSwirl_80138E74(void) {
     s32 i;
     s32 j;
 
-    poly = D_800EC410_game.prim;
+    poly = (POLY_G4 *)D_800EC410_game.prim;
     src = (*(MESH_POINT **)&D_80139E78_swirlMesh);
     ot = D_800EC410_game.ot + 0xFFF;
     Results_UpdateSwirlColors_80138C78();
@@ -1688,7 +1688,7 @@ void Results_SelectVoiceAndRank_80138F8C(void) {
         }
         break;
     case GAME_MODE_TIME_ATTACK_RESULTS:
-        p = TimeAttack_RankTimes_80097F40(Room_Stage_80010CC0(D_800EC410_game.room));
+        p = (s16 *)TimeAttack_RankTimes_80097F40(Room_Stage_80010CC0(D_800EC410_game.room));
         bestTimeRank = 0;
         clockRank = 0;
 

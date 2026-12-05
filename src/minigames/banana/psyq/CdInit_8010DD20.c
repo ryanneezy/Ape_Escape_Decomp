@@ -23,9 +23,9 @@ s32 CdInit_8010DD20(void) {
         }
     }
 
-    CdSyncCallback_8010DFB4((s32)LibCd_def_cbsync_8010DDA4);
-    CdReadyCallback_8010DFC8((s32)LibCd_def_cbready_8010DDCC);
-    CdReadCallback_80110F58((s32)LibCd_def_cbread_8010DDF4);
+    CdSyncCallback_8010DFB4(PTOI(s32, LibCd_def_cbsync_8010DDA4));
+    CdReadyCallback_8010DFC8(PTOI(s32, LibCd_def_cbready_8010DDCC));
+    CdReadCallback_80110F58(PTOI(s32, LibCd_def_cbread_8010DDF4));
     CdReadMode_80110F6C(0);
     return 1;
 }

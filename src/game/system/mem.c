@@ -28,7 +28,7 @@ u8 *Mem_SmallocFail_8008C428(s32 size);
 int Mem_GetBufBelowBumpPtrVar_8008C0E0(int size) {
     int aligned = (size + 3) >> 2;
     aligned <<= 2;
-    return (int)&D_800DF858_bumpPtr - aligned;
+    return PTOI(int, &D_800DF858_bumpPtr)- aligned;
 }
 
 void Mem_Init_8008C0FC(void) {
@@ -56,7 +56,7 @@ void Mem_Sfree_8008C144(void *ptr) {
     i = 0;
     p = D_800BF750_smallocOwners;
     do {
-        if (*p == (s32)ptr) {
+        if (*p == PTOI(s32, ptr)) {
             *p = 0;
         }
 
@@ -120,7 +120,7 @@ u8 *Mem_BumpAlloc_8008C298(s32 size) {
     u8 *ret;
 
     ptr = D_800DF858_bumpPtr;
-    if ((u32) (ptr + size) > 0x801027FFU) {
+    if (PTOI(u32, (ptr + size))> 0x801027FFU) {
         ret = Mem_Smalloc_8008C17C(size);
     } else {
         D_800DF858_bumpPtr = ptr + (((size + 3) >> 2) * 4);
@@ -146,7 +146,7 @@ void Mem_DebugDrawBlocks_8008C2F4(void) {
     len = 3;
     code = GPU_CODE_LINE_F2;
     ot = (P_TAG *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (LINE_F2 *)D_800EC410_game.prim;
 
     for (; i < 0x40; i++) {
         if (D_800BF750_smallocOwners[i] == 0) {

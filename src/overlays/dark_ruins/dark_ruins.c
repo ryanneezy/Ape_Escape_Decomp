@@ -181,7 +181,7 @@ Zako *ZakoAI_Type67to69_FindTwin_8013D130(Zako *self, s32 type, s32 active) {
 // Called through a cast where the bytes need it: calls that pass no arguments.
 s32 ZakoAI_Type67to69_ParentAlive_8013D1CC(Zako *z) {
     if (z->type == 0x68) {
-        return (s32)ZakoAI_Type67to69_FindTwin_8013D130(z, 0x67, 1);
+        return PTOI(s32, ZakoAI_Type67to69_FindTwin_8013D130(z, 0x67, 1));
     }
 
     return 0;
@@ -366,16 +366,16 @@ void ZakoAI_Type1F_ReturnToStart_8013D764(Zako *self) {
     u16 frame;
     AnimRange *anim;
 
-    pt = self->path;
+    pt = (Unk90 *)self->path;
     if (Zako_MoveToPoint_80055738(self, pt->point0X, pt->point0Y, pt->point0Z, 0xC) != 0) {
-        pt = self->path;
+        pt = (Unk90 *)self->path;
         Obj_TurnToward_8005687C(self, (pt->point1X - self->posX), (pt->point1Z - self->posZ), 0, self->turnSpeed);
         self->state = ZAKO_T1F_STATE_PAUSE;
     }
 
-    ZakoAI_Type1F_Move_8013D738((s32)self);
+    ZakoAI_Type1F_Move_8013D738(PTOI(s32, self));
     frame = self->animFrame + 1;
-    anim = (AnimRange *)(self->anim * 4 + (u32)self->animTable);
+    anim = (AnimRange *)(self->anim * 4 + PTOI(u32, self->animTable));
     self->animFrame = frame;
 
     if (anim->end < frame) {
@@ -420,7 +420,7 @@ void ZakoAI_Type1F_Update_8013D8CC(Zako *obj) {
         obj->animFrame = obj->animTable[0].start;
 
         if (obj->pathLen != 0) {
-            Zako_WarpToPathPoint_80058658((int)obj, 0);
+            Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
             Zako_FacePathPoint_8005868C(obj, 1);
         }
 
@@ -458,7 +458,7 @@ void ZakoAI_Type1F_Update_8013D8CC(Zako *obj) {
         if (Zako_FollowPath_800585F0(obj, 0x32, 0, 1) != 0) {
             ZakoAI_Type1F_StartReturn_8013D6CC(obj);
         } else {
-            ZakoAI_Type1F_Move_8013D738((s32)obj);
+            ZakoAI_Type1F_Move_8013D738(PTOI(s32, obj));
         }
 
         if (Zako_PopHitResult_8005830C(obj, 0) == CONTACT_ATTACK_LANDED) {
@@ -471,7 +471,7 @@ void ZakoAI_Type1F_Update_8013D8CC(Zako *obj) {
         }
         break;
     case ZAKO_T1F_STATE_HIT_SPIKE:
-        ZakoAI_Type1F_RandomSE_8013D6EC((s32)obj);
+        ZakoAI_Type1F_RandomSE_8013D6EC(PTOI(s32, obj));
 
         if (obj->animFrame >= obj->animTable[obj->anim].end) {
             ZakoAI_Type1F_StartReturn_8013D6CC(obj);
@@ -851,11 +851,11 @@ void ZakoAI_Type20_SpawnSegments_8013E74C(Zako *self) {
     pos[0] = self->posX;
     pos[1] = self->posY - 0xAA;
     pos[2] = self->posZ;
-    Zako_SpawnType_80056BE4(0x1A, (s32)pos, self->slot)->unk8F = 0;
+    Zako_SpawnType_80056BE4(0x1A, PTOI(s32, pos), self->slot)->unk8F = 0;
 
     for (i = 0; i < D_800E7860_zakoGen.live - 1; i++) {
         pos[1] -= 0x118;
-        Zako_SpawnType_80056BE4(0x1A, (s32)pos, self->slot)->unk8F = i + 1;
+        Zako_SpawnType_80056BE4(0x1A, PTOI(s32, pos), self->slot)->unk8F = i + 1;
     }
 }
 
@@ -1142,7 +1142,7 @@ void ZakoAI_Type10_4B_Return_8013F19C(Zako *self) {
     }
 
     Zako_ReturnToHomeY_80055BBC(self, 8);
-    ZakoAI_Type10_4B_KeepAboveGround_8013F17C((int)self);
+    ZakoAI_Type10_4B_KeepAboveGround_8013F17C(PTOI(int, self));
 }
 
 void ZakoAI_Type10_4B_Charge_8013F260(Zako *actor) {
@@ -1218,7 +1218,7 @@ void ZakoAI_Type10_4B_Update_8013F408(Zako *actor) {
         case ZAKO_T10_4B_STATE_ORBIT:
             Zako_OrbitHome_80055E8C(actor, 8);
             Zako_ReturnToHomeY_80055BBC(actor, 8);
-            ZakoAI_Type10_4B_KeepAboveGround_8013F17C((int)actor);
+            ZakoAI_Type10_4B_KeepAboveGround_8013F17C(PTOI(int, actor));
 
             if (Obj_Countdown_800558AC(actor, -1) == 0) {
                 if (Zako_SeesPlayer_800567D8(actor, 0x168, -0x1000, 0x400) != 0) {
@@ -1545,7 +1545,7 @@ s32 Mechanism_FanUpdate_8013FC64(Mechanism *c) {
     rot.vy = 0;
     rot.vx = 0;
     rot.vz = (c->unk14 << 12) / 360;
-    node = (RoomModel *)((c->unkC << 5) + (u32)D_800B4E24_roomModels);
+    node = (RoomModel *)((c->unkC << 5) + PTOI(u32, D_800B4E24_roomModels));
     if ((node->model->flags & ROOMMODEL_MATRIX_TYPE_MASK) == ROOMMODEL_TYPE_OWN_MATRIX) {
         RotMatrixZYX(&rot, node->rotOrMtx);
     }

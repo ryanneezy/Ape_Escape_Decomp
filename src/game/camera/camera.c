@@ -298,19 +298,19 @@ void Screen_Darken_800469B0(s32 shade) {
     PrimTile *p;
     OtTagBuf *b;
 
-    p = D_800EC410_game.prim;
+    p = (PrimTile *)D_800EC410_game.prim;
     b = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     p->len = 3;
     p->code = (shade << 16 | shade << 8 | shade) | 0x62000000;
     p->xy = 0;
     p->wh = 0x01000180;
     p->addr = b->ot[0].addr;
-    b->ot[0].addr = (u32)p;
+    b->ot[0].addr = PTOI(u32, p);
     p++;
     p->len = 1;
     p->code = _get_mode(0, 1, getTPage(0, 2, 0, 0));
     p->addr = b->ot[0].addr;
-    b->ot[0].addr = (u32)p;
+    b->ot[0].addr = PTOI(u32, p);
     D_800EC410_game.prim = &p->xy;     // the draw-mode packet is two words long
 }
 
@@ -336,7 +336,7 @@ void Hud_DrawIcon_80046AEC(s32 icon, s32 x, s32 y, s32 semi) {
     semi = (semi != 0);
     code = (semi << 25) | 0x65000000;
     xy = (y << 16) | (x & 0xFFFF);
-    p = D_800EC410_game.prim;
+    p = (PrimSprite *)D_800EC410_game.prim;
     buf = D_800EC410_game.bufIdx;
     p->len = 5;
     p->tpage = (d->tpage & 0x9FF) | tp;
@@ -346,7 +346,7 @@ void Hud_DrawIcon_80046AEC(s32 icon, s32 x, s32 y, s32 semi) {
     p->uvclut = (d->v << 8) | d->u | (d->clut << 16);
     ot = (OtTag *)&D_800EC410_game.db[buf].otTerm;
     p->addr = (p->addr & 0xFF000000) | (*(u32 *)ot & mk);
-    *(u32 *)ot = (*(u32 *)ot & 0xFF000000) | ((u32)p & mk);
+    *(u32 *)ot = (*(u32 *)ot & 0xFF000000) | (PTOI(u32, p)& mk);
     p++;
     D_800EC410_game.prim = p;
 }
@@ -694,8 +694,8 @@ void Camera_InitRoom_80047774(void) {
     D_800E6990_cameraCtl.blend = 0;
     D_800E6990_cameraCtl.blendMode = CAMERA_BLEND_STEP;
     Camera_EndSlingshotAim_8004B530();
-    hdr = D_800EC410_game.cameraData;
-    D_800E6990_cameraCtl.tblBase = (s32)D_800EC410_game.cameraTable;
+    hdr = (CameraFileHeader *)D_800EC410_game.cameraData;
+    D_800E6990_cameraCtl.tblBase = PTOI(s32, D_800EC410_game.cameraTable);
     base = (u8 *)hdr;
     D_800E6990_cameraCtl.tblList = D_800EC410_game.cameraTable->unk8;
 
@@ -906,7 +906,7 @@ void Camera_SetRadarTarget_80047EAC(void) {
 
 void Camera_FocusRadarTarget_80047F00(void) {
     FocusScratch *sp = (FocusScratch *)0x1F800000;
-    Monkey *o = D_800B4E04_radarTarget;
+    Monkey *o = (Monkey *)D_800B4E04_radarTarget;
 
     if (o != 0) {
         D_800E6990_cameraCtl.radarHeightNeg = 0;
@@ -992,7 +992,7 @@ void Camera_UpdateFollow_800482E0(CameraActor *cam) {
     }
 
     if (D_800EC410_game.playerMode == PLAYER_MODE_TANK) {
-        Camera_CallVehicleHook_8004B5B0(1, (int)cam);
+        Camera_CallVehicleHook_8004B5B0(1, PTOI(int, cam));
         return;
     }
 
@@ -1006,7 +1006,7 @@ void Camera_UpdateFollow_800482E0(CameraActor *cam) {
         return;
     }
 
-    if ((Boss_CameraFollow_8005AC48((s32)cam) == 0) && (D_800E69C8_camRadarView != 1)) {
+    if ((Boss_CameraFollow_8005AC48(PTOI(s32, cam)) == 0) && (D_800E69C8_camRadarView != 1)) {
         Camera_FollowStep_80049614(cam, 0);
     }
 }

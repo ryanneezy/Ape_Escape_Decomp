@@ -730,11 +730,11 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
         D_800BF730_sound.bgmSeq = -1;
         D_800BF730_sound.startedBgmSeq = -1;
         D_800EC410_game.soundFile = ov;
-        ov->bgmBankHdr += (s32)ov;
-        ov->stageBankHdr += (s32)ov;
-        ov->bgmSeq += (s32)ov;
-        ov->bgmBankSamples += (s32)ov;
-        ov->stageBankSamples += (s32)ov;
+        ov->bgmBankHdr += PTOI(s32, ov);
+        ov->stageBankHdr += PTOI(s32, ov);
+        ov->bgmSeq += PTOI(s32, ov);
+        ov->bgmBankSamples += PTOI(s32, ov);
+        ov->stageBankSamples += PTOI(s32, ov);
         D_800EC410_game.bgmSeq = ov->bgmSeq;
         handle = Snd_OpenBank_800A1B3C(ov->bgmBankSamples, (SndBankHdr *)ov->bgmBankHdr, 0x41810);
 

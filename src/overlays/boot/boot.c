@@ -331,9 +331,9 @@ s32 Boot_ShowPadNotice_801366FC(void) {
 
     i = 0;
     ctx = &D_800EC410_game;
-    dispBase = (u32)&ctx->db[0].disp;
-    drawBase = (u32)&ctx->db[0].draw;
-    otBase = (u32)ctx->db[0].ot;
+    dispBase = PTOI(u32, &ctx->db[0].disp);
+    drawBase = PTOI(u32, &ctx->db[0].draw);
+    otBase = PTOI(u32, ctx->db[0].ot);
 
     while (1) {
         Pad_Update_80013254(0);

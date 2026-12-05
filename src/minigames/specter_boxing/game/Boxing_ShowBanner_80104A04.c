@@ -28,7 +28,7 @@ s16 D_8012C48C_fightBanner[] = { -32608, -32640, 9, -1, 0 };
 s16 D_8012C498_round1Banner[] = { 93, 112, 10, 0, 0, 100, 26, 203, 112, 10, 0, 26, 24, 26, 0 };
 s16 D_8012C4B8_round2Banner[] = { 93, 112, 10, 0, 0, 100, 26, 203, 112, 10, 24, 26, 24, 26, 0 };
 s16 D_8012C4D8_round3Banner[] = { 93, 112, 10, 0, 0, 100, 26, 203, 112, 10, 48, 26, 24, 26, 0 };
-s32 D_8012C504_bannerLists[] = { (s32)D_8012C48C_fightBanner, (s32)D_8012C498_round1Banner, (s32)D_8012C4B8_round2Banner, (s32)D_8012C4D8_round3Banner };
+s32 D_8012C504_bannerLists[] = { PTOI(s32, D_8012C48C_fightBanner), PTOI(s32, D_8012C498_round1Banner), PTOI(s32, D_8012C4B8_round2Banner), PTOI(s32, D_8012C4D8_round3Banner)};
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
 s32 D_80135D10_bannerSprites = 0;

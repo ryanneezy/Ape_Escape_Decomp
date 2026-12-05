@@ -184,7 +184,7 @@ void ZakoAI_Type4A_Update_8013D368(Zako *z) {
         z->anim = 0;
         z->animFrame = z->animTable[0].start;
         Zako_DisableCollision_80051E54(z);
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
         z->pathIdx = 1;
         z->flags.w &= ~ZAKO_FLAG_PATH_BACK;
@@ -362,7 +362,7 @@ void ZakoAI_Type16_UpdateShots_8013DAFC(void) {
                     e->x += e->vx;
                     e->y += e->vy;
                     e->z += e->vz;
-                    ZakoAI_Type16_DrawShot_8013D9C4((s32)&D_800E6A20_zako[e->owner], (SVECTOR *)e, e->timer);
+                    ZakoAI_Type16_DrawShot_8013D9C4(PTOI(s32, &D_800E6A20_zako[e->owner]), (SVECTOR *)e, e->timer);
                 }
             }
 
@@ -488,7 +488,7 @@ s32 ZakoAI_Type16_CheckHit_8013E058(Zako *z) {
     }
 
     if ((z->contact >> 28) == CONTACT_HIT_BY_ATTACK) {
-        shape = (s32)Collision_GetShape_800721D0((u16)z->contact & CONTACT_NODE_MASK);
+        shape = PTOI(s32, Collision_GetShape_800721D0((u16)z->contact & CONTACT_NODE_MASK));
         Zako_DisableCollision_80051E54(z);
 
         if (Zako_TakeDamage_800525C0(z, (CollisionShape *)shape) != 0) {

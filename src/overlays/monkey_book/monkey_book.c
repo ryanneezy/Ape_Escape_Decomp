@@ -178,11 +178,11 @@ s32 D_80139330_statGlow = 0;
 s32 D_80139334_statGlowDir = 1;
 char D_80138EDC_strTimPmode[] = "Tim Pmode  %d\n";
 
-static inline void addpDrawText(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpDrawText(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addpDrawButtonIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpDrawButtonIcons(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 s32 MonkeyBook_TextWidth_80136120(u8 *str);
 s32 MonkeyBook_Init_80136CC4(void);
@@ -219,7 +219,7 @@ void MonkeyBook_DrawText_80136000(u8 *str, s32 x, s32 y, s32 clutY) {
     SprtT *sprt;
     u8 c;
 
-    prim.b = D_800EC410_game.prim;
+    prim.b = (u8 *)D_800EC410_game.prim;
 
     if (x < 0) {
         x = 0xC0 - MonkeyBook_TextWidth_80136120(str) / 2;
@@ -268,7 +268,7 @@ s32 MonkeyBook_DrawBluePanel_80136160(s32 x, s32 y, s32 w, s32 h) {
     s32 i;
     s32 wm, hm;
 
-    p = D_800EC410_game.prim;
+    p = (POLY_GT4 *)D_800EC410_game.prim;
     ot = D_800EC410_game.ot;
     wm = w - 8;
     hm = h - 8;
@@ -346,7 +346,7 @@ s32 MonkeyBook_DrawPanel_80136554(s32 x, s32 y, s32 w, s32 h) {
     s32 wm = w - 8;
     s32 hm = h - 8;
 
-    p = D_800EC410_game.prim;
+    p = (POLY_FT4 *)D_800EC410_game.prim;
     ot = D_800EC410_game.ot;
 
     for (i = 0; i < 9; i++) {
@@ -663,7 +663,7 @@ s32 MonkeyBook_BuildMonkeyList_80136FF0(void) {
 
     base = (MonParams *)0x80158000;
     first = Stage_FirstRoom_8009772C(D_80139200_stageOrder[D_801391BA_stageIdx]);
-    types = Save_GetRoomMonkeyStates_80096384();
+    types = (u8 *)Save_GetRoomMonkeyStates_80096384();
 
     for (i = 0; i < n; i++) {
         for (j = 0; j < 8; j++) {
@@ -785,8 +785,8 @@ s32 MonkeyBook_ListPage_801374DC(void) {
     s32 b;
     u32 pad;
 
-    a = (s32)MonkeyBook_NthString_80136A88(D_80139108_eraNames, D_801391EC_stageEra[D_801391BA_stageIdx]);
-    b = (s32)MonkeyBook_NthString_80136A88(D_80138FC8_stageNames, D_80139180_stageNameIndex[D_80139200_stageOrder[D_801391BA_stageIdx]]);
+    a = PTOI(s32, MonkeyBook_NthString_80136A88(D_80139108_eraNames, D_801391EC_stageEra[D_801391BA_stageIdx]));
+    b = PTOI(s32, MonkeyBook_NthString_80136A88(D_80138FC8_stageNames, D_80139180_stageNameIndex[D_80139200_stageOrder[D_801391BA_stageIdx]]));
     MonkeyBook_DrawText_80136000((u8 *)a, 0xC0 - MonkeyBook_TextWidth_80136120((u8 *)a) / 2, 0x18, 1);
     MonkeyBook_DrawText_80136000((u8 *)b, 0xC0 - MonkeyBook_TextWidth_80136120((u8 *)b) / 2, 0x2A, 0);
     MonkeyBook_DrawButtonIcons_80137C04();
@@ -886,8 +886,8 @@ s32 MonkeyBook_DetailPage_801378C4(void) {
     s32 i;
     u32 pad;
 
-    a = (s32)MonkeyBook_NthString_80136A88(D_80139108_eraNames, D_801391EC_stageEra[D_801391BA_stageIdx]);
-    b = (s32)MonkeyBook_NthString_80136A88(D_80138FC8_stageNames, D_80139180_stageNameIndex[D_80139200_stageOrder[D_801391BA_stageIdx]]);
+    a = PTOI(s32, MonkeyBook_NthString_80136A88(D_80139108_eraNames, D_801391EC_stageEra[D_801391BA_stageIdx]));
+    b = PTOI(s32, MonkeyBook_NthString_80136A88(D_80138FC8_stageNames, D_80139180_stageNameIndex[D_80139200_stageOrder[D_801391BA_stageIdx]]));
     MonkeyBook_DrawText_80136000((u8 *)a, 0xC0 - MonkeyBook_TextWidth_80136120((u8 *)a) / 2, 0x18, 1);
     MonkeyBook_DrawText_80136000((u8 *)b, 0xC0 - MonkeyBook_TextWidth_80136120((u8 *)b) / 2, 0x2A, 0);
     MonkeyBook_DrawClearMarks_80137D40();
@@ -971,7 +971,7 @@ s32 MonkeyBook_DetailPage_801378C4(void) {
 s32 MonkeyBook_DrawButtonIcons_80137C04(void) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
     setlen(t, 4);
     t->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     t->clut = 0x7C5D;
@@ -1007,7 +1007,7 @@ s32 MonkeyBook_DrawButtonIcons_80137C04(void) {
 s32 MonkeyBook_DrawClearMarks_80137D40(void) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
 
     if (Save_StageStatus_80096660(D_80139200_stageOrder[D_801391BA_stageIdx]) < 2) {
         return 0;
@@ -1057,7 +1057,7 @@ s32 MonkeyBook_DrawMonkeyGrid_80137EF8(void) {
     s32 j;
     DrawMonkeyGridSlot *slot;
 
-    p.b = D_800EC414_gamePrim;
+    p.b = (u8 *)D_800EC414_gamePrim;
 
     if (D_801391BE_stageSlide == 0) {
         off = 0;
@@ -1196,7 +1196,7 @@ s32 MonkeyBook_DrawMonkeyStats_80138428(void) {
     s32 c;
     s32 c2;
 
-    obj = D_80139368_monkeyList[D_801391B0_cursor].ptr;
+    obj = (DrawMonkeyStatsObj *)D_80139368_monkeyList[D_801391B0_cursor].ptr;
     v = (s16)obj->radarStats;
     k = v / 1000;
     MonkeyBook_DrawText_80136000(obj->radarName, 0x10B - MonkeyBook_TextWidth_80136120(obj->radarName) / 2, 0x50, 0);
@@ -1280,7 +1280,7 @@ s32 MonkeyBook_DrawMonkeyStats_80138428(void) {
 s32 MonkeyBook_DrawPortrait_801388A4(void) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
     setlen(t, 4);
     t->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
     t->clut = 0x3F5C;
@@ -1386,7 +1386,7 @@ s32 MonkeyBook_DrawFade_80138C44(void) {
     PacketCursor p;
  s32 tp = getTPage(0, 2, 0, 0);
 
-    p.b = D_800EC414_gamePrim;
+    p.b = (u8 *)D_800EC414_gamePrim;
 
     if ((u16)(D_801391B6_fadeState - 3) < 2) {
         p.tile->r0 = p.tile->g0 = p.tile->b0 = D_801391B8_fadeLevel * 17;
@@ -1403,7 +1403,7 @@ s32 MonkeyBook_DrawFade_80138C44(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)p.b << 8);
+        setaddr24(ot, PTOI(u32, p.b)<< 8);
         setaddr24(p.b, t);
     }
 
@@ -1412,7 +1412,7 @@ s32 MonkeyBook_DrawFade_80138C44(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)p.b << 8);
+        setaddr24(ot, PTOI(u32, p.b)<< 8);
         setaddr24(p.b, t);
     }
 

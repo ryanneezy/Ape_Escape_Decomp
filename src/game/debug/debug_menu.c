@@ -689,7 +689,7 @@ void DebugMenu_Run_8007D590(void) {
                         s32 m;
                         h.x = win->x + win->w + 4;
                         h.y = win->y - 4;
-                        h.items = win->items[win->cursor].value;
+                        h.items = (DebugMenuItem *)win->items[win->cursor].value;
                         n = DebugMenu_AddWindow_8007D338(&h);
 
                         if (win->items[win->cursor].flags == DEBUG_ITEM_SUBWINDOW_LINKED) {
@@ -768,7 +768,7 @@ void DebugMenu_Run_8007D590(void) {
             }
         }
 
-        Ot_SkipEmptyRuns_8001F3C0((u32)D_800EC410_game.db[D_800EC410_game.bufIdx].ot);
+        Ot_SkipEmptyRuns_8001F3C0(PTOI(u32, D_800EC410_game.db[D_800EC410_game.bufIdx].ot));
         DrawSync(0);
         VSync(0);
         PutDrawEnv(&D_800EC410_game.db[idx ^ 1].draw);

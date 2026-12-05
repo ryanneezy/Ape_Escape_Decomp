@@ -18,7 +18,7 @@ extern u32 *D_80116568_otcDmaChcr;
 s32 LibGpu_otc_80109E00(u32 *ot, s32 n) {
     *D_8011656C_dmaDpcr |= 0x08000000;
     *D_80116568_otcDmaChcr = 0;
-    *D_80116560_otcDmaMadr = (u32)&ot[n - 1];
+    *D_80116560_otcDmaMadr = PTOI(u32, &ot[n - 1]);
     *D_80116564_otcDmaBcr = n;
     *D_80116568_otcDmaChcr = 0x11000002;
     LibGpu_set_alarm_8010AE7C();

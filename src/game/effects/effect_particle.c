@@ -251,7 +251,7 @@ void Effect_UpdatePuffs_8006D608(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     scr->seed = D_800AE9D0_rand1;
 
@@ -320,7 +320,7 @@ void Effect_UpdatePuffs_8006D608(void) {
             p->uv2 = ((4 - (e->life >> 1)) * 48) | 0xFE00;
             p->uv3 = ((4 - (e->life >> 1)) * 48 + 0x2F) | 0xFE00;
             p->tag.addr = ot[scr->otz].addr;
-            ot[scr->otz].addr = (u32)p;
+            ot[scr->otz].addr = PTOI(u32, p);
             p++;
         }
 
@@ -380,7 +380,7 @@ void DashHoop_UpdateRingGlow_8006DB58(void) {
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     p = D_800F4F90_hoopRingGlow;
-    prim = D_800EC410_game.prim;
+    prim = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 39; i >= 0; i--, p++) {
@@ -450,7 +450,7 @@ void DashHoop_UpdateRingGlow_8006DB58(void) {
         prim->uv2 = 0x5F00;
         prim->uv3 = 0x5F17;
         prim->tag.addr = ot[scr->otz].addr;
-        ot[scr->otz].addr = (u32)prim;
+        ot[scr->otz].addr = PTOI(u32, prim);
         prim++;
     }
 
@@ -544,7 +544,7 @@ void Effect_UpdateStreaks_8006E220(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p = D_800EC410_game.prim;
+    p = (PolyG3T *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 7; i >= 0; i--) {
@@ -584,7 +584,7 @@ void Effect_UpdateStreaks_8006E220(void) {
                 p->xy1 = scr->sxy[1];
                 p->xy2 = scr->sxy[2];
                 p->tag.addr = ot[scr->otz].addr;
-                ot[scr->otz].addr = (u32)p;
+                ot[scr->otz].addr = PTOI(u32, p);
                 scr->v[0].vx = D_800BAF60_streaks[i].x + s;
                 scr->v[1].vx = D_800BAF60_streaks[i].x - s;
                 scr->v[0].vy = D_800BAF60_streaks[i].y + s;
@@ -662,7 +662,7 @@ void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 c
     baseV = D_800B1C24_sphereTextures[kind & 0xFF].v0;
     du = D_800B1C24_sphereTextures[kind & 0xFF].du;
     dv = D_800B1C24_sphereTextures[kind & 0xFF].dv;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     if (!(kind & 0x100)) {
@@ -697,7 +697,7 @@ void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 c
                 p->uv2 = u | ((nv - 1) << 8);
                 p->uv3 = ((nv - 1) << 8) | (nu - 1);
                 p->tag.addr = ot[scr->otz].addr;
-                ot[scr->otz].addr = (u32)p;
+                ot[scr->otz].addr = PTOI(u32, p);
                 p++;
                 u = nu;
             }
@@ -721,7 +721,7 @@ void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 c
         d = (DrMode *)p;
         setDrawStp(d, 0);
         d->tag.addr = ot[1].addr;
-        ot[1].addr = (u32)d;
+        ot[1].addr = PTOI(u32, d);
         p = (PolyFT4Words *)(d + 1);
 
         for (i = 0; i < 0x84; r2 += 0x15, i += 12) {
@@ -747,7 +747,7 @@ void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 c
                     p->uv2 = (u8)m | ((r2 + 0x14) << 8);
                     p->uv3 = ((r2 + 0x14) << 8) | ((u8)m + 0x14);
                     p->tag.addr = ot[1].addr;
-                    ot[1].addr = (u32)p;
+                    ot[1].addr = PTOI(u32, p);
                     p++;
                 }
             }
@@ -756,7 +756,7 @@ void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 c
         d = (DrMode *)p;
         setDrawStp(d, 1);
         d->tag.addr = ot[1].addr;
-        ot[1].addr = (u32)d;
+        ot[1].addr = PTOI(u32, d);
         p = (PolyFT4Words *)(d + 1);
     }
 
@@ -868,7 +868,7 @@ void Effect_DrawWaterGlows_8006EFE8(void) {
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = 7;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (; i >= 0; i--) {
         if (D_800F4F50_waterGlows[i].life == 0) {
@@ -930,7 +930,7 @@ void Effect_DrawWaterGlows_8006EFE8(void) {
         p->uv2 = 0x2FC0;
         p->uv3 = 0x2FEF;
         p->tag.addr = ot[scr->otz].addr;
-        ot[scr->otz].addr = (u32)p;
+        ot[scr->otz].addr = PTOI(u32, p);
         p++;
     }
 
@@ -1097,7 +1097,7 @@ void Effect_DrawStrip_8006F430(SVECTOR *v, s32 n, TexInfo *tex, s32 k) {
     *pe++ = *sy + b;
     *pe++ = *sx + a;
     *pe++ = *sy - b;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     u0 = tex->u0;
     vv = tex->v0;
@@ -1124,7 +1124,7 @@ void Effect_DrawStrip_8006F430(SVECTOR *v, s32 n, TexInfo *tex, s32 k) {
             p->uv2 = u | ((vv + dv) << 8);
             p->uv3 = nu | ((vv + dv) << 8);
             p->tag.addr = ot[*pz].addr;
-            ot[*pz].addr = (u32)p;
+            ot[*pz].addr = PTOI(u32, p);
             p++;
             u = nu;
         }

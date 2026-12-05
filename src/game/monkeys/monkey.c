@@ -754,9 +754,9 @@ void Monkey_SpawnEnemyShot_80033CEC(s32 kind) {
     dir.vz = D_800B4DB8_monkeyTarget->posZ - D_800B4DC8_curMonkey->posZ;
 
     if (kind == 6) {
-        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, kind, (s32)((void *) (u8) (D_800AECD4_missileLaunchIdx++ % 5)));
+        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, kind, PTOI(s32, ((void *) (u8) (D_800AECD4_missileLaunchIdx++ % 5))));
     } else {
-        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, kind, (s32)&dir);
+        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, kind, PTOI(s32, &dir));
     }
 }
 
@@ -851,7 +851,7 @@ void Monkey_FireGun_80033E6C(s16 kind) {
             Monkey_QueueVoice_80033764(100, 3);
         }
 
-        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, j, (s32)&vel);
+        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, j, PTOI(s32, &vel));
         D_800B4DC8_curMonkey->animFrame = D_800B4DC8_curMonkey->animStart + 1;
         D_800B4DC8_curMonkey->shotsLeft--;
     }
@@ -870,13 +870,13 @@ void Monkey_ThrowRunning_800342BC(s16 slot) {
     pos.vz = m->posZ;
 
     if (slot == 6) {
-        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, 10, (s32)((void *)(Monkey_Rand_80032E50() % 3)));
+        EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, 10, PTOI(s32, ((void *)(Monkey_Rand_80032E50() % 3))));
     } else {
         // dir.vx is written three times; vy/vz go to EnemyShot_Spawn unset
         dir.vx = D_800B4DB8_monkeyTarget->posX - m->posX;
         dir.vx = D_800B4DB8_monkeyTarget->posY - m->posY;
         dir.vx = D_800B4DB8_monkeyTarget->posZ - m->posZ;
-        EnemyShot_Spawn_80059324(&pos, m, 5, (s32)&dir);
+        EnemyShot_Spawn_80059324(&pos, m, 5, PTOI(s32, &dir));
     }
 
     Monkey_QueueVoice_80033764(SE_MONKEY_THROW, 0);
@@ -907,7 +907,7 @@ void Monkey_ThrowCoconut_8003442C(void) {
     dir.vx = D_800B4DB8_monkeyTarget->posX - D_800B4DC8_curMonkey->posX;
     dir.vx = D_800B4DB8_monkeyTarget->posY - D_800B4DC8_curMonkey->posY;
     dir.vx = D_800B4DB8_monkeyTarget->posZ - D_800B4DC8_curMonkey->posZ;
-    EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, 8, (s32)&dir);
+    EnemyShot_Spawn_80059324(&pos, D_800B4DC8_curMonkey, 8, PTOI(s32, &dir));
     Monkey_QueueVoice_80033764(SE_MONKEY_THROW, 0);
     D_800B4DC8_curMonkey->shotsLeft = D_800B4DC8_curMonkey->shotsLeft - 1;
 }
@@ -1499,7 +1499,7 @@ void Monkey_TakeHit_80035BF0(s16 act) {
     hitPos.x = D_800B4DC8_curMonkey->posX;
     hitPos.y = D_800B4DC8_curMonkey->posY - 0x80;
     hitPos.z = D_800B4DC8_curMonkey->posZ;
-    Effect_Hit_8006B42C((s32)&hitPos);
+    Effect_Hit_8006B42C(PTOI(s32, &hitPos));
 }
 
 void Monkey_StartFall_80035D38(void) {
@@ -2022,7 +2022,7 @@ s32 Monkey_TryAttack_8003712C(s16 slot) {
     }
 
     // the set shifted by slot * 8, so attacks[0] is attacks[slot]
-    e = (MonParams *)(D_800B4DC8_curMonkey->id * 0x88 + (u32)D_800B4DB0_monParams + slot * 8);
+    e = (MonParams *)(D_800B4DC8_curMonkey->id * 0x88 + PTOI(u32, D_800B4DB0_monParams)+ slot * 8);
     if (e->attacks[0].count == 0) {
         return 0;
     }

@@ -73,7 +73,7 @@ static inline u16 rnd(void) {
     return D_800AE9D0_rand1 >> 8;
 }
 
-static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 Cutscene_FindText_8013AD08(u32 id);
 void Cutscene_DrawString_8013ADB0(s32 str, s32 color);
@@ -191,7 +191,7 @@ void Cutscene_CmdDrawText_8013AB60(u32 id) {
 
         for (i = 0; i < n; i++) {
             Text_SetPos_8008DE90((max + k), (y + k));
-            Cutscene_DrawString_8013ADB0((s32)(text + j), k ? 0x1F6 : 0x1F0);
+            Cutscene_DrawString_8013ADB0(PTOI(s32, (text + j)), k ? 0x1F6 : 0x1F0);
 
             while (text[j] != 0) {
                 j++;
@@ -315,7 +315,7 @@ void Cutscene_CmdTvScanlines_8013AFC0(void) {
     s32 t, lim, off;
     s32 amp;
 
-    p = D_800EC410_game.prim;
+    p = (u8 *)D_800EC410_game.prim;
     yoff = (D_800EC410_game.bufIdx != 0) << 8;
     r.x = 0;
     r.y = yoff + 0xFE;

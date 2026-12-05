@@ -42,7 +42,7 @@ void Banana_DebugTextInit_801070E4(BananaDebugText *o, s32 tx, s32 ty, s32 cx, s
                 break;
             }
 
-            q = (POLY_FT4 *)(i * sizeof(POLY_FT4) + (s32)o->glyphs[j]);
+            q = (POLY_FT4 *)(i * sizeof(POLY_FT4) + PTOI(s32, o->glyphs[j]));
             setlen(q, 9);
             setcode(q, GPU_CODE_POLY_FT4);
             SetSemiTrans(q, 0);

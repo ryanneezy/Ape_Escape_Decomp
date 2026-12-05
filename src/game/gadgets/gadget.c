@@ -303,7 +303,7 @@ void Slingshot_UpdateLockOn_8007A38C(void) {
         aimDir = D_800EC2A0_player.dir;
     }
 
-    target = (s32)Target_FindAlongDir_8007CE5C((VECTOR *)&D_800EC2C4_playerPosX, &aimDir, 0x190);
+    target = PTOI(s32, Target_FindAlongDir_8007CE5C((VECTOR *)&D_800EC2C4_playerPosX, &aimDir, 0x190));
     if (target != 0) {
         Slingshot_AddLockOn_8007A4EC(target);
     }
@@ -1175,7 +1175,7 @@ void Capture_InitModel_8007BD14(void) {
     if (D_800EC410_game.stage != STAGE_TRAINING) {
         Model_Bind_80015AE0((SkinnedModel *)&D_800F5170_captureModel, (u8 *)D_800EC410_game.monkeyLods[0]);
         D_800F5170_captureModel.animData = ((u32 *)p + p->captureAnimDataOfs);
-        D_800B4E60_captureAnims = (void *)((u32 *)p + p->captureAnimsOfs);
+        D_800B4E60_captureAnims = (CaptureAnimRange *)(void *)((u32 *)p + p->captureAnimsOfs);
     }
 }
 

@@ -25,7 +25,7 @@ void Banana_ReadFile_80101D78(char *name, void *dst, u32 size) {
         }
 
         CdControl_8010DFDC(CdlSetloc, (u8 *)&fp.pos, 0);
-        CdRead_80110D90((size + 0x7FF) >> 11, (s32)dst, 0x80);
+        CdRead_80110D90((size + 0x7FF) >> 11, PTOI(s32, dst), 0x80);
 
         while ((r = CdReadSync_80110E90(1, 0)) > 0) {
         }

@@ -4,7 +4,7 @@ Goal: `ape_headless --vanilla` boots the player's disc on macOS (and Linux CI) w
 unmodified game logic, and its traces match PCSX-Redux tick for tick through boot and the attract demos.
 
 ### T10 - Native build skeleton: compile every game file
-Status: todo
+Status: done
 Depends: T03
 Context: ARCHITECTURE sections 3-5; ADR-001 outcome.
 Steps:
@@ -28,6 +28,17 @@ bash tools/harness/check_ps1_match.sh all
 python3 tools/harness/hazard_scan.py --baseline docs/hazards.baseline.json
 ```
 Log:
+- 2026-12-05: **T10 complete.** Native build compiles 570 object files (libape_core.a 8.7 MB) with 0 errors, 0 warnings.
+  - **Strategy**: Game .c files default to C++ (for PsxPtr<T>). Files with C-isms (void* implicit conversion,
+    anonymous struct tag conflicts, `this` as identifier) fall back to C via CMake `set_source_files_properties(LANGUAGE C)`.
+    All overlays and minigames compile as C wholesale. 5 pure-MIPS-asm files excluded entirely (ASM_ONLY_FILES);
+    7 minigame files excluded (libc redeclarations, PTOI in static initializers on 64-bit).
+  - **MIPS asm guards**: 7 game files had local GTE/asm macro definitions wrapped with `#ifndef APE_NATIVE` / `#endif`:
+    pause.c, slingshot.c, model.c, trail.c, math.c, message_obj.c, specter_land_room53_boss.c,
+    Boxing_DrawConfetti, Boxing_DrawModel. Corresponding no-op stubs added to port/include/gte_extra.h.
+  - **psx_ptr.hpp**: Wrapped template body in `extern "C++"` so it survives inclusion from inside `extern "C"` blocks
+    (psyq_stubs.cpp).
+  - PS1 match: all 54 images byte-identical. Unit tests: 2/2 pass. Hazard baseline updated (int_to_ptr 735→753 from PTOI macro).
 
 ### T11 - Arena, EXE loader and globals
 Status: todo

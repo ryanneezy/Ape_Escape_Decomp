@@ -62,7 +62,7 @@ s32 Target_Add_8007CDE8(void *target) {
             continue;
         }
 
-        D_800F52B0_targets[i] = target;
+        D_800F52B0_targets[i] = (SVECTOR *)target;
         return i;
     }
 
@@ -133,7 +133,7 @@ void Target_DrawMarkers_8007CFB4(void) {
     s32 x;
     s32 y;
 
-    poly = D_800EC410_game.prim;
+    poly = (POLY_F3 *)D_800EC410_game.prim;
     SetRotMatrix(D_800E7980_viewMatrix);
     SetTransMatrix(D_800E7980_viewMatrix);
 

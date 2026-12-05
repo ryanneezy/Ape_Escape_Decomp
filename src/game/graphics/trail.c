@@ -35,6 +35,7 @@ extern void RotTransSV(SVECTOR *, SVECTOR *, SVECTOR *);
 #include "roommodel.h"
 #include "matrix.h"
 
+#ifndef APE_NATIVE
 // Memory-operand forms (offsets folded into the lwc2/swc2), gte_extra.h style
 #define gte_ldv2_m( r0 ) __asm__ volatile (                     \
         "lwc2   $4, %0;"                                        \
@@ -86,6 +87,7 @@ extern void RotTransSV(SVECTOR *, SVECTOR *, SVECTOR *);
 #define gte_ReadGeomScreen_r( r0 ) __asm__ volatile ( \
         "cfc2   %0, $26"                              \
         : "=r"( r0 ) )
+#endif
 
 // A projected vertex as Model_WobbleBelowWater_8001F454 reads it.
 typedef struct ScreenVert {
@@ -249,20 +251,20 @@ ProjSlot D_800AE990_heldGadgetProjSlots[12] = {
 static inline void addPrimAtZ(u32 *ot0, s32 z, void *p) {
     u32 *ot = &ot0[z];
     u32 t = getaddr24(ot);
-    setaddr24m(ot, (u32)p << 8);
+    setaddr24m(ot, PTOI(u32, p)<< 8);
     setaddr24m(p, t);
 }
 
 static inline void addPrim(u32 *ot, void *p) {
     u32 t = getaddr24(ot);
-    setaddr24m(ot, (u32)p << 8);
+    setaddr24m(ot, PTOI(u32, p)<< 8);
     setaddr24m(p, t);
 }
 
 // The debug lines are libgpu.h's LINE_F2.
-static inline void addPrimLine(u32 *ot, LINE_F2 *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addPrimLine(u32 *ot, LINE_F2 *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addPrimGlow(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addPrimGlow(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 // ---- Ordering table and helpers ------------------------------------------
 
@@ -274,13 +276,13 @@ void Ot_SkipEmptyRuns_8001F3C0(u32 ot) {
     base = ot & 0xFFFFFF;
     found = 0;
 
-    for (ptr = (u32 *)(base + 0x3FFC); base < (u32)ptr; ptr--) {
+    for (ptr = (u32 *)(base + 0x3FFC); base < PTOI(u32, ptr); ptr--) {
         if (found == 0) {
-            if ((*ptr & 0xFFFFFF) == (u32)(ptr - 1)) {
+            if ((*ptr & 0xFFFFFF) == PTOI(u32, (ptr - 1))) {
                 found = ptr;
             }
-        } else if ((*ptr & 0xFFFFFF) != (u32)(ptr - 1)) {
-            *found = (*found & 0xFF000000) | ((u32)ptr & 0xFFFFFF);
+        } else if ((*ptr & 0xFFFFFF) != PTOI(u32, (ptr - 1))) {
+            *found = (*found & 0xFF000000) | (PTOI(u32, ptr)& 0xFFFFFF);
             found = 0;
         }
     }
@@ -389,7 +391,7 @@ void Shadow_Draw_8001F624(s32 *pos, s32 floorY, s32 size, s32 rot) {
     w->d.vy = 0;
     w->d.vz = n;
     gte_rtpt_b();
-    p = D_800EC410_game.prim;
+    p = (PolyFT4 *)D_800EC410_game.prim;
     w->e.vx = n;
     w->e.vy = 0;
     w->e.vz = n;
@@ -472,7 +474,7 @@ void Trail_Draw_8001F974(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p = D_800EC410_game.prim;
+    p = (TpagePolyG4 *)D_800EC410_game.prim;
     ot = D_800EC410_game.ot;
 
     while (e->life > 0) {
@@ -589,7 +591,7 @@ void Player_DebugDrawVectors_80020030(void) {
     SVECTOR v;
     LINE_F2 *p;
 
-    p = D_800EC410_game.prim;
+    p = (LINE_F2 *)D_800EC410_game.prim;
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
 
@@ -645,7 +647,7 @@ void Effect_DrawGlowLine_8002022C(SVECTOR *a, SVECTOR *b, s32 w, u32 color) {
     s32 bx, by;
     s32 ax14, ay14, bx12, by12;
 
-    p = D_800EC410_game.prim;
+    p = (TpagePolyG4XY *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     d.vx = b->vx - a->vx;
     d.vy = b->vy - a->vy;

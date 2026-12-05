@@ -188,7 +188,7 @@ s16 Boxing_ModeSelect_8010F348(s16 initial) {
                     Boxing_DrawFrame_80114F98(&b2, D_80135D50_hudOt + 0xD, 0xF);
 
                     if (i == 0 && (D_80135D00_frameCount & 8)) {
-                        Boxing_DrawArrows_80115334(&b2, (s32)(D_80135D50_hudOt + 0xD), 3);
+                        Boxing_DrawArrows_80115334(&b2, PTOI(s32, (D_80135D50_hudOt + 0xD)), 3);
                     }
                 }
             }

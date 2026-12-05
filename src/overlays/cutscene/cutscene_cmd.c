@@ -168,13 +168,13 @@ Quad8 D_8013C560_zoomCorners = {
 };
 s32 D_8013C5A4_zoomCapture = 1;
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addpCmdGradientBg(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpCmdGradientBg(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addpCmdCopyVramRects(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addpCmdCopyVramRects(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addpCmdZoomScreen(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addpCmdZoomScreen(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 static inline void addb(OtBuf *b, void *p) { addpCmdZoomScreen(&b->ot[1], p); }
 
@@ -295,7 +295,7 @@ void Cutscene_CmdCopyVramFrame_8013820C(s32 cmd, Arg *args) {
 
     r = args->r;
     d = args->n;
-    prim = D_800EC410_game.prim;
+    prim = (u8 *)D_800EC410_game.prim;
     D_800EC410_game.prim = prim;
     pos = *(Pos *)&r;
     r.x += (u16)r.w * d;
@@ -334,7 +334,7 @@ void Cutscene_CmdNop_801383CC(void) {
 }
 
 void Cutscene_CmdFadeTile_801383D4(s32 cmd, u8 *args) {
-    u8 *p = D_800EC410_game.prim;
+    u8 *p = (u8 *)D_800EC410_game.prim;
     addp(D_800EC410_game.db[D_800EC410_game.bufIdx].ot, p);
     ((DR_TPAGE *)p)->code[0] = _get_mode(0, 0, getTPage(0, args[3], 0, 0));
     setlen(p, 4);
@@ -394,7 +394,7 @@ void Cutscene_CmdDrawBonedMatrix_8013864C(CutCmdHead *cmd, void *args) {
 }
 
 void Cutscene_CmdGradientBg_801386F0(s32 cmd, u32 *args) {
-    PolyG4 *p = D_800EC410_game.prim;
+    PolyG4 *p = (PolyG4 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
 
@@ -423,7 +423,7 @@ void Cutscene_CmdNop_801387A8(void) {
 }
 
 void Cutscene_CmdCopyVramRects_801387B0(s32 cmd, CmdCopyVramRectsArg *args) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     RECT r;
     s16 ofs;
     s32 f;
@@ -497,7 +497,7 @@ void Cutscene_CmdDrawFixedQuad_80138970(s32 cmd, u16 *packet) {
 
 // Adds one fixed POLY_FT4 (screen 0xDC,0xAA-0x16C,0xCE, uv 0x40,0xC0-0xFF,0xEF, tpage 0x2C, clut 0x3830, grey 0x80) at ot[1]; only caller command 25 during in-game scene 7.
 void Cutscene_DrawFixedQuad_80138A00(void) {
-    POLY_FT4 *p = D_800EC410_game.prim;
+    POLY_FT4 *p = (POLY_FT4 *)D_800EC410_game.prim;
 
     setlen(p, 9);
     p->code = GPU_CODE_POLY_FT4;
@@ -527,7 +527,7 @@ void Cutscene_DrawFixedQuad_80138A00(void) {
         OtTagBuf *buf = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         OtTag *ot = &buf->ot[1];
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)p << 8);
+        setaddr24(ot, PTOI(u32, p)<< 8);
         setaddr24(p, t);
     }
 
@@ -550,7 +550,7 @@ void Cutscene_CmdSpawnEffect_80138AEC(s32 cmd, s16 *args) {
 }
 
 void Cutscene_CmdSetStp_80138B48(void) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     OtTagBuf *buf;
     OtTag *ot;
 
@@ -563,7 +563,7 @@ void Cutscene_CmdSetStp_80138B48(void) {
 
 void Cutscene_CmdOverlayFrontBuffer_80138BC0(void) {
     Game *g = &D_800EC410_game;
-    u8 *p = g->prim;
+    u8 *p = (u8 *)g->prim;
     u8 *q;
     s32 y = g->db[g->bufIdx].disp.disp.y;
 
@@ -754,7 +754,7 @@ void Cutscene_CmdZoomScreen_80139244(s32 cmd, s32 *args) {
     }
 
     g = &D_800EC410_game;
-    p.ft4 = g->prim;
+    p.ft4 = (POLY_FT4 *)g->prim;
     setlen(p.ft4, 9);
     p.ft4->code = (GPU_CODE_POLY_FT4 | GPU_CODE_SHADE_TEX);
     p.ft4->x0 = q.a[0].vx;

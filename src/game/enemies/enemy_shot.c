@@ -152,7 +152,7 @@ s32 EnemyShot_Spawn_80059324(SVECTOR *pos, void *owner, s32 type, s32 param) {
 
         e->timer = 0;
         e->shape = 0;
-        e->owner = (s32)owner;
+        e->owner = PTOI(s32, owner);
         e->x = pos->vx;
         e->y = pos->vy;
         e->z = pos->vz;
@@ -415,7 +415,7 @@ void EnemyShots_Draw_80059B74(void) {
 
         w = e->w * 0x148 / d;
         h = e->h * 0x148 * 0x11D00 / 0x16800 / d;
-        p = D_800EC410_game.prim;
+        p = (PolyFT4Words *)D_800EC410_game.prim;
         x0 = x - w / 2;
         xl = x0 & 0xFFFF; x1 = x0 + w;
         y0 = y - h;
@@ -432,7 +432,7 @@ void EnemyShots_Draw_80059B74(void) {
         p->uv2 = e->u | ((e->v + e->h) << 8);
         p->uv3 = ((e->v + e->h) << 8) | (e->u + e->w);
         p->tag.addr = ot[d].addr;
-        ot[d].addr = (u32)p;
+        ot[d].addr = PTOI(u32, p);
         p++; D_800EC410_game.prim = p;
     }
 }

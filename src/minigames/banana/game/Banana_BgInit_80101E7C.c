@@ -86,7 +86,7 @@ void Banana_BgInit_80101E7C(BananaBg *o) {
 
     for (i = 0; ({ s32 t = i; t < 2; }); i++) {
         for (j = 0; j < 7; j++) {
-            p = (POLY_FT4 *)(j * 0x28 + (i * 0x118 + (s32)o));
+            p = (POLY_FT4 *)(j * 0x28 + (i * 0x118 + PTOI(s32, o)));
             setlen(p, 9);
             p->code = GPU_CODE_POLY_FT4;
             SetSemiTrans(p, 0);

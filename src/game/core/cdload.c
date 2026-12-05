@@ -432,7 +432,7 @@ s32 Game_ResetActors_80010B50(s32 room) {
 
     buf = (void *)Mem_GetBufBelowBumpPtrVar_8008C0E0(0x7800);
     D_800A8B30_demoInput = buf;
-    D_800A8290_rooms[room].files[3].dest = (s32)buf;
+    D_800A8290_rooms[room].files[3].dest = PTOI(s32, buf);
     i = 0;
     m = D_800E55C0_monkeys;
 
@@ -520,7 +520,7 @@ s32 Room_CheckTriggerZones_80010D80(s32 mode) {
         return -1;
     }
 
-    zones = D_800EC410_game.triggerZones;
+    zones = (TriggerZone *)D_800EC410_game.triggerZones;
     // dead store (the loop sets z first); it changes the register allocation; needed for the byte match
     z = zones;
 
@@ -682,7 +682,7 @@ s32 Cd_ReadSectors_800113CC(s32 file, s32 sector, u32 count, void *dst) {
     Cd_FilePos_80012C0C(&pos, file);
     CdIntToPos(CdPosToInt(&pos) + sector, &pos);
     req.pos = pos.pos;
-    req.dest = (s32)dst;
+    req.dest = PTOI(s32, dst);
     req.sectors = count;
     Cd_Queue_80012360(CdlSetmode, &D_800E3950_cd.mode, D_800E3950_cd.result, 0);
     Cd_Queue_80012360(CdlSetloc, &req, D_800E3950_cd.result, 0);
@@ -767,9 +767,9 @@ s32 Load_Poll_800116C0(void) {
     LoadEntry *e2;
 
     if (D_800E3950_cd.state == CD_STATE_IDLE) {
-        e = (LoadEntry *)((D_800E3950_cd.listIdx * 8) + (u32)D_800E3950_cd.list);
+        e = (LoadEntry *)((D_800E3950_cd.listIdx * 8) + PTOI(u32, D_800E3950_cd.list));
         Load_HandleFile_80011970(e->kind, e->dest);
-        e2 = (LoadEntry *)((++D_800E3950_cd.listIdx * 8) + (u32)D_800E3950_cd.list);
+        e2 = (LoadEntry *)((++D_800E3950_cd.listIdx * 8) + PTOI(u32, D_800E3950_cd.list));
         if (e2->kind < 0) {
             D_800E3950_cd.loadEnd = D_800E3950_cd.readPtr;
             return -1;
@@ -1166,7 +1166,7 @@ s32 Cd_Queue_80012360(u8 cmd, void *args, void *result, u8 *flag) {
         }
     }
 
-    D_800E3950_cd.q[D_800E3950_cd.head].result = (s32)result;
+    D_800E3950_cd.q[D_800E3950_cd.head].result = PTOI(s32, result);
     D_800E3950_cd.q[D_800E3950_cd.head].flag = flag;
     D_800E3950_cd.head = (D_800E3950_cd.head + 1) % 16;
 

@@ -88,7 +88,7 @@ void Banana_DancerInit_80102334(BananaDancer *o, s32 x, s32 y) {
         for (j = 0; j < 6; j++) {
             o->off[j].x = 0;
             o->off[j].y = 0;
-            p = (POLY_FT4 *)(j * 0x28 + (i * 0xF0 + (s32)o));
+            p = (POLY_FT4 *)(j * 0x28 + (i * 0xF0 + PTOI(s32, o)));
             setlen(p, 9);
             p->code = GPU_CODE_POLY_FT4;
             SetSemiTrans(p, 0);

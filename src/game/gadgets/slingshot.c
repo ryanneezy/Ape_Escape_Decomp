@@ -27,11 +27,13 @@ extern s16 D_800F5204_slingPouchSet;
 extern SVECTOR D_800F51EC_slingForkL;
 extern SVECTOR D_800F51F4_slingPouch;
 
+#ifndef APE_NATIVE
 // IR1..IR3 read one at a time -- local, gte_extra.h style
 #define gte_ReadIR1( r0 ) __asm__ volatile ( "mfc2   %0, $9" : "=r"( r0 ) )
 #define gte_ReadIR2( r0 ) __asm__ volatile ( "mfc2   %0, $10" : "=r"( r0 ) )
 #define gte_ReadIR3( r0 ) __asm__ volatile ( "mfc2   %0, $11" : "=r"( r0 ) )
 #define gte_ReadSZ2( r0 ) __asm__ volatile ( "mfc2   %0, $18" : "=r"( r0 ) )
+#endif
 
 // The Slingshot band: a gouraud line through three points (fork L, pouch, fork R), terminated.
 typedef struct {
@@ -128,7 +130,7 @@ void Slingshot_UpdateGadget_8009AE40(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p = D_800EC410_game.prim;
+    p = (LineG3 *)D_800EC410_game.prim;
     gte_ldv3(&D_800F51EC_slingForkL, &D_800F51F4_slingPouch, &D_800F51E0_gadgets.u.slingshot.forkR);
     gte_rtpt();
     p->c0.w = 0x667788;
@@ -143,7 +145,7 @@ void Slingshot_UpdateGadget_8009AE40(void) {
     if (z < 0xA40) {
         gte_stsxy3(&p->xy0, &p->xy1, &p->xy2);
         p->tag.addr = (*(OtTag *)((u8 *)(D_800EC410_game.db[0].ot + (z >> 2)) + D_800EC410_game.bufIdx * sizeof(DrawBuffer))).addr;
-        (*(OtTag *)((u8 *)(D_800EC410_game.db[0].ot + (z >> 2)) + D_800EC410_game.bufIdx * sizeof(DrawBuffer))).addr = (u32)p;
+        (*(OtTag *)((u8 *)(D_800EC410_game.db[0].ot + (z >> 2)) + D_800EC410_game.bufIdx * sizeof(DrawBuffer))).addr = PTOI(u32, p);
         p++;
         D_800EC410_game.prim = p;
     }

@@ -113,7 +113,7 @@ void Countdown_Draw_800984C8(void) {
 
     n = 4;
     sz = D_800E0880_countdown.extraSize;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = (P_TAG *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     do {
@@ -154,7 +154,7 @@ void Countdown_Draw_800984C8(void) {
         p->uv3 = ((D_800E0880_countdown.v + D_800E0880_countdown.h) << 8) | (D_800E0880_countdown.u + D_800E0880_countdown.w);
         sz >>= 1;
         p->tag.addr = ot->addr;
-        ot->addr = (u32)p;
+        ot->addr = PTOI(u32, p);
         p++;
 
         if (sz == 0) {

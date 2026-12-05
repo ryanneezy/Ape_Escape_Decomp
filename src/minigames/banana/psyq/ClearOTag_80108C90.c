@@ -24,13 +24,13 @@ u32 *ClearOTag_80108C90(u32 *ot, s32 n) {
     }
     while (--n) {
         ((OtTag *)ot)->len = 0;
-        ((OtTag *)ot)->addr = (u32)(ot + 1);
+        ((OtTag *)ot)->addr = PTOI(u32, (ot + 1));
         ot++;
     }
 
     t = &D_80116508_nop2;
-    *t = ((u32)&D_801164F4_otTermNop & 0xFFFFFF) | 0x04000000;
-    *ot = (u32)t & 0xFFFFFF;
+    *t = (PTOI(u32, &D_801164F4_otTermNop)& 0xFFFFFF) | 0x04000000;
+    *ot = PTOI(u32, t)& 0xFFFFFF;
     return ot;
 }
 
@@ -44,8 +44,8 @@ u32 *ClearOTagR_80108D58(u32 *ot, s32 n) {
 
     D_80116440_gpuJtbPtr->otc(ot, n);
     t = &D_80116508_nop2;
-    *t = ((u32)&D_801164F4_otTermNop & 0xFFFFFF) | 0x04000000;
-    *ot = (u32)t & 0xFFFFFF;
+    *t = (PTOI(u32, &D_801164F4_otTermNop)& 0xFFFFFF) | 0x04000000;
+    *ot = PTOI(u32, t)& 0xFFFFFF;
     return ot;
 }
 

@@ -114,7 +114,6 @@
   },
   "src/game/collision/collision.c": {
    "int_to_ptr": 2,
-   "ptr_to_int": 4,
    "scratchpad": 37
   },
   "src/game/collision/ground.c": {
@@ -133,7 +132,6 @@
    "int_to_ptr": 2,
    "ot_24bit_link": 2,
    "psyq_hw_call": 29,
-   "ptr_to_int": 2,
    "vsync_wait": 2
   },
   "src/game/core/ingame.c": {
@@ -154,6 +152,7 @@
   },
   "src/game/debug/debug_menu.c": {
    "extern_asm_data": 1,
+   "int_to_ptr": 1,
    "psyq_hw_call": 6,
    "vsync_wait": 1
   },
@@ -200,11 +199,10 @@
   },
   "src/game/enemies/zako_debug.c": {
    "gte_macro": 7,
-   "int_to_ptr": 13
+   "int_to_ptr": 14
   },
   "src/game/enemies/zako_util.c": {
    "int_to_ptr": 4,
-   "ptr_to_int": 1,
    "scratchpad": 1
   },
   "src/game/gadgets/gadget.c": {
@@ -289,7 +287,6 @@
    "extern_asm_data": 2,
    "int_to_ptr": 7,
    "psyq_hw_call": 1,
-   "ptr_to_int": 5,
    "scratchpad": 1,
    "vsync_wait": 1
   },
@@ -299,7 +296,6 @@
    "int_to_ptr": 12,
    "ot_24bit_link": 1,
    "psyq_hw_call": 3,
-   "ptr_to_int": 1,
    "scratchpad": 80
   },
   "src/game/rooms/room_area.c": {
@@ -312,7 +308,6 @@
    "fixed_ram_literal": 10,
    "int_to_ptr": 29,
    "ot_24bit_link": 2,
-   "ptr_to_int": 1,
    "scratchpad": 1
   },
   "src/game/rooms/room_obj.c": {
@@ -335,8 +330,7 @@
    "extern_asm_data": 2,
    "hw_register": 11,
    "int_to_ptr": 34,
-   "psyq_hw_call": 10,
-   "ptr_to_int": 1
+   "psyq_hw_call": 10
   },
   "src/game/sound/sound.c": {
    "extern_asm_data": 4,
@@ -346,8 +340,7 @@
    "vsync_wait": 5
   },
   "src/game/system/mem.c": {
-   "fixed_ram_literal": 1,
-   "ptr_to_int": 1
+   "fixed_ram_literal": 1
   },
   "src/game/system/pad.c": {
    "extern_asm_data": 2,
@@ -357,7 +350,7 @@
   "src/game/ui/hud.c": {
    "extern_asm_data": 3,
    "gte_macro": 9,
-   "int_to_ptr": 9,
+   "int_to_ptr": 10,
    "psyq_hw_call": 7,
    "scratchpad": 2
   },
@@ -421,7 +414,6 @@
   },
   "src/minigames/banana/game/Banana_Main_80100DB8.c": {
    "psyq_hw_call": 7,
-   "ptr_to_int": 1,
    "vsync_wait": 1
   },
   "src/minigames/banana/game/Banana_PadSetMainModeWait_80101768.c": {
@@ -438,8 +430,7 @@
    "psyq_hw_call": 1
   },
   "src/minigames/banana/game/game.c": {
-   "int_to_ptr": 9,
-   "ptr_to_int": 2
+   "int_to_ptr": 9
   },
   "src/minigames/banana/psyq/CD_initintr_8010F6BC.c": {
    "extern_asm_data": 1,
@@ -460,8 +451,7 @@
    "vsync_wait": 1
   },
   "src/minigames/banana/psyq/ClearOTag_80108C90.c": {
-   "ot_24bit_link": 4,
-   "ptr_to_int": 2
+   "ot_24bit_link": 4
   },
   "src/minigames/banana/psyq/DrawOTag2_8010B3B0.c": {
    "psyq_hw_call": 2,
@@ -501,8 +491,7 @@
    "vsync_wait": 1
   },
   "src/minigames/banana/psyq/LibGpu_otc_80109E00.c": {
-   "extern_asm_data": 1,
-   "ptr_to_int": 1
+   "extern_asm_data": 1
   },
   "src/minigames/banana/psyq/LibGpu_param_8010A68C.c": {
    "ot_24bit_link": 1
@@ -513,9 +502,6 @@
   },
   "src/minigames/banana/psyq/LibGpu_version_8010AFF4.c": {
    "ot_24bit_link": 1
-  },
-  "src/minigames/banana/psyq/LibPad_intFuncData_80113A08.c": {
-   "ptr_to_int": 1
   },
   "src/minigames/banana/psyq/LibPad_padGetActSize_80113030.c": {
    "int_to_ptr": 1
@@ -553,8 +539,7 @@
   "src/minigames/banana/psyq/ResetGraph_801084F0.c": {
    "extern_asm_data": 1,
    "ot_24bit_link": 1,
-   "psyq_hw_call": 2,
-   "ptr_to_int": 1
+   "psyq_hw_call": 2
   },
   "src/minigames/banana/psyq/SetDispMask_801087D4.c": {
    "psyq_hw_call": 1
@@ -746,8 +731,7 @@
    "extern_asm_data": 1,
    "hw_register": 11,
    "int_to_ptr": 27,
-   "psyq_hw_call": 11,
-   "ptr_to_int": 1
+   "psyq_hw_call": 11
   },
   "src/minigames/specter_boxing/game/Boxing_AdviceScreen_8010FAD8.c": {
    "psyq_hw_call": 5,
@@ -781,7 +765,7 @@
   },
   "src/minigames/specter_boxing/game/Boxing_DrawBoxer_80101620.c": {
    "gte_macro": 25,
-   "int_to_ptr": 4,
+   "int_to_ptr": 5,
    "scratchpad": 1
   },
   "src/minigames/specter_boxing/game/Boxing_DrawConfetti_80104434.c": {
@@ -908,14 +892,12 @@
    "extern_asm_data": 1,
    "hw_register": 11,
    "int_to_ptr": 30,
-   "psyq_hw_call": 10,
-   "ptr_to_int": 1
+   "psyq_hw_call": 10
   },
   "src/overlays/boot/boot.c": {
    "fixed_ram_literal": 3,
    "int_to_ptr": 7,
    "psyq_hw_call": 54,
-   "ptr_to_int": 2,
    "vsync_wait": 15
   },
   "src/overlays/boot/boot_modchip.c": {
@@ -927,7 +909,7 @@
    "extern_asm_data": 2,
    "fixed_ram_literal": 3,
    "gte_macro": 6,
-   "int_to_ptr": 9,
+   "int_to_ptr": 11,
    "psyq_hw_call": 41,
    "scratchpad": 6,
    "vsync_wait": 4
@@ -950,7 +932,7 @@
   },
   "src/overlays/cutscene/cutscene_cmd.c": {
    "extern_asm_data": 2,
-   "int_to_ptr": 8
+   "int_to_ptr": 10
   },
   "src/overlays/cutscene/cutscene_glow.c": {
    "gte_macro": 4,
@@ -970,7 +952,6 @@
    "fixed_ram_literal": 11,
    "int_to_ptr": 4,
    "psyq_hw_call": 102,
-   "ptr_to_int": 16,
    "scratchpad": 1,
    "vsync_wait": 12
   },
@@ -998,7 +979,7 @@
    "vsync_wait": 1
   },
   "src/overlays/dark_ruins/dark_ruins.c": {
-   "int_to_ptr": 1
+   "int_to_ptr": 3
   },
   "src/overlays/demo_room/demo_room.c": {
    "psyq_hw_call": 2,
@@ -1006,13 +987,11 @@
   },
   "src/overlays/dexters_island/dexters_island.c": {
    "extern_asm_data": 2,
-   "int_to_ptr": 17,
-   "ptr_to_int": 2,
+   "int_to_ptr": 18,
    "scratchpad": 5
   },
   "src/overlays/dinosaur_valley/dinosaur_valley.c": {
    "int_to_ptr": 8,
-   "ptr_to_int": 1,
    "scratchpad": 1
   },
   "src/overlays/final_get/final_get.c": {
@@ -1020,7 +999,6 @@
    "gte_macro": 23,
    "int_to_ptr": 3,
    "ot_24bit_link": 1,
-   "ptr_to_int": 6,
    "scratchpad": 6
   },
   "src/overlays/fmv_player/fmv_movie.c": {
@@ -1063,7 +1041,7 @@
   },
   "src/overlays/jungle_river/jungle_river.c": {
    "gte_macro": 7,
-   "int_to_ptr": 4,
+   "int_to_ptr": 7,
    "scratchpad": 6
   },
   "src/overlays/level_select/level_select.c": {
@@ -1133,13 +1111,11 @@
   },
   "src/overlays/primitive_beach/primitive_beach.c": {
    "int_to_ptr": 1,
-   "ptr_to_int": 1,
    "scratchpad": 3
   },
   "src/overlays/primitive_ocean/primitive_ocean.c": {
    "gte_macro": 4,
    "int_to_ptr": 5,
-   "ptr_to_int": 1,
    "scratchpad": 1
   },
   "src/overlays/raining_lake/raining_lake.c": {
@@ -1164,20 +1140,17 @@
    "extern_asm_data": 2,
    "gte_macro": 12,
    "int_to_ptr": 4,
-   "ptr_to_int": 6,
    "scratchpad": 3
   },
   "src/overlays/specter_land_room47/specter_land_room47.c": {
    "extern_asm_data": 1,
    "int_to_ptr": 3,
-   "ptr_to_int": 1,
    "scratchpad": 2
   },
   "src/overlays/specter_land_room51/specter_land_room51.c": {
    "extern_asm_data": 1,
    "gte_macro": 4,
-   "int_to_ptr": 5,
-   "ptr_to_int": 2,
+   "int_to_ptr": 6,
    "scratchpad": 1
   },
   "src/overlays/specter_land_room53/specter_land_room53_boss.c": {
@@ -1185,7 +1158,6 @@
    "gte_macro": 17,
    "inline_asm": 3,
    "int_to_ptr": 14,
-   "ptr_to_int": 1,
    "scratchpad": 7
   },
   "src/overlays/specter_land_room53/specter_land_room53_mechanism.c": {
@@ -1197,7 +1169,6 @@
    "extern_asm_data": 17,
    "gte_macro": 19,
    "int_to_ptr": 16,
-   "ptr_to_int": 7,
    "scratchpad": 4
   },
   "src/overlays/specter_land_rooms48_4c/specter_land_rooms48_4c.c": {
@@ -1208,7 +1179,6 @@
    "extern_asm_data": 3,
    "gte_macro": 4,
    "int_to_ptr": 16,
-   "ptr_to_int": 2,
    "scratchpad": 2
   },
   "src/overlays/specters_factory_rooms38_3a/specters_factory_rooms38_3a.c": {
@@ -1228,6 +1198,7 @@
    "vsync_wait": 2
   },
   "src/overlays/the_great_wall/the_great_wall.c": {
+   "int_to_ptr": 2,
    "scratchpad": 2
   },
   "src/overlays/time_station/time_station.c": {
@@ -1236,27 +1207,23 @@
   "src/overlays/title/title.c": {
    "extern_asm_data": 3,
    "fixed_ram_literal": 1,
-   "int_to_ptr": 7,
+   "int_to_ptr": 8,
    "psyq_hw_call": 14,
-   "ptr_to_int": 1,
    "scratchpad": 1,
    "vsync_wait": 4
   },
   "src/overlays/tranquil_temple/tranquil_temple.c": {
-   "int_to_ptr": 3,
-   "ptr_to_int": 1
+   "int_to_ptr": 3
   },
   "src/overlays/trick_castle/trick_castle.c": {
    "extern_asm_data": 2,
    "gte_macro": 11,
-   "int_to_ptr": 16,
-   "ptr_to_int": 1
+   "int_to_ptr": 16
   },
   "src/overlays/tv_tower_room44/tv_tower_boss.c": {
    "extern_asm_data": 2,
    "gte_macro": 19,
    "int_to_ptr": 6,
-   "ptr_to_int": 6,
    "scratchpad": 14
   },
   "src/overlays/tv_tower_rooms3f_43/tv_tower_rooms3f_43.c": {
@@ -1280,10 +1247,10 @@
   "gte_macro": 1938,
   "hw_register": 38,
   "inline_asm": 413,
-  "int_to_ptr": 735,
+  "int_to_ptr": 753,
   "ot_24bit_link": 38,
   "psyq_hw_call": 1246,
-  "ptr_to_int": 84,
+  "ptr_to_int": 1,
   "scratchpad": 397,
   "struct_fnptr_field": 21,
   "struct_pointer_field": 216,

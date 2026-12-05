@@ -24,7 +24,7 @@
 
 #define RND() (D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1)
 
-#define mesh_setaddr(p, a) (((P_TAG_DRAWMESH *)(p))->addr = (u32)(a))
+#define mesh_setaddr(p, a) (((P_TAG_DRAWMESH *)(p))->addr = PTOI(u32, a))
 
 #define mesh_getaddr(p) ((u32)((P_TAG_DRAWMESH *)(p))->addr)
 
@@ -287,10 +287,10 @@ u8 *Credits_DrawLine_8013626C(u8 *str, s32 x, s16 ypos, s32 flags) {
     len = 5;
     {
         OtTagBuf *b = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-        ot = (OtTag *)((fade << 2) + (u32)b->ot);
+        ot = (OtTag *)((fade << 2) + PTOI(u32, b->ot));
     }
 
-    p = D_800EC410_game.prim;
+    p = (TextPrim *)D_800EC410_game.prim;
     // the exits are gotos: break (or a while condition) lets the loop's invariant setup move
     // above the first test; needed for the byte match
     for (;;) {
@@ -392,7 +392,7 @@ void Credits_DrawSonyCaption_80136624(s32 y) {
     TextPrim *p;
     u32 *ot;
 
-    p = D_800EC410_game.prim;
+    p = (TextPrim *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     setlen(p, 5);
@@ -512,7 +512,7 @@ s32 Credits_Update_80136730(void) {
         D_801380C0_creditsState.pictureFade--;
     }
 
-    p = D_800EC410_game.prim;
+    p = (TextPrim *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     slot = D_801380C0_creditsState.pictureSlot;
     fade = D_801380C0_creditsState.pictureFade;
@@ -591,7 +591,7 @@ s32 Credits_Update_80136730(void) {
                 D_801380C0_creditsState.fadeOut--;
             }
 
-            q = D_800EC410_game.prim;
+            q = (TilePrim *)D_800EC410_game.prim;
             v = 0xFF - D_801380C0_creditsState.fadeOut * 4;
             o = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
             setlen(q, 3);
@@ -664,7 +664,7 @@ void Credits_UpdateParticles_80136E7C(void) {
 
     i = 0x5F;
     p = D_801380E8_particles;
-    prim = D_800EC410_game.prim;
+    prim = (FT4 *)D_800EC410_game.prim;
     b = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     do {
         if (p->active != 0) {
@@ -822,7 +822,7 @@ void Credits_DrawMesh_801376EC(void) {
     s32 i;
     s32 j;
 
-    poly = D_800EC410_game.prim;
+    poly = (POLY_G4 *)D_800EC410_game.prim;
     src = (*(MESH_POINT **)&D_80138568_mesh);
     ot = D_800EC410_game.ot + 0xFFF;
     Credits_UpdateMeshColours_8013748C();

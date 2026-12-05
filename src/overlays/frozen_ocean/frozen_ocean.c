@@ -382,14 +382,14 @@ void ZakoAI_Type07_Init_8013DA40(Zako *z) {
     z->turnSpeed = 0xB;
     z->life = 0xA;
     z->flags.w = (z->flags.w & ~ZAKO_FLAG_HITTABLE) | ZAKO_FLAG_WIDE_CULL;
-    Zako_WarpToPathPoint_80058658((int)z, 0);
+    Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
     Zako_FacePathPoint_8005868C(z, 1);
     z->state = ZAKO_T07_STATE_WALK;
     z->anim = 0;
     z->animFrame = z->animTable[0].start;
     z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 3, 0x2A);
-    z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 3, 0x2D);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 3, 0x2A));
+    z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 3, 0x2D));
     z->flags.w = (z->flags.w & ~ZAKO_FLAG_ROT_MODE) | ZAKO_FLAG_ROT_EULER;
     z->unkBE = z->posY;
     D_80140B80_type07BackCollider.radius = 0x96;
@@ -585,7 +585,7 @@ void ZakoAI_Type1B_Shoot_8013DF80(Zako *z) {
         pos[1] = (z->posY + (vel[1] * 2)) - 100;
         pos[2] = z->posZ + (vel[2] * 3);
         Obj_PlaySE_80055424(z, 0x58);
-        EnemyShot_Spawn_80059324((SVECTOR *)pos, z, 1, (s32)vel);
+        EnemyShot_Spawn_80059324((SVECTOR *)pos, z, 1, PTOI(s32, vel));
     } else if (phase == 2) {
         Obj_PlaySE_80055424(z, 0x58);
     }
@@ -602,7 +602,7 @@ void ZakoAI_Type1B_Update_8013E174(Zako *z, s32 unused1, s32 unused2) {
         z->shadowSize = 0;
         z->turnSpeed = 0x1000;
         z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 6, 0x47);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 6, 0x47));
         z->state = ZAKO_T1B_STATE_WAIT;
         z->anim = 0;
         z->animFrame = z->animTable[0].start;
@@ -1217,7 +1217,7 @@ s32 FrozenOcean_DrawSnow_8013F678(void) {
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = 0xE5;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     d = D_80141408_snowFlakes;
     ox = (s16)wx << 3;
@@ -1669,7 +1669,7 @@ s32 Mechanism_Room1DSpinBarUpdate_80140484(Mechanism *c) {
     v.vx = 0;
     v.vy = c->unk6;
     RotMatrixZYX(&v, D_800B4E24_roomModels[c->unkC].rotOrMtx);
-    node = (RoomModel *)((c->unkC << 5) + (u32)D_800B4E24_roomModels);
+    node = (RoomModel *)((c->unkC << 5) + PTOI(u32, D_800B4E24_roomModels));
     if (node->posY < D_800EC2A0_player.posY - D_800EC2A0_player.height) {
         return 0;
     }

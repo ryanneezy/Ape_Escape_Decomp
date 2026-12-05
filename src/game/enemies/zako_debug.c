@@ -190,7 +190,7 @@ void Zako_DebugDrawAreas_80058974(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p = D_800EC410_game.prim;
+    p = (Line *)D_800EC410_game.prim;
     b = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 0; i < D_800E7890_zakoCtl.count; i++) {
@@ -228,7 +228,7 @@ void Zako_DebugDrawAreas_80058974(void) {
                 p->xy0 = xy0[0];
                 p->xy1 = xy1[0];
                 p->addr = b->ot[1].addr;
-                b->ot[1].addr = (u32)p;
+                b->ot[1].addr = PTOI(u32, p);
                 p++;
                 pt0.vx = pt1.vx;
                 pt0.vy = pt1.vy;
@@ -253,7 +253,7 @@ void Zako_DebugDrawAreas_80058974(void) {
                 p->xy0 = xy0[0];
                 p->xy1 = xy1[0];
                 p->addr = b->ot[1].addr;
-                b->ot[1].addr = (u32)p;
+                b->ot[1].addr = PTOI(u32, p);
                 p++;
                 ang = (ang + (0x1000 + D_800E6A20_zako[i].viewAngle)) % 0x1000;
             }
@@ -265,7 +265,7 @@ void Zako_DebugDrawAreas_80058974(void) {
 
         {
         s32 first;
-        pts = m->path;
+        pts = (SVECTOR *)m->path;
         pt0.vx = pts[0].vx;
         pt0.vy = pts[0].vy;
         pt0.vz = pts[0].vz;
@@ -283,8 +283,8 @@ void Zako_DebugDrawAreas_80058974(void) {
                 p->xy0 = xy0[0];
                 p->xy1 = xy1[0];
                 p->addr = b->ot[1].addr;
-                *(s32 *)(s32)xy0 = xy1[0];
-                b->ot[1].addr = (u32)p;
+                *(s32 *)PTOI(s32, xy0) = xy1[0];
+                b->ot[1].addr = PTOI(u32, p);
                 p++;
                 pt0 = pt1;
             }
@@ -295,7 +295,7 @@ void Zako_DebugDrawAreas_80058974(void) {
         p->xy0 = xy0[0];
         p->xy1 = first;
         p->addr = b->ot[1].addr;
-        b->ot[1].addr = (u32)p;
+        b->ot[1].addr = PTOI(u32, p);
         p++;
         }
     }
@@ -341,7 +341,7 @@ void Zako_DebugDrawBox_800590EC(VECTOR *pos, s32 w, s32 h) {
     gte_stsxy(&sxy[3]);
 
     if ((u32)(otz - 1) < 0xFFF) {
-        p = D_800EC410_game.prim;
+        p = (PolyF4 *)D_800EC410_game.prim;
         idx = D_800EC410_game.bufIdx;
         p->tag.len = 5;
         p->c0 = 0x290000FF;
@@ -351,7 +351,7 @@ void Zako_DebugDrawBox_800590EC(VECTOR *pos, s32 w, s32 h) {
         p->xy3 = sxy[3];
         ot = (OtTag *)D_800EC410_game.db[idx].ot;
         p->tag.addr = ot[otz].addr;
-        ot[otz].addr = (u32)p;
+        ot[otz].addr = PTOI(u32, p);
         p++;
         D_800EC410_game.prim = p;
     }

@@ -85,7 +85,7 @@ u8 *Ski_LoadFile_8011E4E0(char *name, u8 *dst) {
     if (dst != 0) {
         buf = dst;
     } else {
-        buf = heap_alloc(n + 4);
+        buf = (u8 *)heap_alloc(n + 4);
         if (buf == 0) {
             if (name != 0) {
                 printf(D_80100334_errFmt, name);

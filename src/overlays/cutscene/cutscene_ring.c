@@ -102,7 +102,7 @@ PolyF4 *Cutscene_DrawRing_8013A6F4(u32 *ot, PolyF4 *p, Vec2s *pos, s32 weight) {
         p->y3 = D_8013C600_ring.c[i].v.vy + pos->y;
         {
             u32 t = getaddr24(ot);
-            setaddr24m(ot, (u32)p << 8);
+            setaddr24m(ot, PTOI(u32, p)<< 8);
             setaddr24(p, t);
         }
 
@@ -123,7 +123,7 @@ PolyF4 *Cutscene_DrawRing_8013A6F4(u32 *ot, PolyF4 *p, Vec2s *pos, s32 weight) {
     p->y3 = D_8013C600_ring.c[i].v.vy + pos->y;
     {
         u32 t = getaddr24(ot);
-        setaddr24m(ot, (u32)p << 8);
+        setaddr24m(ot, PTOI(u32, p)<< 8);
         setaddr24(p, t);
     }
 

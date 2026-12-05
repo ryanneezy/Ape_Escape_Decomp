@@ -440,7 +440,7 @@ void ZakoAI_Type55_Update_8013DCE4(Zako *z) {
         z->shadowSize = 0;
 
         if (z->pathLen != 0) {
-            Zako_WarpToPathPoint_80058658((int)z, 0);
+            Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
             Zako_FacePathPoint_8005868C(z, 1);
         }
 
@@ -457,7 +457,7 @@ void ZakoAI_Type55_Update_8013DCE4(Zako *z) {
             pos[0] = z->posX + ((z->dir.vx * 25) >> 9);
             pos[1] = z->posY - 0x190;
             pos[2] = z->posZ + ((z->dir.vz * 25) >> 9);
-            Zako_SpawnType_80056BE4(0x6F, (s32)pos, z->slot);
+            Zako_SpawnType_80056BE4(0x6F, PTOI(s32, pos), z->slot);
         }
 
         Zako_SetStateAnim_80056E70(z, 2, 4);
@@ -992,7 +992,7 @@ void ZakoAI_Type18_Update_8013EFF8(Zako *actor) {
             Zako_TurnToPlayer_8005698C(actor);
         }
 
-        ZakoAI_Type18_AttackHit_8013ED00(actor, (s32)other);
+        ZakoAI_Type18_AttackHit_8013ED00(actor, PTOI(s32, other));
         ZakoAI_Type18_CheckRange_8013EE30(actor, other);
 
         if (actor->animFrame >= actor->animTable[actor->anim].end) {

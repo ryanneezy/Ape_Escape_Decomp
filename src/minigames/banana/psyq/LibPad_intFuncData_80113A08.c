@@ -41,7 +41,7 @@ s32 LibPad_intFuncData_80113A08(PadPort *p) {
             }
 
             if (i >= 0) {
-                D_80118C0C_padFuncCurrLimit((s32)p->unkC + i * 0xF0);
+                D_80118C0C_padFuncCurrLimit(PTOI(s32, p->unkC)+ i * 0xF0);
             }
 
             r = LibPad_padSioRW2_80112B34(p, (u8)D_80118C08_padFuncGetTxd(p, 1));
@@ -70,7 +70,7 @@ s32 LibPad_intFuncData_80113A08(PadPort *p) {
             }
 
             if (*st > 0) {
-                addr = (s32)D_80118C34_padPorts[idx].unkC + *st * 0xF0 - 0xF0;
+                addr = PTOI(s32, D_80118C34_padPorts[idx].unkC)+ *st * 0xF0 - 0xF0;
                 D_80118C20_padFuncRecvAuto(addr);
             }
 
@@ -84,7 +84,7 @@ s32 LibPad_intFuncData_80113A08(PadPort *p) {
                 break;
             case 0:
             case 1:
-                addr = (s32)&D_80118C34_padPorts[idx];
+                addr = PTOI(s32, &D_80118C34_padPorts[idx]);
                 D_80118C20_padFuncRecvAuto(addr);
                 D_80118C24_padFuncClrCmdNo(addr);
                 *st = -1;

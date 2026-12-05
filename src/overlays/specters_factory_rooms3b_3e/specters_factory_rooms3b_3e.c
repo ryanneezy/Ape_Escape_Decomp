@@ -273,8 +273,8 @@ void SpecterFactory_CameraHook_8013D000(CameraActor *cam) {
 // ---- Zako type 0x3F -------------------------------------------------------
 
 void ZakoAI_Type3F_LoadModelAtZako_8013D168(Zako *src, Thing *dst, void *model) {
-    Zako_SetTypeModel_80052058((Zako *)dst, (s32)model);
-    Zako_GetAnimTable_800520C8((Zako *)dst, (s32)model);
+    Zako_SetTypeModel_80052058((Zako *)dst, PTOI(s32, model));
+    Zako_GetAnimTable_800520C8((Zako *)dst, PTOI(s32, model));
     dst->animFrame = 0;
     dst->dir.f.unk6 = 3;
     dst->dir.blob = *(Bytes8 *)&src->dir;
@@ -559,7 +559,7 @@ void ZakoAI_Type10_4B_Return_8013DDC8(Zako *z) {
     }
 
     Zako_ReturnToHomeY_80055BBC(z, 8);
-    ZakoAI_Type10_4B_KeepAboveGround_8013DDA8((int)z);
+    ZakoAI_Type10_4B_KeepAboveGround_8013DDA8(PTOI(int, z));
 }
 
 // Other code than the ZakoAI_Type10_4B_Charge of Dark Ruins, Primitive Ocean and Dexter's Island (from the code), so
@@ -630,8 +630,8 @@ void ZakoAI_Type10_4B_Update_8013E074(Zako *z) {
         z->drops = 1;
         z->animFrame = z->animTable[0].start;
         z->flags.bits.hasAttach = 1;
-        z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C);
-        z->attach1 = (s32)Zako_AllocAttachPoint_80057160(z, 6, 0x70);
+        z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0xA, 0x9C));
+        z->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 6, 0x70));
         Zako_InitOrbit_80055F3C(z, 8);
         z->flags.bits.init = 1;
     }
@@ -646,7 +646,7 @@ void ZakoAI_Type10_4B_Update_8013E074(Zako *z) {
     case ZAKO_T10_4B_GLOW_STATE_ORBIT:
         Zako_OrbitHome_80055E8C(z, 8);
         Zako_ReturnToHomeY_80055BBC(z, 8);
-        ZakoAI_Type10_4B_KeepAboveGround_8013DDA8((int)z);
+        ZakoAI_Type10_4B_KeepAboveGround_8013DDA8(PTOI(int, z));
 
         if (Obj_Countdown_800558AC(z, -1) == 0) {
             if (Zako_SeesPlayer_800567D8(z, 0x168, -0x1000, 0x400) != 0) {
@@ -703,7 +703,7 @@ void ZakoAI_Type3F_SpawnDebris_8013E388(Zako *obj) {
         p = &D_80142008_type3FDebris[i];
         // Called through a cast where the bytes need it: calls that read an s32 return value.
         ((s32 (*)(Deb *, s32))Zako_SetTypeModel_80052058)(p, i + 0x72);
-        Zako_GetAnimTable_800520C8((Zako *)p, (s32)((void *)(i + 0x72)));
+        Zako_GetAnimTable_800520C8((Zako *)p, PTOI(s32, ((void *)(i + 0x72))));
         p->unk64 = 0x1000;
         p->animFrame = 0;
         p->unk62 = 0;
@@ -889,12 +889,12 @@ void ZakoAI_Type3F_EffectPair_8013EC78(void *self, s16 x, s16 y, s16 z, void *ef
     v.y = y;
     v.z = z;
     ZakoAI_Type3F_LocalToWorld_8013EBF4(self, (SVECTOR *)&v);
-    Effect_Spawn_80069918((s32)effect, &v);
+    Effect_Spawn_80069918(PTOI(s32, effect), &v);
     v.x = -x;
     v.y = y;
     v.z = z;
     ZakoAI_Type3F_LocalToWorld_8013EBF4(self, (SVECTOR *)&v);
-    Effect_Spawn_80069918((s32)effect, &v);
+    Effect_Spawn_80069918(PTOI(s32, effect), &v);
 }
 
 void ZakoAI_Type3F_SideEffectStep_8013ED10(Zako *z, s16 frame) {
@@ -931,7 +931,7 @@ void ZakoAI_Type3F_DashHitSphere_8013EEA8(Zako *z) {
         pos[0] = z->posX;
         pos[1] = z->posY - 0x190;
         pos[2] = z->posZ;
-        z->hit[0] = Zako_AddHitSphereAttack800_8005838C((s32)z, (Vec3s *)pos, 0x104, 0x201);
+        z->hit[0] = Zako_AddHitSphereAttack800_8005838C(PTOI(s32, z), (Vec3s *)pos, 0x104, 0x201);
     }
 }
 
@@ -1172,7 +1172,7 @@ void ZakoAI_Type3F_GrabHitSphere_8013F80C(Zako *z) {
 
     attach = z->attach0;
     Effect_DrawTexturedSphere_8006E614((SVECTOR *)attach, 0xC8, 4, 0x645050);
-    Zako_AddGrabHitSphere_80058344((s32)z, (Vec3s *)attach, 0xC8);
+    Zako_AddGrabHitSphere_80058344(PTOI(s32, z), (Vec3s *)attach, 0xC8);
 }
 
 void ZakoAI_Type3F_DeathBursts_8013F860(Zako *z) {
@@ -1218,7 +1218,7 @@ void ZakoAI_Type3F_Init_8013FA24(Zako *z) {
     z->drops = 6;
     z->flags.bits.b24 = 1;
     z->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 0x16, 0x14E);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 0x16, 0x14E));
     z->searchRadius = 0x320;
     z->loopSE = -1;
     z->pathIdx = 1;
@@ -1228,7 +1228,7 @@ void ZakoAI_Type3F_Init_8013FA24(Zako *z) {
     z->flags.w &= ~ZAKO_FLAG_HITTABLE;
 
     if (t != 0) {
-        Zako_WarpToPathPoint_80058658((int)z, 0);
+        Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
         Zako_FacePathPoint_8005868C(z, 1);
     }
 
@@ -2012,7 +2012,7 @@ s32 Mechanism_RidePlatformUpdate_80141494(Mechanism *e) {
             }
 
             e->unk6 = (D_800EC2F8_playerFloorObj == e->roomObj);
-            Sound_StopSE_80088144(0xB3, (s32)D_80142320_platformLoopSE);
+            Sound_StopSE_80088144(0xB3, PTOI(s32, D_80142320_platformLoopSE));
         } else {
             Sound_SetSEPosVolume_80087C0C(0xB3, D_80142320_platformLoopSE, 0x1000, obj);
         }
@@ -2049,7 +2049,7 @@ s32 Mechanism_RidePlatformUpdate_80141494(Mechanism *e) {
             }
 
             e->unk6 = (D_800EC2F8_playerFloorObj == e->roomObj);
-            Sound_StopSE_80088144(0xB3, (s32)D_80142320_platformLoopSE);
+            Sound_StopSE_80088144(0xB3, PTOI(s32, D_80142320_platformLoopSE));
         } else {
             Sound_SetSEPosVolume_80087C0C(0xB3, D_80142320_platformLoopSE, 0x1000, obj);
         }

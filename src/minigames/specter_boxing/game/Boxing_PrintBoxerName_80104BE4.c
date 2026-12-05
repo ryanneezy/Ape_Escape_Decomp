@@ -29,6 +29,6 @@ void Boxing_PrintBoxerName_80104BE4(s16 x, s16 y, s16 id) {
     m.posCmd = -0xFD;
     m.x = x;
     m.y = y;
-    Boxing_DrawText_80102150((u16 *)&m, (s32)(D_80135D50_hudOt + 0xE), (struct Glyph *)D_8012C518_fontGlyphs, 0, D_80135D30_textClut, D_80135D1C_textTpage);
+    Boxing_DrawText_80102150((u16 *)&m, PTOI(s32, (D_80135D50_hudOt + 0xE)), (struct Glyph *)D_8012C518_fontGlyphs, 0, D_80135D30_textClut, D_80135D1C_textTpage);
 }
 

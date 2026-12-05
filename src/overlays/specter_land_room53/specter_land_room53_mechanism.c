@@ -141,7 +141,7 @@ s32 Mechanism_DebrisUpdate_80140F78(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 15; i >= 0; i--) {
@@ -279,7 +279,7 @@ s32 Mechanism_BossTriggerUpdate_801414F8(Mechanism *self) {
             Sound_SetBGMVolume_80086488(0, 0);
             Player_SetMode_8007B3D4(PLAYER_MODE_LOCK_FREEZE);
             n = D_800EC410_game.triggerZoneCount;
-            list = D_800EC410_game.triggerZones;
+            list = (Effect *)D_800EC410_game.triggerZones;
 
             for (i = 0; i < n; i++) {
                 e = &list[i];

@@ -47,7 +47,7 @@ u8 D_8013C570_charGrid[] = {
 #define LINK_PRIM() { \
         OtTag *ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot; \
         u32 t = getaddr24(ot); \
-        setaddr24m(ot, (u32)D_800EC410_game.prim << 8); \
+        setaddr24m(ot, PTOI(u32, D_800EC410_game.prim) << 8); \
         setaddr24(D_800EC410_game.prim, t); \
     }
 

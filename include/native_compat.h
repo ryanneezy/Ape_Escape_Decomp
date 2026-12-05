@@ -22,6 +22,10 @@
 #define PSX_LOAD(p)             (p)
 #define PSX_STORE(p)            (p)
 #define PSX_CALL(T, f, args...) (f)(args)
+/* Pointer-to-integer and integer-to-pointer casts. On PS1 these are identity casts (pointers are 32-bit).
+ * On native, the intermediate uintptr_t prevents the "cast to smaller type" error on 64-bit hosts. */
+#define PTOI(T, p)              ((T)(p))
+#define ITOP(T, a)              ((T)(a))
 
 #else
 /* ------------------------------------------------------------------ native build */
@@ -49,6 +53,8 @@
 /* Behaviour hook into port/src/frontend/hooks.c; returns nonzero when the native feature handled it.
  * Native only: always use it inside #ifdef APE_NATIVE so the PS1 tokens stay untouched. */
 #define APE_HOOK(name, args...) ae_hook_##name(args)
+#define PTOI(T, p)              ((T)(uintptr_t)(p))
+#define ITOP(T, a)              ((T)(uintptr_t)(a))
 #endif
 
 #endif /* NATIVE_COMPAT_H */

@@ -40,7 +40,7 @@ typedef struct {
 
 extern void func_801372A8(s32 arg0);
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 Cutscene_IsActive_8009B880(void) {
     return D_800F5B60_cutsceneReq.state;
@@ -135,7 +135,7 @@ void Cutscene_DrawBars_8009BAA8(s32 a, s32 b, s32 c) {
     u32 *ot;
     u32 col;
 
-    p = D_800EC410_game.prim;
+    p = (u8 *)D_800EC410_game.prim;
     col = (c << 16) | (c << 8) | c;
     ot = D_800EC410_game.ot;
 

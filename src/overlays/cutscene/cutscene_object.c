@@ -185,7 +185,7 @@ void Cutscene_BindObjects_8013998C(u32 *data) {
             }
             break;
         case 3:
-            Cutscene_BindModel_80139F08((Unk80139F08 *)o, (s32)(data + (*(u32 *)e & 0xFFFFFF)));
+            Cutscene_BindModel_80139F08((Unk80139F08 *)o, PTOI(s32, (data + (*(u32 *)e & 0xFFFFFF))));
             o++;
             v = (*(Obj ***)&D_8013C5D4_objects)[i]->model->vertCount;
             if (D_8013C5DC_maxVertCount < v) {
@@ -219,7 +219,7 @@ void Cutscene_BindObjects_8013998C(u32 *data) {
                 break;
             case 3:
                 src = (*(Obj ***)&D_8013C5D4_objects)[e->ref];
-                Cutscene_BindModel_80139F08((Unk80139F08 *)o, (s32)src->model);
+                Cutscene_BindModel_80139F08((Unk80139F08 *)o, PTOI(s32, src->model));
                 a = src->colours;
                 b = src->prims;
                 c = src->model->colourCount;

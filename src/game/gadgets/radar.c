@@ -106,7 +106,7 @@ void Radar_ResetGadget_80099E00(void) {
     D_800F51E0_gadgets.u.radar.hasTarget = 0;
 }
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 void Radar_UpdateGadget_80099E50(void) {
     s32 n;
@@ -139,7 +139,7 @@ void Radar_UpdateGadget_80099E50(void) {
             c = c | (((c >> 1) << 16) | ((c >> 1) << 8));
             Model_SetFlatColour_80020A40((ModelHdr **)&D_800EC230_radarSignalModel, (D_800EC410_game.frame & 0x1F) << 8, 0, 6, c);
             Model_EmitPrims_800180D8(D_800EC410_game.db[D_800EC410_game.bufIdx].ot, D_800EC230_radarSignalModel.prims, D_800E7DC0_projVerts);
-            p = D_800EC410_game.prim;
+            p = (Sprt *)D_800EC410_game.prim;
 
             if (D_800EC410_game.frame % (0x28 - n) < 10) {
                 p->len = 5;
@@ -266,7 +266,7 @@ s32 Radar_SignalStrength_8009A284(void) {
     }
 
     if (cnt == 0) {
-        list = D_800EC410_game.triggerZones;
+        list = (TriggerZone *)D_800EC410_game.triggerZones;
 
         for (i = 0; i < D_800EC410_game.triggerZoneCount; i++) {
             o = &list[i];

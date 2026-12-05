@@ -129,7 +129,7 @@ void ZakoAI_Type04_AddHitSphere_8013D1B8(Zako *z) {
     Vec3s *att;
 
     att = (Vec3s *)z->attach0;
-    z->hit[0] = (s32)Zako_AddHitSphere_8005815C(z, 0x12C, att->x, att->y, att->z, 1, 0x202);
+    z->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(z, 0x12C, att->x, att->y, att->z, 1, 0x202));
 }
 
 void ZakoAI_Type04_AddHitSphereLowered_8013D208(Zako *z, s16 radius) {
@@ -140,7 +140,7 @@ void ZakoAI_Type04_AddHitSphereLowered_8013D208(Zako *z, s16 radius) {
     pos.vx = att->vx;
     pos.vy = att->vy + 0x64;
     pos.vz = att->vz;
-    z->hit[0] = Zako_AddGrabHitSphere_80058344((s32)z, (Vec3s *)&pos, radius);
+    z->hit[0] = Zako_AddGrabHitSphere_80058344(PTOI(s32, z), (Vec3s *)&pos, radius);
 }
 
 void ZakoAI_Type04_HandleHits_8013D260(Zako *z) {
@@ -229,7 +229,7 @@ void ZakoAI_Type04_StepSounds_8013D5A4(Zako *z) {
 
     if (z->anim < 2) {
         Zako_ShakeCamera_800553EC(z, CAMERA_SHAKE_SMALL);
-        entry = (u16 *)(z->anim * 4 + (s32)z->animTable);
+        entry = (u16 *)(z->anim * 4 + PTOI(s32, z->animTable));
         diff = z->animFrame - entry[0];
         if (diff == 5) {
             Obj_PlaySE_80055424(z, 0xAC);
@@ -308,7 +308,7 @@ void ZakoAI_Type04_LookForSpike_8013D8AC(Zako *z) {
     u32 flags;
     s32 frame;
 
-    sight = ZakoAI_Type04_CheckSight_8013D648((s32)z, 0x600, 1);
+    sight = ZakoAI_Type04_CheckSight_8013D648(PTOI(s32, z), 0x600, 1);
     if (sight & 1) {
         ZakoAI_Type04_StartAlert_8013D7D4(z);
         ((void (*)(Zako *, s32))ZakoAI_Type04_FacePathPoint_8013D7B4)(z, 0);
@@ -342,9 +342,9 @@ void ZakoAI_Type04_Init_8013D95C(Zako *obj) {
     obj->flags.w &= ~ZAKO_FLAG_PATH_BACK;
     D_80141154_type04SmashPending = 0;
     obj->flags.w |= (ZAKO_FLAG_WIDE_CULL | ZAKO_FLAG_HAS_ATTACH);
-    obj->attach0 = (s32)Zako_AllocAttachPoint_80057160(obj, 0xD, -1);
-    obj->attach1 = (s32)Zako_AllocAttachPoint_80057160(obj, 6, 0x3E);
-    Zako_WarpToPathPoint_80058658((int)obj, 0);
+    obj->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(obj, 0xD, -1));
+    obj->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(obj, 6, 0x3E));
+    Zako_WarpToPathPoint_80058658(PTOI(int, obj), 0);
     Zako_FacePathPoint_8005868C(obj, 1);
     D_80141150 = 0;
     obj->anim = 0;
@@ -404,7 +404,7 @@ void ZakoAI_Type04_Update_8013DA44(Zako *obj) {
         }
         break;
     case ZAKO_T04_STATE_CHARGE:
-        if (ZakoAI_Type04_ChasePath_8013D6C4(obj, 0x3E, 0x12C, 0) != 0 || ZakoAI_Type04_CheckSight_8013D648((s32)obj, 0xA00, 0) == 0) {
+        if (ZakoAI_Type04_ChasePath_8013D6C4(obj, 0x3E, 0x12C, 0) != 0 || ZakoAI_Type04_CheckSight_8013D648(PTOI(s32, obj), 0xA00, 0) == 0) {
             ZakoAI_Type04_StartBrake_8013D80C(obj);
         } else {
             ZakoAI_Type04_HandleHits_8013D260(obj);
@@ -638,7 +638,7 @@ void ZakoAI_Type01_Init_8013E320(Zako *z) {
     Collision_Set_80071EA4(5, &D_80141168_type01BodyBox, (CollisionOwner *)z);
     z->anim = 0;
     z->animFrame = z->animTable[0].start;
-    Zako_SpawnType_80056BE4(0x30, (s32)&z->posX, z->slot);
+    Zako_SpawnType_80056BE4(0x30, PTOI(s32, &z->posX), z->slot);
 }
 
 // Type 0x01 orbits its home and carries a Collision_Set(5) body box. It spawns a type 0x30 rider, and the rider throws type 0x4F bombs. A bomb that Spike knocks back into the box (contact 5) damages it (life 3).
@@ -972,8 +972,8 @@ void ZakoAI_Type30_3B_Update_8013EED0(Zako *e) {
         e->turnSpeed = 0x5B;
         ZakoAI_Type30_3B_CopyMountPose_8013EE80(e, other);
         e->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-        e->attach0 = (s32)Zako_AllocAttachPoint_80057160(e, 0x12, -1);
-        e->attach1 = (s32)Zako_AllocAttachPoint_80057160(e, 6, 0x45);
+        e->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(e, 0x12, -1));
+        e->attach1 = PTOI(s32, Zako_AllocAttachPoint_80057160(e, 6, 0x45));
         e->state = ZAKO_T30_3B_STATE_RIDE;
         e->anim = 4;
         e->animFrame = e->animTable[4].start;
@@ -1073,7 +1073,7 @@ void ZakoAI_Type00_AddGrabHitSphere_8013F368(Zako *z) {
     Struct8013F300 pt;
 
     ZakoAI_Type00_GrabPoint_8013F300(z, (Vec3s *)&pt);
-    z->hit[0] = Zako_AddGrabHitSphere_80058344((s32)z, (Vec3s *)&pt, 0xC8);
+    z->hit[0] = Zako_AddGrabHitSphere_80058344(PTOI(s32, z), (Vec3s *)&pt, 0xC8);
 }
 
 s32 ZakoAI_Type00_IsSpikeInGrab_8013F3A4(Zako *z) {
@@ -1174,7 +1174,7 @@ void ZakoAI_Type00_Update_8013F694(Zako *obj) {
         obj->flags.w &= ~ZAKO_FLAG_HITTABLE;
         obj->size = 0x1E;
         obj->flags.w |= ZAKO_FLAG_HAS_ATTACH;
-        obj->attach0 = (s32)Zako_AllocAttachPoint_80057160(obj, 0x11, 0xA1);
+        obj->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(obj, 0x11, 0xA1));
         obj->anim = 0;
         obj->animFrame = obj->animTable[0].start;
         obj->flags.w |= ZAKO_FLAG_INIT;
@@ -1552,7 +1552,7 @@ void ZakoAI_Type28_UpdateShots_801403C0(void) {
             g->dir.vz = p->vz;
             VectorNormalSS(&g->dir, &g->dir);
             ZakoAI_Type28_DrawShot_80140024(0, 3);
-            owner->hit[0] = (s32)Zako_AddHitSphere_8005815C(owner, 0x1E, p->x, p->y, p->z, 1, 0x203);
+            owner->hit[0] = PTOI(s32, Zako_AddHitSphere_8005815C(owner, 0x1E, p->x, p->y, p->z, 1, 0x203));
         }
     }
 }

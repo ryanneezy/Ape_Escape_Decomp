@@ -102,7 +102,7 @@ s32 RoomObjs_Init_80088750(void) {
         do { if ((g->roomObjs[i].flags & ROOMOBJ_MODE_MASK) == ROOMOBJ_MODE_OFF) goto next; } while (0);
 
         if (g->roomObjs[i].model >= 0) {
-            { s32 b = (s32)D_800B4E24_roomModels; n = (RoomModel *)(g->roomObjs[i].model * 32 + b); }
+            { s32 b = PTOI(s32, D_800B4E24_roomModels); n = (RoomModel *)(g->roomObjs[i].model * 32 + b); }
             n->posX = g->roomObjs[i].x;
             n->posY = g->roomObjs[i].y;
             n->posZ = g->roomObjs[i].z;

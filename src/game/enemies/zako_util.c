@@ -118,14 +118,14 @@ s32 Zako_IsOutsideArea_80055390(Zako *z, s16 margin) {
 
 void Zako_ShakeCamera_800553EC(Zako *z, void *shake) {
     if (!((z->flags.w >> 2) & 1)) {
-        Camera_Shake_80048A20((s32)shake);
+        Camera_Shake_80048A20(PTOI(s32, shake));
     }
 }
 
 // Plays sound `se` at object `obj`'s position (+0x24/28/2C) with
 // Sound_PlaySEAt. 263 callers.
 void Obj_PlaySE_80055424(void *object, s32 se) {
-    Struct80055424 *obj = object;
+    Struct80055424 *obj = (Struct80055424 *)object;
     Vec3u local;
     Vec3u temp;
 
@@ -373,7 +373,7 @@ s16 Zako_AnimPhaseWave_80056030(Zako *z, s16 a, s16 b, s32 offset) {
     s32 len;
     s32 t;
 
-    p = (AnimRange *)(z->anim * 4 + (u32)z->animTable);
+    p = (AnimRange *)(z->anim * 4 + PTOI(u32, z->animTable));
     len = p->end - p->start;
     t = (((z->animFrame - p->start + offset) % len) << 13) / len;
     // Called with an s16 angle (this file declares rsin with an s32 one): the shipped code narrows the angle first.
@@ -802,7 +802,7 @@ s32 Zako_IsSpikeInBoxXZ_80057084(Zako *z, void *box) {
     ret = 0;
 
     if (Zako_IsPlayerOutOfRange_8005656C(z, z->posX, z->posY, z->posZ, z->searchRadius) == 0) {
-        ret = Player_IsWithinBoxXZ_80056F8C(z, (s32)box) != 0;
+        ret = Player_IsWithinBoxXZ_80056F8C(z, PTOI(s32, box)) != 0;
     }
 
     return ret;
@@ -891,7 +891,7 @@ void Zako_SpawnHitEffect_800573C0(Zako *z, s32 dx, s32 dy, s32 dz) {
     height = dy + 0x80;
     pos.y = z->posY - height;
     pos.z = z->posZ + dz;
-    Effect_Hit_8006B42C((s32)&pos, dx);
+    Effect_Hit_8006B42C(PTOI(s32, &pos), dx);
 }
 
 // Spawns the D_800AF600_deflectRingEffect effect template once (Effect_SpawnRings_800702E4) at pos, aimed away from the player in XZ; only caller Zako_SpawnDeflectSparks_8005746C (deflect sparks)
@@ -953,7 +953,7 @@ s32 Zako_AddFrameHook_800575A8(void *hook) {
     }
 
     for (i = 1; i >= 0; i--) {
-        if ((s32)D_800B8DE0_zakoFrameHooks[i] == (s32)hook) {
+        if (PTOI(s32, D_800B8DE0_zakoFrameHooks[i] == PTOI(s32, hook))) {
             return 2;
         }
     }
@@ -1003,7 +1003,7 @@ void Zako_Generator1Spawn_800576A8(s32 type, s32 genX, s32 genZ) {
         pos[1] = D_800EC2A0_player.posY - 0xFA0;
     }
 
-    if (Zako_SpawnType_80056BE4((s16) type, (s32)pos, D_800E7860_zakoGen.slot) != 0) {
+    if (Zako_SpawnType_80056BE4((s16) type, PTOI(s32, pos), D_800E7860_zakoGen.slot) != 0) {
         D_800E7860_zakoGen.live++;
     }
 }
@@ -1123,7 +1123,7 @@ void Zako_Generator3_80057CD0(void) {
             z->groundY = pos[1];
             z->flags.w |= ZAKO_FLAG_GROUND_VALID;
 
-            if (Zako_SpawnType_80056BE4(0x3D, (s32) pos, D_800E7860_zakoGen.slot) != 0) {
+            if (Zako_SpawnType_80056BE4(0x3D, PTOI(s32, pos), D_800E7860_zakoGen.slot) != 0) {
                 D_800E7860_zakoGen.live++;
             }
 
@@ -1205,7 +1205,7 @@ s32 Zako_AddHitSphereNear_80058240(Zako *z, s16 radius, s16 px, s16 py, s16 pz, 
         return 0;
     }
 
-    return (s32)Zako_AddHitSphere_8005815C(z, radius, px, py, pz, attack, collFlags);
+    return PTOI(s32, Zako_AddHitSphere_8005815C(z, radius, px, py, pz, attack, collFlags));
 }
 
 u32 Zako_PopHitResult_8005830C(Zako *z, s32 slot) {
@@ -1238,7 +1238,7 @@ void Zako_SetPath_800583DC(Zako *z, s32 pathId) {
 
     entry = &D_800E7898_zakoPaths[pathId & 0xFFFF];
     z->pathLen = entry->pointCount;
-    z->path = (void *)((s32)D_800EC410_game.zakoData + entry->pointsOfs);
+    z->path = (void *)(PTOI(s32, D_800EC410_game.zakoData)+ entry->pointsOfs);
 }
 
 s16 Zako_MoveToPathPoint_80058420(Zako *z, u8 point, s8 use3D, s16 speed) {

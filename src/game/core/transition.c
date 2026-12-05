@@ -35,7 +35,7 @@ typedef struct {
 void Transition_DrawFade_80079ED8(void);
 s32 Transition_DrawWipe_80079F2C(void);
 
-static inline void addp1(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp1(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 s32 Transition_Update_80079B70(void) {
     RECT v;
@@ -154,7 +154,7 @@ s32 Transition_DrawWipe_80079F2C(void) {
     s32 nr;
     u32 *ot;
 
-    p = D_800EC410_game.prim;
+    p = (PolyF4 *)D_800EC410_game.prim;
 
     if (D_800EC410_game.transitionTimer >= 25) {
         D_800EC410_game.transitionTimer = 24;

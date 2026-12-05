@@ -151,7 +151,7 @@ void SpecterLand_CameraHook_8013D000(Actor *actor) {
         sc->atTargetZ = sc->focusZ;
         Camera_EaseAt_80047578((CameraActor *)actor, 2, 0x14, 2);
         // do/while(0): keeps &m and the later 0x12E0 in the same register (s0); needed for the byte match
-        do { k = (s32)&m; } while (0);
+        do { k = PTOI(s32, &m); } while (0);
         Matrix_Identity_8004639C((MATRIX *)k);
         RotMatrixY(0x2D, (MATRIX *)k);
         ApplyMatrixSV((MATRIX *)k, &d, &d);
@@ -293,7 +293,7 @@ void ZakoAI_Type5F_61_63_Init_8013D684(Zako *z) {
     z->velY = 0;
     z->posY = z->homeY - 0x12C;
     z->flags.w &= ~ZAKO_FLAG_HAS_ATTACH;
-    z->attach0 = (s32)Zako_AllocAttachPoint_80057160(z, 7, 0x5E);
+    z->attach0 = PTOI(s32, Zako_AllocAttachPoint_80057160(z, 7, 0x5E));
     z->loopSE = -1;
     Zako_InitOrbit_80055F3C(z, 6);
     z->state = ZAKO_T5F_61_63_STATE_ORBIT;
@@ -465,7 +465,7 @@ void ZakoAI_Type56_SatelliteStepAnim_8013DD64(Type56Satellite *sat) {
 
     e = sat;
     frame = e->animFrame + 1;
-    step = (Type56AnimRange *)(e->anim * sizeof(Type56AnimRange) + (u32)e->anims);
+    step = (Type56AnimRange *)(e->anim * sizeof(Type56AnimRange) + PTOI(u32, e->anims));
     e->animFrame = frame;
 
     if (step->end < frame) {

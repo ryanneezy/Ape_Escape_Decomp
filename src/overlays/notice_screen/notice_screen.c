@@ -46,9 +46,9 @@ u8 D_80136E98_glyphWidths[] = {
     15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 5,
 };
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
-static inline void addp2(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp2(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 NoticeScreen_DrawNoticePages_801362B8(void);
 s32 NoticeScreen_DrawPicture_8013690C(void);
@@ -140,7 +140,7 @@ s32 NoticeScreen_DrawNoticePages_801362B8(void) {
     SPRT *t;
     s32 x;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
 
     if (D_80136CF0_page == 0) {
         x = 0x28;
@@ -179,7 +179,7 @@ s32 NoticeScreen_DrawNoticePages_801362B8(void) {
         x += Text_Width_8008DEFC((u8 *)D_80136D18_noticeWords[10]) + 12;
         Text_SetPos_8008DE90(x, 0x6E);
         Text_Print_8008DEA8(D_80136D18_noticeWords[11]);
-        t = D_800EC410_game.prim;
+        t = (SPRT *)D_800EC410_game.prim;
         *(u32 *)&t->r0 = 0x808080;
         setlen(t, 4);
         t->code = GPU_CODE_SPRT;
@@ -304,7 +304,7 @@ s32 NoticeScreen_MainPicture_8013668C(void) {
 s32 NoticeScreen_DrawPicture_8013690C(void) {
     SPRT *t;
 
-    t = D_800EC410_game.prim;
+    t = (SPRT *)D_800EC410_game.prim;
     *(u32 *)&t->r0 = 0x808080;
     setlen(t, 4);
     t->code = GPU_CODE_SPRT;
@@ -366,7 +366,7 @@ s32 NoticeScreen_UpdateFade_80136A28(void) {
 }
 
 s32 NoticeScreen_DrawFade_80136B00(void) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     s32 c = D_80136CF4_fadeLevel * 255 / 30;
 
     setlen(prim, 3);
@@ -379,7 +379,7 @@ s32 NoticeScreen_DrawFade_80136B00(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)prim << 8);
+        setaddr24(ot, PTOI(u32, prim)<< 8);
         setaddr24(prim, t);
     }
 
@@ -388,7 +388,7 @@ s32 NoticeScreen_DrawFade_80136B00(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)prim << 8);
+        setaddr24(ot, PTOI(u32, prim)<< 8);
         setaddr24(prim, t);
     }
 
@@ -404,7 +404,7 @@ void NoticeScreen_DrawGlyphText_80136BF8(u8 *str, s32 x, s32 y, s32 clutY) {
     SPRT_16 *sprt;
     u8 c;
 
-    prim.b = D_800EC410_game.prim;
+    prim.b = (u8 *)D_800EC410_game.prim;
 
     for (c = *str; c != 0; c = *str) {
         sprt = prim.sprt16;

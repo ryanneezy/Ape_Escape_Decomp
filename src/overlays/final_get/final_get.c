@@ -367,7 +367,7 @@ void FinalGet_ChunksUpdate_8013D4CC(void) {
     s32 v;
 
     sp->base = D_800E7980_viewMatrix;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     v = 0x18;
     sp->tri[0].v[0].vx = -v;
@@ -775,7 +775,7 @@ void FinalGet_ShockwaveUpdate_8013E120(void) {
                 Camera_Shake_80048A20(CAMERA_SHAKE_LARGE);
                 Effect_SpawnRings_800702E4((SVECTOR *)&e->pos, (RingEffect *)D_80141FB0_shockwaveLandRing, 1, 0, 0);
                 FinalGet_ChunksBurst_8013D364((Vec3u *)&e->pos);
-                FinalGet_EffectBurst_8013DFB0((s32)&e->pos);
+                FinalGet_EffectBurst_8013DFB0(PTOI(s32, &e->pos));
                 Sound_PlaySE_800878D0(0xB1);
                 FinalGet_RumbleStrong_8013D89C();
             }
@@ -789,7 +789,7 @@ void FinalGet_ShockwaveUpdate_8013E120(void) {
 
             Effect_DrawTexturedSphere_8006E614((SVECTOR *)&e->pos, s + 0x70, 5, 0x808080);
             Effect_DrawTexturedSphere_8006E614((SVECTOR *)&e->pos, s + ((D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1) >> 9), 1, 0x808080);
-            FinalGet_AddHitSphere_8013D1FC((HitSphereObj *)e, (s32)&D_80142338_boss, s, 0x400, 0x200);
+            FinalGet_AddHitSphere_8013D1FC((HitSphereObj *)e, PTOI(s32, &D_80142338_boss), s, 0x400, 0x200);
             e->timer--;
             if (e->timer == 0) {
                 e->state = FINALGET_SHOCKWAVE_FREE;
@@ -1093,7 +1093,7 @@ void FinalGet_ChargeLinesUpdate_8013F06C(FinalGetBoss *o) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    prim = D_800EC410_game.prim;
+    prim = (LineG2T *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 31, p = D_801427C0_chargeLines; i >= 0; i--, p++) {
@@ -1243,7 +1243,7 @@ void FinalGet_BossUpdate_8013F464(void) {
         break;
     case FINALGET_BOSS_STATE_TELEPORT_OUT:
         if (++D_80142320_bossCtl.timer >= 0xC) {
-            FinalGet_EffectBurst_8013DFB0((s32)&D_80142310_bossCenter);
+            FinalGet_EffectBurst_8013DFB0(PTOI(s32, &D_80142310_bossCenter));
             FinalGet_SetBossState_8013F398(FINALGET_BOSS_STATE_VANISHED);
             Effect_Spawn_80069918(EFFECT_FLASH_BLUE, &D_80142310_bossCenter);
             D_80142320_bossCtl.timer = 0;
@@ -1276,7 +1276,7 @@ void FinalGet_BossUpdate_8013F464(void) {
         }
 
         if (D_80142320_bossCtl.timer >= 0x10) {
-            FinalGet_EffectBurst_8013DFB0((s32)&D_80142310_bossCenter);
+            FinalGet_EffectBurst_8013DFB0(PTOI(s32, &D_80142310_bossCenter));
             FinalGet_SetBossState_8013F398(FINALGET_BOSS_STATE_HOVER);
             o->idleMode = 0;
         }
@@ -1585,13 +1585,13 @@ void FinalGet_OrbsUpdate_801400F4(void) {
                 Sound_PlaySE_800878D0(0x93);
 
                 if ((((D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1) >> 8) & 7) == 0) {
-                    FinalGet_OrbDropItem_8013D914((s32)&p->pos);
+                    FinalGet_OrbDropItem_8013D914(PTOI(s32, &p->pos));
                 }
 
                 continue;
             }
 
-            FinalGet_OrbHitSphere_8013D310((int)p, (int)&D_80142338_boss, 0x50, 0x200);
+            FinalGet_OrbHitSphere_8013D310(PTOI(int, p), PTOI(int, &D_80142338_boss), 0x50, 0x200);
             break;
         }
 
@@ -1714,7 +1714,7 @@ void FinalGet_FloorDebrisUpdate_801409D4(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 31; i >= 0; i--) {
@@ -1811,7 +1811,7 @@ void FinalGet_ShieldRestore_80140F68(FinalGetBoss *boss, void *pos) {
         i -= 1;
     } while (i > 0);
 
-    FinalGet_EffectBurst_8013DFB0((s32)pos);
+    FinalGet_EffectBurst_8013DFB0(PTOI(s32, pos));
     boss->shield = 0xF;
     boss->timer = 0x1E;
     FinalGet_ChargeLinesSpawn_8013EEC0(boss, 0);

@@ -167,7 +167,7 @@ Entry D_80136E4C_variants[] = {
 extern void *D_8013705C_xaTrack;
 extern u16 D_80136E3C_loadListModelFile;
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 s32 GameOver_CheckExit_80136724(void);
 s32 GameOver_LoadModels_80136780(void);
@@ -303,7 +303,7 @@ s32 GameOver_Main_80136208(void) {
         Pad_Update_80013254(0);
         Gfx_SwapBuffers_8005DF78();
         DebugText_Reset_8008C470();
-        p = D_800EC410_game.prim;
+        p = (SprtT *)D_800EC410_game.prim;
         ot = D_800EC410_game.ot;
         setlen(p, 5);
         p->code = (GPU_CODE_SPRT | GPU_CODE_SHADE_TEX);
@@ -319,7 +319,7 @@ s32 GameOver_Main_80136208(void) {
         D_800EC410_game.prim = p + 1;
         GameOver_DrawSpinModels_801368CC();
         GameOver_DrawCharacter_80136AA0();
-        t = D_800EC410_game.prim;
+        t = (TileP *)D_800EC410_game.prim;
         t->u.rgbc = 0;
         setlen(t, 3);
         t->u.c.code = GPU_CODE_TILE;
@@ -405,7 +405,7 @@ s32 GameOver_LoadModels_80136780(void) {
 
     for (i = 0; i < 2; i++) {
         Model_Bind_80015AE0((SkinnedModel *)&D_80136F00_models[i], (u8 *)((u32 *)hdr + hdr->m[i].off));
-        q = (u32 *)(hdr->t[i].off * 4 + (s32)hdr);
+        q = (u32 *)(hdr->t[i].off * 4 + PTOI(s32, hdr));
         D_80136F00_models[i].animData = q + *q + 1;
         D_80136F00_models[i].anims = (AnimRange *)((u32 *)hdr + hdr->t[i].off + 1);
         D_80136F00_models[i].animFrame = 0;
@@ -522,7 +522,7 @@ void GameOver_StartCharacterAnim_80136C04(void) {
 }
 
 void GameOver_PlayVoice_80136C6C(void) {
-    Cd_PlayXA_80011F6C((s32)D_8013705C_xaTrack);
+    Cd_PlayXA_80011F6C(PTOI(s32, D_8013705C_xaTrack));
 }
 
 // Chooses one of 14 game-over variants (XA line, delay, animation, model file), adjusted by story progress.

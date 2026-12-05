@@ -174,7 +174,7 @@ void DashHoop_Update_800987C0(void) {
         v.vz = p->posZ;
         Effect_Spawn_80069918(9, &v);
         flag = 0;
-        o = D_800F51E0_gadgets.u.dashHoop.hoops[0];
+        o = (CollisionShape *)D_800F51E0_gadgets.u.dashHoop.hoops[0];
         if (o != 0 && (o->contact >> 28)) {
             flag = 1;
             p->velX -= o->dir.vx << 5;
@@ -182,7 +182,7 @@ void DashHoop_Update_800987C0(void) {
             D_800F51E0_gadgets.u.dashHoop.charge -= 0x3C;
         }
 
-        o = D_800F51E0_gadgets.u.dashHoop.hoops[1];
+        o = (CollisionShape *)D_800F51E0_gadgets.u.dashHoop.hoops[1];
         if (o != 0 && (o->contact >> 28)) {
             flag = 1;
             D_800EC2A0_player.velX -= o->dir.vx << 5;
@@ -190,7 +190,7 @@ void DashHoop_Update_800987C0(void) {
             D_800F51E0_gadgets.u.dashHoop.charge -= 0x3C;
         }
 
-        o = D_800F51E0_gadgets.u.dashHoop.hoops[2];
+        o = (CollisionShape *)D_800F51E0_gadgets.u.dashHoop.hoops[2];
         if (o != 0 && (o->contact >> 28)) {
             flag = 1;
             D_800EC2A0_player.velX -= o->dir.vx << 5;

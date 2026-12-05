@@ -16,7 +16,7 @@ void Banana_CaptionInit_80106648(BananaCaption *o, s16 x, s16 y, s16 tx, s16 ty)
     o->vramX = tx;
     o->vramH = 0x10;
     o->vramY = ty;
-    Banana_CaptionClearVram_801068EC((s32)o);
+    Banana_CaptionClearVram_801068EC(PTOI(s32, o));
     by = ty;
 
     for (i = 0; ; i++) {

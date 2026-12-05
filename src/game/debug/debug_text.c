@@ -259,7 +259,7 @@ void DebugText_PutChar_8008C514(s32 ch) {
     ot = (P_TAG *)&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
 
     if (D_800DF8BC_debugTextColour < 4) {
-        s = D_800EC410_game.prim;
+        s = (Sprt *)D_800EC410_game.prim;
 
         if (ch != 0) {
             CVec cc; CVec *col;
@@ -276,7 +276,7 @@ void DebugText_PutChar_8008C514(s32 ch) {
             s->w = 8;
             s->h = 8;
             s->addr = ot->addr;
-            ot->addr = (u32)s;
+            ot->addr = PTOI(u32, s);
             s++;
             D_800DF898_debugText.offsetX += 8;
         } else {
@@ -286,7 +286,7 @@ void DebugText_PutChar_8008C514(s32 ch) {
         D_800EC410_game.prim = s;
     } else {
         x = D_800DF898_debugText.x + D_800DF898_debugText.offsetX;
-        p = D_800EC410_game.prim;
+        p = (PolyFT4 *)D_800EC410_game.prim;
         y = D_800DF898_debugText.y + D_800DF898_debugText.line * 8;
         w = D_800B3450_debugGlyphs[ch].w;
         row = (ch >= 0x4F) + (ch >= 0x34);
@@ -321,7 +321,7 @@ void DebugText_PutChar_8008C514(s32 ch) {
         p->clut = 0x7D7F;
         p->tpage = D_800DF8C0_debugTextTpage;
         p->addr = ot->addr;
-        ot->addr = (u32)p;
+        ot->addr = PTOI(u32, p);
         D_800DF898_debugText.offsetX += D_800B3450_debugGlyphs[ch].w;
         p++;
         D_800EC410_game.prim = p;
@@ -434,7 +434,7 @@ void DebugText_Printf_8008C7D0(s8 *fmt, ...) {
         }
     }
 
-    p = D_800EC410_game.prim;
+    p = (DR_TPAGE *)D_800EC410_game.prim;
     setlen(p, 1);
     p->code[0] = _get_mode(0, 1, D_800DF8C0_debugTextTpage);
     addPrim(ot, p);
@@ -446,7 +446,7 @@ void DebugText_DrawQuad_8008CBB4(s32 w, s32 h) {
     PolyFT4 *p;
     P_TAG *ot;
 
-    p = D_800EC410_game.prim;
+    p = (PolyFT4 *)D_800EC410_game.prim;
     ot = (P_TAG *)&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
     *(u32 *)&p->c = 0x808080;
     p->len = 9;
@@ -470,7 +470,7 @@ void DebugText_DrawQuad_8008CBB4(s32 w, s32 h) {
     p->clut = 0x7DBF;
     p->tpage = 0x1F;
     p->addr = ot->addr;
-    ot->addr = (u32)p;
+    ot->addr = PTOI(u32, p);
     D_800EC410_game.prim = p + 1;
 }
 
@@ -503,7 +503,7 @@ void DebugText_DrawMessage_8008CD60(s16 msg) {
     DR_TPAGE *m;
 
     x = 0;
-    p = D_800EC410_game.prim;
+    p = (Sprt *)D_800EC410_game.prim;
     ot = (P_TAG *)&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
 
     for (j = 0; D_800B357C_debugMessages[msg][j] >= 0; j++) {
@@ -544,7 +544,7 @@ void DebugText_DrawMessage_8008CD60(s16 msg) {
         }
 
         p->addr = ot->addr;
-        ot->addr = (u32)p;
+        ot->addr = PTOI(u32, p);
         p++;
 
         if (ch != 0x31) {
@@ -570,7 +570,7 @@ void DebugText_DrawDigit_8008CFE4(s16 n) {
     Sprt *p;
     P_TAG *ot;
 
-    p = D_800EC410_game.prim;
+    p = (Sprt *)D_800EC410_game.prim;
     ot = (P_TAG *)&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
     *(u32 *)&p->c = 0x808080;
     p->len = 4;
@@ -583,7 +583,7 @@ void DebugText_DrawDigit_8008CFE4(s16 n) {
     p->x0 = D_800DF898_debugText.x;
     p->y0 = D_800DF898_debugText.y;
     p->addr = ot->addr;
-    ot->addr = (u32)p;
+    ot->addr = PTOI(u32, p);
     p++;
     setDrawTPage(p, 0, 1, getTPage(1, 0, 832, 0));
     addPrim(ot, p);

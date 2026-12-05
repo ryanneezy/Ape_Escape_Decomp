@@ -30,6 +30,7 @@
 s32 MessageWindow_IsOpen_8008E01C(void);
 
 // DQA = 0x40, DQB = 0 through $t0 (hand-written, gte_extra.h style)
+#ifndef APE_NATIVE
 #define gte_SetDQ40( ) __asm__ volatile (  \
         "addiu  $8, $0, 0x40;"             \
         "ctc2   $8, $27;"                  \
@@ -42,6 +43,7 @@ s32 MessageWindow_IsOpen_8008E01C(void);
         "mfc2   %1, $19;"                                    \
         "mfc2   %2, $14"                                     \
         : "=r"( r0 ), "=r"( r1 ), "=r"( r2 ) )
+#endif
 
 // The header of a model section of the room file (sections 16 and 17).
 typedef struct ModelSection {
@@ -121,14 +123,14 @@ s32 MessageObj_IsReadDone_8007165C(void) {
 
 // Room_Enter room-file section 16: builds model D_800BBD14_messageModel (Model_Bind_80015AE0) and its animation pointer; used by MessageObj_DrawAll_80071A58 for entry types 0/1.
 void MessageObj_BindModel_8007169C(ModelSection *sec) {
-    Model_Bind_80015AE0((SkinnedModel *)&D_800BBD14_messageModel, (u8 *)((s32)sec + sec->modelOfs * 4));
-    D_800BBD14_messageModel.animData = ((s32)sec + sec->animOfs * 4);
+    Model_Bind_80015AE0((SkinnedModel *)&D_800BBD14_messageModel, (u8 *)(PTOI(s32, sec)+ sec->modelOfs * 4));
+    D_800BBD14_messageModel.animData = (PTOI(s32, sec)+ sec->animOfs * 4);
 }
 
 // Room_Enter room-file section 17: builds model D_800BBD84_messageModel2; used by MessageObj_DrawAll_80071A58 for every entry type except 0 and 1.
 void MessageObj_BindType2Model_800716F4(ModelSection *sec) {
     Model_Bind_80015AE0((SkinnedModel *)&D_800BBD84_messageModel2, (u8 *)((char *)sec + sec->modelOfs * 4));
-    D_800BBD84_messageModel2.animData = (s32)((char *)sec + sec->animOfs * 4);
+    D_800BBD84_messageModel2.animData = PTOI(s32, ((char *)sec + sec->animOfs * 4));
 }
 
 // Adds {type, pos, angle} to D_800BBD10_messageObjs.entries (max 4, else exit(1)) and returns its index; only caller the mechanism handler MessageObj_Init_80091140, which skips it in timed stages (Stage_IsTimed).
@@ -181,7 +183,7 @@ void MessageObj_Activate_80071814(s32 idx, s32 msgNo) {
         MessageWindow_Open_8008DFCC();
         e->state = MSGOBJ_STATE_ACTIVATED;
         e->timer = 0x1D;
-        g->text = (s32)Mem_Smalloc_8008C17C(0x800);
+        g->text = PTOI(s32, Mem_Smalloc_8008C17C(0x800));
         g->textLoaded = 0;
         Cd_FilePos_80012C0C(&file, 0x14);
         CdIntToPos(CdPosToInt(&file.pos) + msgNo, &readReq.loc);

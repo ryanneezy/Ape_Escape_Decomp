@@ -36,11 +36,12 @@
 // file needs it.
 extern s16 D_800E6A7E_zako0Status[];
 
-#define ADDP(q) (((OtTag *)(q))->addr = ot[1].addr, ot[1].addr = (u32)(q))
+#define ADDP(q) (((OtTag *)(q))->addr = ot[1].addr, ot[1].addr = PTOI(u32, q))
 
 //  ldv0 / stsxy through $t4 ($12) loaded with a constant scratchpad address.
 // The li is its own statement so the compiler can schedule the preceding
 // load above it; no "$12" clobber, which would keep $t4 out of the later
+#ifndef APE_NATIVE
 // mult result the original allocates there. Local, gte_extra.h style.
 #define gte_li12( a ) __asm__ volatile ( \
         "li     $12, %0"                 \
@@ -54,6 +55,7 @@ extern s16 D_800E6A7E_zako0Status[];
         "li     $12, %0;"                    \
         "swc2   $14, 0( $12 )"               \
         : : "i"( a ) : "memory" )
+#endif
 
 typedef struct Elem {
     s32 pad[6];
@@ -293,7 +295,7 @@ void SpecterLand_Room53Boss_BindPartModel_8013D10C(s32 idx, Room53BossPart *mdl,
     AnimRange *q;
     u8 *base;
 
-    h = D_800EC410_game.zakoData;
+    h = (ZedHeader *)D_800EC410_game.zakoData;
     base = (u8 *)h + h->spawnsOfs;
     D_80140870_partModels[idx] = (u8 *)h + ((Elem *)(base + (idx * 0x20)))->modelOfs;
     e = (Elem *)(base + (idx * 0x20));
@@ -313,7 +315,7 @@ void SpecterLand_Room53Boss_Init_8013D1AC(void) {
 
     i = 0;
     a = D_80140470_bossParts;
-    h = D_800EC410_game.zakoData;
+    h = (ZedHeader *)D_800EC410_game.zakoData;
     D_800E6A7E_zako0Status[0] = 0;
     e = (ZakoSpawn *)((u8 *)h + h->spawnsOfs);
 
@@ -712,7 +714,7 @@ void SpecterLand_Room53Boss_UpdateMissiles_8013DEEC(void) {
                 Effect_Spawn_80069918(EFFECT_FLASH_YELLOW_2, &q->trail[0]);
                 Effect_SpawnRings_800702E4(&q->trail[0], (RingEffect *)D_801403A0_missileTrailRing, 1, 0, 0);
             } else {
-                SpecterLand_Room53Boss_AddHitSphere_8013D708((Thing *)q, (s32)D_80140470_bossParts, 0x80);
+                SpecterLand_Room53Boss_AddHitSphere_8013D708((Thing *)q, PTOI(s32, D_80140470_bossParts), 0x80);
             }
 
             q->vx = (q->vx * 925) >> 10;
@@ -743,7 +745,7 @@ void SpecterLand_Room53Boss_UpdateMissiles_8013DEEC(void) {
                 q->state = ROOM53_MISSILE_FREE;
 
                 if ((((D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1) >> 8) & 0xF) == 0) {
-                    SpecterLand_Room53Boss_DropItem_8013D078((s32)&q->trail[0]);
+                    SpecterLand_Room53Boss_DropItem_8013D078(PTOI(s32, &q->trail[0]));
                 }
             }
             break;
@@ -926,7 +928,7 @@ void SpecterLand_Room53Boss_UpdateLockOns_8013E97C(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
-    p.pFT4 = D_800EC410_game.prim;
+    p.pFT4 = (PFT4 *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 3, e = D_80140D00_lockOns; i >= 0; i--, e++) {
@@ -994,7 +996,7 @@ void SpecterLand_Room53Boss_UpdateLockOns_8013E97C(void) {
         }
 
         if (--e->timer == 0) {
-            SpecterLand_Room53Boss_SpawnMissile_8013DE38((s32)D_80140470_bossParts, (SVECTOR *)e);
+            SpecterLand_Room53Boss_SpawnMissile_8013DE38(PTOI(s32, D_80140470_bossParts), (SVECTOR *)e);
             b = &D_801408C0_bossCtl;
             e->active = 0;
             b->recoil = 0x10;
@@ -1026,7 +1028,7 @@ void SpecterLand_Room53Boss_DrawHud_8013EE04(void) {
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = D_801408C0_bossCtl.frame % 3;
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
     scr = (Scr *)0x1F800000;
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
@@ -1242,7 +1244,7 @@ void SpecterLand_Room53Boss_DrawReadout_8013F848(void) {
     u16 r;
 
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p.b = D_800EC410_game.prim;
+    p.b = (u8 *)D_800EC410_game.prim;
 
     if ((D_801408C0_bossCtl.frame & 7) < 4) {
         p.b[3] = 3;

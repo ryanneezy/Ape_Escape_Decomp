@@ -75,7 +75,7 @@ u8 *Ski_Decompress_8011E748(u8 *src, u8 *dst) {
     if (dst != 0) {
         buf = dst;
     } else {
-        buf = heap_alloc(size);
+        buf = (u8 *)heap_alloc(size);
         if (buf == 0) {
             D_801FFFFF_heapPanic = 0;
         }
@@ -105,7 +105,7 @@ u8 *Ski_Decompress_8011E748(u8 *src, u8 *dst) {
                 s32 np = pos + 1;
                 c = *in++;
                 count.i++;
-                r = (u8 *)(pos + (s32)rp);
+                r = (u8 *)(pos + PTOI(s32, rp));
                 pos = np & 0xFF;
                 *r = *out++ = c;
             } else {
@@ -127,7 +127,7 @@ u8 *Ski_Decompress_8011E748(u8 *src, u8 *dst) {
                     count.i++;
                     q = pos + off;
                     np = pos + 1;
-                    r = (u8 *)(pos + (s32)rp);
+                    r = (u8 *)(pos + PTOI(s32, rp));
                     pos = np & 0xFF;
                     c = rp[q & 0xFF];
                     len--;

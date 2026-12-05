@@ -302,7 +302,7 @@ void Boxing_DrawScene_801027E0(s32 notPaused, s16 mode) {
             Boxing_DrawSpriteList_80101D1C((s16 *)D_8012C514_downSpriteLists[0]);
 
             if ((((s16)D_80135D08_gameFlags << 8) & D_80135D0A_playerFlags & 0xC000) && (D_80135D00_frameCount & 0x18)) {
-                Boxing_DrawText_80102150(D_8012F174_rotateStickText, (s32)(D_80135D50_hudOt + 0xE), (struct Glyph *)D_8012C518_fontGlyphs, 0, D_80135D30_textClut, D_80135D1C_textTpage);
+                Boxing_DrawText_80102150(D_8012F174_rotateStickText, PTOI(s32, (D_80135D50_hudOt + 0xE)), (struct Glyph *)D_8012C518_fontGlyphs, 0, D_80135D30_textClut, D_80135D1C_textTpage);
             }
         }
 

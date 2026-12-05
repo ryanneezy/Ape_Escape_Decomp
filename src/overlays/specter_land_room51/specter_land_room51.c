@@ -234,7 +234,7 @@ s32 Mechanism_DebrisUpdate_8013D218(void) {
     sp->tri[3].v[2].vx = 0;
     sp->tri[3].v[2].vy = v / 2;
     sp->tri[3].v[2].vz = 0;
-    prim.polyG3 = D_800EC410_game.prim;
+    prim.polyG3 = (PolyG3Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (i = 15; i >= 0; i--) {
@@ -478,7 +478,7 @@ void ZakoAI_Type6C_UpdateBeams_8013DCC8(void) {
                 Effect_Spawn_80069918(EFFECT_FLASH_PINK, &e->a);
                 Effect_SpawnRings_800702E4(&e->a, (RingEffect *)D_800B1D08_ringTemplate1, 1, 0, 0);
             } else {
-                ZakoAI_Type6C_BeamHitSphere_8013DB34((HitSphereObj *)e, (s32)e->owner, 0x80, 0x200);
+                ZakoAI_Type6C_BeamHitSphere_8013DB34((HitSphereObj *)e, PTOI(s32, e->owner), 0x80, 0x200);
             }
             break;
         case ROOM51_BEAM_RETRACT:
@@ -623,7 +623,7 @@ s32 ZakoAI_Type6C_PickPathPoint_8013E494(Zako *self, s32 away) {
         return count - 2;
     }
 
-    pts = self->path;
+    pts = (SVECTOR *)self->path;
     toPlayer.vx = D_800EC2A0_player.posX - *(u16 *)&self->posX;
     toPlayer.vy = D_800EC2A0_player.posY - *(u16 *)&self->posY;
     toPlayer.vz = D_800EC2A0_player.posZ - *(u16 *)&self->posZ;
@@ -761,8 +761,8 @@ void ZakoAI_Type6C_Shoot_8013E994(Zako *e) {
             aim.x = aim.x / 16;
             aim.y = aim.y / 16;
             aim.z = aim.z / 16;
-            ZakoAI_Type6C_FireBeam_8013DC60((s32)&e->unkBC, (SVECTOR *)&aim, (s32)e, 0x8F);
-            ZakoAI_Type6C_FireBeam_8013DC60((s32)&e->scaleX, (SVECTOR *)&aim, (s32)e, 0x8F);
+            ZakoAI_Type6C_FireBeam_8013DC60(PTOI(s32, &e->unkBC), (SVECTOR *)&aim, PTOI(s32, e), 0x8F);
+            ZakoAI_Type6C_FireBeam_8013DC60(PTOI(s32, &e->scaleX), (SVECTOR *)&aim, PTOI(s32, e), 0x8F);
         }
     }
 }
@@ -819,11 +819,11 @@ void ZakoAI_Type6C_DamageEffects_8013EC44(Zako *z) {
             ZakoAI_Type6C_DamageSmoke_8013D73C(z);
             ZakoAI_Type6C_DamagePuffs_8013D8A8(z);
             ZakoAI_Type6C_DamagePuffs_8013D8A8(z);
-            ZakoAI_Type6C_DamageZigzag_8013D840((s32)z);
+            ZakoAI_Type6C_DamageZigzag_8013D840(PTOI(s32, z));
         } else if (life < 0xA) {
             ZakoAI_Type6C_DamageSmoke_8013D73C(z);
             ZakoAI_Type6C_DamageSmoke_8013D73C(z);
-            ZakoAI_Type6C_DamageZigzag_8013D840((s32)z);
+            ZakoAI_Type6C_DamageZigzag_8013D840(PTOI(s32, z));
         } else if (life < 0xF) {
             ZakoAI_Type6C_DamageSmoke_8013D73C(z);
         }
@@ -842,7 +842,7 @@ void ZakoAI_Type6C_Init_8013ECE8(Zako *z) {
     z->flags.w &= ~ZAKO_FLAG_HITTABLE;
     z->loopSE = -1;
     z->flags.w = (z->flags.w & ~ZAKO_FLAG_HIT_KIND_MASK) | 0x1000000;
-    Zako_WarpToPathPoint_80058658((int)z, 0);
+    Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
     z->posY = z->posY + 0x2B8;
     ZakoAI_Type6C_InitBonePoints_8013E1C4();
     z->state = ZAKO_T6C_STATE_WAIT;

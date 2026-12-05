@@ -216,7 +216,7 @@ s16 ZakoAI_Type0B_AnimSineSpeed_8013D0B0(Zako *z, s16 hi, s16 lo) {
     s32 span;
     s32 t;
 
-    range = (AnimRange *) (z->anim * 4 + (s32) z->animTable);
+    range = (AnimRange *) (z->anim * 4 + PTOI(s32, z->animTable));
     span = range->end - range->start;
     t = (((z->animFrame - range->start) % span) << 12) / span;
     return (((rsin(((t + 0xC00) % 0x1000)) * (hi - lo)) >> 13) + ((hi + lo) / 2));
@@ -316,7 +316,7 @@ void ZakoAI_Type0B_Update_8013D518(Zako *z) {
         z->flags.w &= ~1;
 
         if (z->pathLen != 0) {
-            Zako_WarpToPathPoint_80058658((int)z, 0);
+            Zako_WarpToPathPoint_80058658(PTOI(int, z), 0);
             Zako_FacePathPoint_8005868C(z, 1);
         }
 
@@ -520,7 +520,7 @@ void ZakoAI_Type28_StartEmerge_8013DD2C(Zako *z) {
     z->velY = 0;
     z->velX = 0;
     z->animFrame = frame;
-    ZakoAI_Type28_BurrowEffect_8013DC70((int)z);
+    ZakoAI_Type28_BurrowEffect_8013DC70(PTOI(int, z));
     Obj_TurnToward_8005687C(z, (D_800EC2A0_player.posX - z->posX), (D_800EC2A0_player.posZ - z->posZ), 0, 0x1000);
 }
 
@@ -568,7 +568,7 @@ s32 ZakoAI_Type28_CheckShotHit_8013DEF8(Zako *z) {
         z->state = hitType;
         z->anim = 0;
         z->animFrame = z->animTable[0].start;
-        ZakoAI_Type28_BurrowEffect_8013DC70((int)z);
+        ZakoAI_Type28_BurrowEffect_8013DC70(PTOI(int, z));
         return 1;
     }
 
@@ -630,7 +630,7 @@ void ZakoAI_Type28_Update_8013DF54(Zako *z) {
                 z->state = ZAKO_T28_STATE_SINK;
                 z->anim = 0;
                 z->animFrame = z->animTable[0].start;
-                ZakoAI_Type28_BurrowEffect_8013DC70((int)z);
+                ZakoAI_Type28_BurrowEffect_8013DC70(PTOI(int, z));
             }
         }
         break;
@@ -641,7 +641,7 @@ void ZakoAI_Type28_Update_8013DF54(Zako *z) {
             z->state = ZAKO_T28_STATE_HIDDEN;
             z->anim = 1;
             z->animFrame = z->animTable[1].start;
-            ZakoAI_Type28_BurrowEffect_8013DC70((int)z);
+            ZakoAI_Type28_BurrowEffect_8013DC70(PTOI(int, z));
             Obj_Countdown_800558AC(z, 0x3C);
         }
         break;
@@ -660,7 +660,7 @@ s32 Mechanism_DripsInit_8013E1E0(void) {
     s16 r;
     s16 t;
 
-    hdr = D_800EC410_game.effData;
+    hdr = (Hdr *)D_800EC410_game.effData;
     D_8013F7B0_dripCount[0] = 0;
     items = hdr->items;
 
@@ -784,7 +784,7 @@ s32 Mechanism_DripsUpdate_8013E33C(void) {
     SetTransMatrix(&D_800E7980_viewMatrix);
     e = D_8013F3B0_dripSources;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
 
     for (i = 0; i < (*D_8013F7B0_dripCount); i++, e++) {
         if (e->active == 0) {
@@ -893,7 +893,7 @@ s32 Mechanism_RainUpdate_8013E950(void) {
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = 0xE5;
-    p = D_800EC410_game.prim;
+    p = (PolyFT4Words *)D_800EC410_game.prim;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     d = D_8013F7B8_rainDrops;
     for (; i >= 0; i--, d++) {

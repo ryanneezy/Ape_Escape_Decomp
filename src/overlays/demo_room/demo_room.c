@@ -78,7 +78,7 @@ s32 DemoRoom_Main_80136000(void) {
     }
 
     buf = (void *)Mem_GetBufBelowBumpPtrVar_8008C0E0(0x7800);
-    list[3].dest = (s32)buf;
+    list[3].dest = PTOI(s32, buf);
     D_800A8B30_demoInput = buf;
     i = 0;
     m = D_800E55C0_monkeys;

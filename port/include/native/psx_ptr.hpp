@@ -10,6 +10,8 @@
 #include "psx_mem.h"
 #include <stddef.h>
 
+extern "C++" {
+
 template<typename T>
 class PsxPtr {
     psx_addr_t addr_;
@@ -80,5 +82,7 @@ template<typename T> bool operator==(PsxPtr<T> p, decltype(nullptr)) { return !p
 template<typename T> bool operator==(decltype(nullptr), PsxPtr<T> p) { return !p; }
 template<typename T> bool operator!=(PsxPtr<T> p, decltype(nullptr)) { return (bool)p; }
 template<typename T> bool operator!=(decltype(nullptr), PsxPtr<T> p) { return (bool)p; }
+
+} /* extern "C++" */
 
 #endif /* PSX_PTR_HPP */

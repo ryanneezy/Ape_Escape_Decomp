@@ -281,7 +281,7 @@ void Anim_BlendFrames_80014FC0(SkinnedModel *anim, s32 frameA, s32 frameB, s32 t
 }
 
 int *Anim_FramePtr_80015260(void **obj, int i) {
-    unsigned short *p = obj[0];
+    unsigned short *p = (unsigned short *)obj[0];
     return (int *)obj[6] + (p[2] + 2) * i;
 }
 
@@ -604,8 +604,8 @@ void Light_SetMode_80015D78(s32 mode, s16 r, s16 g, s16 b) {
 }
 
 void Matrix_Copy_80015F44(void *dst, void *src) {
-    s32 *d = dst;
-    s32 *s = src;
+    s32 *d = (s32 *)dst;
+    s32 *s = (s32 *)src;
     s32 w0, w1, w2;
 
     w0 = s[0];

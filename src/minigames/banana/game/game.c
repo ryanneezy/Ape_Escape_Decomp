@@ -406,7 +406,7 @@ void Banana_GamePlay_8010572C(BananaGame *obj, BananaPad *pad, s32 disp) {
             }
         }
 
-        Banana_DancerSetBounce_8010278C((s32)&obj->dancers[0], 0x30 - H->beatTimer);
+        Banana_DancerSetBounce_8010278C(PTOI(s32, &obj->dancers[0]), 0x30 - H->beatTimer);
         Banana_DancerAnimate_801042A8(&obj->dancers[0]);
         Banana_DancerAnimate_801042A8(&obj->dancers[1]);
         Banana_DancerControl_80102C50(&obj->dancers[2], pad);
@@ -451,7 +451,7 @@ void Banana_GamePlay_8010572C(BananaGame *obj, BananaPad *pad, s32 disp) {
             }
         }
 
-        Banana_DancerSetBounce_8010278C((s32)&obj->dancers[0], 0x30 - H->beatTimer);
+        Banana_DancerSetBounce_8010278C(PTOI(s32, &obj->dancers[0]), 0x30 - H->beatTimer);
         Banana_DancerAnimate_801042A8(&obj->dancers[0]);
         Banana_DancerAnimate_801042A8(&obj->dancers[1]);
         Banana_DancerControl_80102C50(&obj->dancers[2], pad);

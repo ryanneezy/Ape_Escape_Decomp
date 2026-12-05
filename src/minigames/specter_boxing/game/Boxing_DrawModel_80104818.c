@@ -3,6 +3,7 @@
 #include "boxing.h"
 #include "libgte.h"
 
+#ifndef APE_NATIVE
 // rtps, then the previous vertex's SZ3 (+ bias)
 // stored as a u16 if it is in 0..0xFFB, else 0 (the large case loads 0x0FFC0000, low half 0) -- hand-written with $t4/$t5 scratch
 #define gte_rtps_zst( r0, r1 ) __asm__ volatile (             \
@@ -25,6 +26,7 @@
         :                                                     \
         : "r"( r0 ), "r"( r1 )                                \
         : "$12", "$13", "memory" )
+#endif
 
 typedef struct Mdl {
     u16 vertCount;                      // vertex count: the rtps loop runs this many times

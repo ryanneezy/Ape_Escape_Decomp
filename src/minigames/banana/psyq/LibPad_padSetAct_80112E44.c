@@ -9,6 +9,6 @@ void LibPad_padSetAct_80112E44(PadPort *obj, u8 *data, u8 len) {
 
 void LibPad_padSetCmd_80112E50(PadPort *obj, u8 cmd, void *data, u8 len) {
     obj->cmd = cmd;
-    obj->cmdData = data;
+    obj->cmdData = (u8 *)data;
     obj->cmdLen = len;
 }

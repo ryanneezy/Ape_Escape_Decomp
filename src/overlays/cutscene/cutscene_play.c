@@ -212,8 +212,8 @@ s32 Cutscene_PlayScene_80136074(s32 scene) {
     }
 
     CdIntToPos(CdPosToInt(&D_8013C4F4_scene->strPos) + 5, &D_8013C4F4_scene->strPos);
-    Cutscene_StreamStart_8013644C((s32)&D_8013C4F4_scene->strPos, D_8013C4F0_cdMode);
-    tp = Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header);
+    Cutscene_StreamStart_8013644C(PTOI(s32, &D_8013C4F4_scene->strPos), D_8013C4F0_cdMode);
+    tp = Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header));
     if (tp != 0) {
         Cutscene_EndScene_80136A38(2);
         return 1;
@@ -254,7 +254,7 @@ s32 Cutscene_PlayScene_80136074(s32 scene) {
 
         D_800EC410_game.frame++;
 
-        if (Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header) != 0) {
+        if (Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header)) != 0) {
             Cutscene_EndScene_80136A38(1);
             return 1;
         }
@@ -270,7 +270,7 @@ s32 Cutscene_PlayScene_80136074(s32 scene) {
                 if (overSectors >= 4) {
                     StFreeRing(cmds);
 
-                    if (Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header) != 0) {
+                    if (Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header)) != 0) {
                         Cutscene_EndScene_80136A38(1);
                         return 1;
                     }
@@ -321,14 +321,14 @@ void Cutscene_PlayXAUntilButton_801364A8(CdlLOC *start,CdlLOC *end,s32 channel,s
  do{
  if(restart){
  i=0;do{ s32 status;
- CdControl(CdlSetfilter,(s32)&params,0);CdControl(CdlSeekL,(s32)start,0);CdControl(CdlReadS,0,0);
+ CdControl(CdlSetfilter,PTOI(s32, &params),0);CdControl(CdlSeekL,PTOI(s32, start),0);CdControl(CdlReadS,0,0);
  status=CdSync(0,0);i++;if(status==CdlComplete)break;
  }while(i<100);
 
  CdReady(0,0);restart=0;
  }
 
- CdControl(CdlGetlocL,0,(s32)result);
+ CdControl(CdlGetlocL,0,PTOI(s32, result));
  pos.m=result[0];pos.s=result[1];pos.f=result[2];
 
  if(CdPosToInt((CdlLOC *)&pos)>limit)restart=1;
@@ -414,7 +414,7 @@ s32 Cutscene_LoadSceneFiles_80136898(s32 sceneId) {
     }
 
     file.size = 0x800;
-    Cutscene_CdReadStart_8013AE10((s32)hdr, &file);
+    Cutscene_CdReadStart_8013AE10(PTOI(s32, hdr), &file);
 
     while (Cutscene_CdReadBusy_8013AEF0() != 0) {
     }
@@ -425,7 +425,7 @@ s32 Cutscene_LoadSceneFiles_80136898(s32 sceneId) {
     if (hdr->timSize != 0) {
         CdIntToPos(base + hdr->timOfs, &file.pos);
         file.size = hdr->timSize;
-        Cutscene_CdReadStart_8013AE10((s32)p2, &file);
+        Cutscene_CdReadStart_8013AE10(PTOI(s32, p2), &file);
 
         while (Cutscene_CdReadBusy_8013AEF0() != 0) {
         }
@@ -594,7 +594,7 @@ s32 Cutscene_StreamNext_80136E68(s32 addr, s32 header) {
 
 void Cutscene_SetXAChannel_80136ED0(u8 value) {
     Command command = {1, value, 0};
-    CdControlB(CdlSetfilter, (s32)&command, 0);
+    CdControlB(CdlSetfilter, PTOI(s32, &command), 0);
 }
 
 void Cutscene_FadeInBars_80136F08(void) {
@@ -671,7 +671,7 @@ void Cutscene_FadeOut_80137050(s32 reason) {
         col.b = i;
         col.g = i;
         col.r = i;
-        Cutscene_CmdFadeTile_801383D4((s32)&r, (u8 *)&col);
+        Cutscene_CmdFadeTile_801383D4(PTOI(s32, &r), (u8 *)&col);
         DrawSync(0);
         VSync(D_8013C524_vsyncRate);
         PutDispEnv(&D_800EC410_game.db[D_800EC410_game.bufIdx].disp);
@@ -764,7 +764,7 @@ s32 Cutscene_PlayInGame_801372A8(s32 scene) {
 
     Cutscene_StreamStart_8013644C(((s32 (*)(s32, void *))CdIntToPos)(CdPosToInt(&D_8013C2B4_inGameScenes[scene].cdFile.pos) + 5, &D_8013C2B4_inGameScenes[scene].cdFile), mode);
 
-    if (Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header) != 0) {
+    if (Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header)) != 0) {
         // do/while(0): the loop depth weights x and buf for register allocation; needed for the byte match
         do { Cutscene_EndInGame_80137950(x, buf); } while (0);
         return 1;
@@ -814,7 +814,7 @@ s32 Cutscene_PlayInGame_801372A8(s32 scene) {
         StFreeRing(cmds);
         D_800EC410_game.frame++;
 
-        while (Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header) != 0) {
+        while (Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header)) != 0) {
         }
 
         if (flag) {
@@ -828,7 +828,7 @@ s32 Cutscene_PlayInGame_801372A8(s32 scene) {
                 if (overSectors >= 4) {
                     StFreeRing(cmds);
 
-                    while (Cutscene_StreamNext_80136E68((s32)&cmds, (s32)&header) != 0) {
+                    while (Cutscene_StreamNext_80136E68(PTOI(s32, &cmds), PTOI(s32, &header)) != 0) {
                     }
                 }
             } while (--n);
@@ -887,7 +887,7 @@ void Cutscene_EndInGame_80137950(s32 unused, u8 *savedFlags) {
     if (savedFlags != 0) {
         i = D_800EC410_game.modelCount - 1;
         if (i >= 0) {
-            e = (RoomModel *)((i * sizeof(RoomModel)) + (u32)D_800B4E24_roomModels);
+            e = (RoomModel *)((i * sizeof(RoomModel)) + PTOI(u32, D_800B4E24_roomModels));
             do {
                 p = e->model;
                 e--;

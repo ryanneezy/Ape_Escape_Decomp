@@ -55,9 +55,9 @@ typedef struct ScratchBA20 {
     u8 emitFlags;                       // scratchpad draw block +0x3F4
 } ScratchBA20;
 
-static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addp(void *ot, void *p) { u32 t = getaddr24(ot); setaddr24(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
-static inline void addq(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24m(p, t); }
+static inline void addq(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24m(p, t); }
 
 // ModelHdr fields as Cutscene_DrawModel_8013BA20 uses them:
 //   colourCount: colours to light
@@ -125,7 +125,7 @@ void Cutscene_DrawSavedVramRects_8013BC18(void) {
     RECT r;
     s32 i;
 
-    prim = D_800EC410_game.prim;
+    prim = (u8 *)D_800EC410_game.prim;
     r = D_8013C810_vramStripRect;
     r.y = D_800EC410_game.db[D_800EC410_game.bufIdx].draw.ofs[1];
 
@@ -153,7 +153,7 @@ void Cutscene_FadeSavedVramRects_8013BD8C(u32 *ot, s32 fade) {
     s16 xx;
 
     c = (fade & 0xFF) * 2 - 0xFF;
-    p = D_800EC414_gamePrim;
+    p = (u8 *)D_800EC414_gamePrim;
     tx = D_8013C820_savedVramRects;
 
     for (i = 0; i < D_8013C850_savedVramRectCount; i++) {

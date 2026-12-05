@@ -403,7 +403,7 @@ void Slingshot_DrawLockOnRing_80085ED8(s16 x, s16 y, s32 n) {
     s32 c;
     s32 s;
 
-    p = D_800EC410_game.prim;
+    p = (Poly *)D_800EC410_game.prim;
     b = (OtTagBuf *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     i = n;
 
@@ -438,7 +438,7 @@ void Slingshot_DrawLockOnRing_80085ED8(s16 x, s16 y, s32 n) {
         p->uv2 = 0x1ED8;
         p->uv3 = 0x1EF6;
         p->addr = b->ot[1].addr;
-        b->ot[1].addr = (u32)p;
+        b->ot[1].addr = PTOI(u32, p);
         p++;
     }
 

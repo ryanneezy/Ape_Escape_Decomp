@@ -122,7 +122,7 @@ void Items_SpawnRoom_80083540(void) {
     s32 idx;
     u32 bits;
 
-    h = D_800EC410_game.itemData;
+    h = (ItemFileHdr *)D_800EC410_game.itemData;
     rec = h->recs;
 
     for (i = 0x1F; i >= 0; i--) {

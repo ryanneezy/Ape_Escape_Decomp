@@ -60,10 +60,10 @@ s32 LibCd_cd_read_retry_80110B0C(s32 retry) {
     }
 
     D_80117A2C_cdReadState.pos = CdPosToInt_8010E540(CdLastPos_8010DE60());
-    CdReadyCallback_8010DFC8((s32)T_801107E0);
+    CdReadyCallback_8010DFC8(PTOI(s32, T_801107E0));
 
     if (D_80117A2C_cdReadState.readMode & 1) {
-        CdDataCallback_8010E3F8((s32)T_80110A40);
+        CdDataCallback_8010E3F8(PTOI(s32, T_80110A40));
     }
 
     D_80117A2C_cdReadState.addr = D_80117A2C_cdReadState.buf;

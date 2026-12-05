@@ -89,7 +89,7 @@ void Boxing_DrawBoxer_80101620(Boxer *o, s16 idx, MATRIX *mat, s32 otz, u16 view
 
     alt = ((AltBoneVerts *)((u8 *)D_80135D24_altBoneVerts + D_80135D24_altBoneVerts[o->altHeadIndex - 1]))->verts;
     pc = (u16 *)o->skeleton;
-    mdl = o->model[idx];
+    mdl = (Mdl *)o->model[idx];
     cnt = *pc;
     SetGeomScreen(0x800);
     out = buf - 1;

@@ -143,7 +143,7 @@ char D_801377E4_strVibration[] = "%c VIBRATION";
 char D_801377F4_strVibrationTest[] = "%c Vibration TEST";
 char D_80137808_strRemoteVib[] = "%c Remote VIB";
 
-static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, (u32)p << 8); setaddr24(p, t); }
+static inline void addp(u32 *ot, void *p) { u32 t = getaddr24(ot); setaddr24m(ot, PTOI(u32, p)<< 8); setaddr24(p, t); }
 
 void Title_DrawScene_8013674C(void);
 void Title_LoadModels_80136AC0(Hdr *h0);
@@ -232,7 +232,7 @@ s32 Title_Main_80136000(void) {
             Sound_FadeOutBGM_800876E4();
         }
 
-        p = D_800EC410_game.prim;
+        p = (SprtT *)D_800EC410_game.prim;
         ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         setlen(p, 5);
         p->tpage = _get_mode(0, 1, getTPage(0, 1, 576, 0));
@@ -350,7 +350,7 @@ void Title_DrawBackground_8013654C(void) {
         }
     }
 
-    p = D_800EC414_gamePrim;
+    p = (ModeSprite *)D_800EC414_gamePrim;
     y = 8 - (D_800E798E_viewMatrixM21 / 18);
     if (y >= -0x80) {
         if (y > 0) t = 0; else t = y;
@@ -469,7 +469,7 @@ void Title_LoadModels_80136AC0(Hdr *h0) {
             Model_Bind_80015AE0((SkinnedModel *)o, (u8 *)((u32 *)h + h->e[i].ofs));
         }
 
-        p = (u32 *)((&h->e[i])[1].ofs * 4 + (s32)h);
+        p = (u32 *)((&h->e[i])[1].ofs * 4 + PTOI(s32, h));
         o->animData = p + *p + 1;
         o->animTable = (u32 *)h + (&h->e[i])[1].ofs + 1;
         o->animFrame = 0;
@@ -487,7 +487,7 @@ void Title_LoadModels_80136AC0(Hdr *h0) {
 
     for (i = 6; i < 7; i++) {
         RoomModel_Bind_80015C54(&D_801378C0[i], (RoomModelHdr *)((u32 *)h + h->e[i].ofs));
-        ((RoomModel *)(((i - 6) << 5) + (u32)&D_801378C0[6]))->rotOrMtx = 0;
+        ((RoomModel *)(((i - 6) << 5) + PTOI(u32, &D_801378C0[6])))->rotOrMtx = 0;
     }
 }
 
@@ -527,7 +527,7 @@ s32 Title_Menu_80136D00(void) {
 
     g = &D_800EC410_game;
     m = (g->frame >> 2) % 3;
-    p = g->prim;
+    p = (TSprt *)g->prim;
     ot = g->ot;
     setlen(p, 5);
     p->tpage = _get_mode(0, 1, getTPage(0, 1, 640, 256));
@@ -539,7 +539,7 @@ s32 Title_Menu_80136D00(void) {
     p->h = 0x20;
     {
         u32 t = getaddr24(ot);
-        setaddr24m(ot, (u32)p << 8);
+        setaddr24m(ot, PTOI(u32, p)<< 8);
         setaddr24(p, t);
     }
 
@@ -555,7 +555,7 @@ s32 Title_Menu_80136D00(void) {
     p->clut = D_8013786C_cursor == 0 ? 0x3E2F : 0x3E6F;
     {
         u32 t = getaddr24(ot);
-        setaddr24m(ot, (u32)p << 8);
+        setaddr24m(ot, PTOI(u32, p)<< 8);
         setaddr24(p, t);
     }
 
@@ -571,7 +571,7 @@ s32 Title_Menu_80136D00(void) {
     p->clut = D_8013786C_cursor == 0 ? 0x3E6F : 0x3E2F;
     {
         u32 t = getaddr24(ot);
-        setaddr24m(ot, (u32)p << 8);
+        setaddr24m(ot, PTOI(u32, p)<< 8);
         setaddr24(p, t);
     }
 
@@ -767,7 +767,7 @@ s32 Title_Fade_801374FC(void) {
 // Full-screen tile with intensity fadeLevel * 255 / 30, blended additively
 // (white) in fade states 0 and 3 and subtractively (black) otherwise.
 s32 Title_DrawFade_801375DC(void) {
-    u8 *prim = D_800EC410_game.prim;
+    u8 *prim = (u8 *)D_800EC410_game.prim;
     s32 c = D_8013783A_fadeLevel * 255 / 30;
 
     setlen(prim, 3);
@@ -780,7 +780,7 @@ s32 Title_DrawFade_801375DC(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)prim << 8);
+        setaddr24(ot, PTOI(u32, prim)<< 8);
         setaddr24(prim, t);
     }
 
@@ -795,7 +795,7 @@ s32 Title_DrawFade_801375DC(void) {
     {
         u32 *ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
         u32 t = getaddr24(ot);
-        setaddr24(ot, (u32)prim << 8);
+        setaddr24(ot, PTOI(u32, prim)<< 8);
         setaddr24(prim, t);
     }
 

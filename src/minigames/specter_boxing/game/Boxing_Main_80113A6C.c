@@ -300,12 +300,12 @@ s32 Boxing_Main_80113A6C(void) {
     x = 0x1010;
     p = (s32 *)Boxing_LoadFile_801112FC(D_8010008C_bxsndName, 0);
     do {
-        D_80135DC6_seBank = Snd_OpenBank_80127710((u32)((u8 *)p + p[0]), (struct SndBankHdr *)((u8 *)D_80135DBC_bxsndf + D_80135DBC_bxsndf[0]), x);
+        D_80135DC6_seBank = Snd_OpenBank_80127710(PTOI(u32, ((u8 *)p + p[0])), (struct SndBankHdr *)((u8 *)D_80135DBC_bxsndf + D_80135DBC_bxsndf[0]), x);
     } while (D_80135DC6_seBank < 0);
     while (Snd_IsDmaBusy_801278B8() != 0);
     x += p[1] - p[0];
     do {
-        D_80135DC8_bgmBank = Snd_OpenBank_80127710((u32)((u8 *)p + p[1]), (struct SndBankHdr *)((u8 *)D_80135DBC_bxsndf + D_80135DBC_bxsndf[1]), x);
+        D_80135DC8_bgmBank = Snd_OpenBank_80127710(PTOI(u32, ((u8 *)p + p[1])), (struct SndBankHdr *)((u8 *)D_80135DBC_bxsndf + D_80135DBC_bxsndf[1]), x);
     } while (D_80135DC8_bgmBank < 0);
     while (Snd_IsDmaBusy_801278B8() != 0);
     Boxing_Free_80111EF0(p);
