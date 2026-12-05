@@ -29,7 +29,7 @@ Log:
   new gpu test. PS1 match all, hazard scan green. Next: reference rasterizer.
 
 ### T21 - Metal renderer (1x, exact mode)
-Status: doing
+Status: review
 Depends: T20
 Context: ARCHITECTURE 8.2, ADR-003.
 Steps:
@@ -67,7 +67,7 @@ Log:
   11/11 ctests pass, PS1 match, hazard scan green.
 
 ### T22 - macOS app shell
-Status: todo
+Status: doing
 Depends: T21
 Context: ARCHITECTURE sections 5, 15, 16.
 Steps:
@@ -82,6 +82,23 @@ Verify:
 xcodebuild -project build/xcode/ApeEscape.xcodeproj -scheme ApeEscape-macOS build
 ```
 Log:
+- 2026-12-05: Steps 1-2 done in port/platform/apple/macOS/:
+  1. Programmatic macOS app (no xib): main.m creates NSApplication with menu
+     bar (Quit, Open Disc Image). AppDelegate opens an NSOpenPanel for .cue
+     file selection. GameViewController hosts an MTKView (50 fps PAL),
+     Metal renderer integration, and keyboard input mapped to virtual pad:
+     - Arrow keys = D-pad, ASWD = Cross/Circle/Square/Triangle
+     - Return = Start, Tab = Select, QE = L1/R1, RT = L2/R2
+     - IJKL = right stick (gadget control)
+  2. Game thread: rt_start(game_entry) on background dispatch queue,
+     rt_step_vblank driven from the game thread loop. Vblank callback
+     chain: hal_clock_tick -> hal_cd_pump -> input_poll -> hal_pad_write_vpad
+     -> spu_tick -> metal VRAM upload -> hal_fire_vsync.
+     Memory card directory = ~/Library/Application Support/ApeEscape/.
+  CMake: ApeEscape MACOSX_BUNDLE target, links ape_core + ape_metal +
+  Cocoa/Metal/MetalKit/QuartzCore. Metallib copied to Resources/.
+  App builds to build/native/ApeEscape.app. 11/11 ctests pass, PS1 match,
+  hazard scan green. Acceptance needs Ry to test with disc image.
 
 ### T23 - Render diff tool and framebuffer readback inventory
 Status: todo

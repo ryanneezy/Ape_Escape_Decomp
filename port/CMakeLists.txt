@@ -146,6 +146,37 @@ if(APPLE)
         COMMENT "Linking Metal shader library")
     add_custom_target(metal_shaders DEPENDS ${METAL_LIB})
     add_dependencies(ape_metal metal_shaders)
+
+    # --- macOS app (T22) ---
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        file(GLOB MACOS_APP_SRC "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS/*.m")
+        add_executable(ApeEscape MACOSX_BUNDLE ${MACOS_APP_SRC})
+        target_link_libraries(ApeEscape PRIVATE ape_core ape_metal)
+        target_include_directories(ApeEscape PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/debug"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/spu"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/input"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mcard"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gpu"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/render/metal"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS")
+        target_link_libraries(ApeEscape PRIVATE
+            "-framework Cocoa" "-framework Metal" "-framework MetalKit"
+            "-framework QuartzCore")
+        set_source_files_properties(${MACOS_APP_SRC} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+        set_target_properties(ApeEscape PROPERTIES
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/platform/apple/macOS/Info.plist"
+            MACOSX_BUNDLE_BUNDLE_NAME "Ape Escape"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "com.ape-escape.native")
+
+        # Copy metallib into the app bundle.
+        add_custom_command(TARGET ApeEscape POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${METAL_LIB}
+                $<TARGET_BUNDLE_DIR:ApeEscape>/Contents/Resources/psx_shaders.metallib)
+        add_dependencies(ApeEscape metal_shaders)
+    endif()
 endif()
 
 # --- Headless runner ---

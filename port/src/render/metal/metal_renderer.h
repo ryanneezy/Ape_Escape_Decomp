@@ -15,6 +15,13 @@ extern "C" {
  * HAL via metal_renderer_init. */
 typedef struct MetalRenderer MetalRenderer;
 
+/* Create / destroy (Obj-C: takes id<MTLDevice>). */
+#ifdef __OBJC__
+@protocol MTLDevice;
+MetalRenderer *metal_renderer_create(id<MTLDevice> device);
+#endif
+void metal_renderer_destroy(MetalRenderer *r);
+
 /* Called by the OT walker callback to submit a command. */
 void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv *env);
 
