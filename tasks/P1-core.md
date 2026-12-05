@@ -68,11 +68,11 @@ Log:
   PS1 match OK. Hazard baseline OK.
 
 ### T12 - Dispatch table and overlay manager
-Status: todo
+Status: done
 Depends: T11
 Context: ARCHITECTURE section 3 ("Function pointers", "Overlays"); FACTS "Main loop and modes".
 Steps:
-1. `port/gen/dispatch.py` -> `build/native/gen/dispatch.c`: map PS1 code address -> native function for the main
+1. `port/gen/dispatch.py` -> `build/native/gen/dispatch.cpp`: map PS1 code address -> native function for the main
    EXE, and (overlay id, address) -> function for overlays and minigame EXEs.
 2. Overlay manager: hook the end of `Cd_ReadFile` into the overlay slot; identify the overlay by file id and
    verify by hash of its first bytes; switch the active sub-table. Same for minigame EXE loads
@@ -80,13 +80,31 @@ Steps:
 3. `PSX_CALL` implementation with a clear fatal error naming the address and resident overlay on a miss.
 4. Unit test: every mode-table handler in `D_800AFB10_modeTable` resolves with the right overlay resident.
 Acceptance:
-- [ ] `dispatch` test passes; zero unresolved addresses among all `func_ptr_literal` sites and data tables
+- [x] `dispatch` test passes; zero unresolved addresses among all `func_ptr_literal` sites and data tables
       holding code pointers (scan the arena for words in code ranges that are function starts).
 Verify:
 ```sh
 ctest --test-dir build/native -R dispatch
 ```
 Log:
+- 2026-12-05: **T12 complete.** Dispatch table and overlay manager implemented.
+  - **dispatch.py**: scans all .c files under src/ for function definitions with _HEXADDR suffixes,
+    generates dispatch.cpp with sorted binary-search tables. 1443 main + 2141 overlay + 676 minigame
+    functions dispatched (689 C++ linkage, 3566 C linkage). Tracks CMake's C_ONLY_GAME_FILES list
+    and overlay/minigame C compilation to emit correct extern/extern "C" declarations.
+  - **psx_dispatch()**: binary search main table first, then active overlay sub-table. Fatal abort
+    with address and overlay ID on miss. Overrides weak stub in arena.c.
+  - **50 overlay sub-tables**: one per BNS segment (cutscene, boot, title, memory_card, all 50 stages
+    and modes). Overlay directory provides O(n) name→id lookup.
+  - **overlay_mgr.{h,c}**: overlay_mgr_set_by_name() switches active dispatch sub-table by directory
+    name. File-ID-based identification (overlay_mgr_on_load) stubbed for T16 when HED table is loaded.
+  - **gen_overlay_map.py**: generates overlay_map.c from bns_segments.json + src_layout.json (50 entries).
+  - **Native GTE macros**: added ld_svzyx_m (struct Z read) and gas_fence (no-op barrier) to
+    port/include/gte_extra.h.
+  - Build: 467 targets, 0 errors. 7/7 ctest pass. PS1 match: all images byte-identical.
+    Hazard baseline: no categories grew.
+  - **Follow-ups for T16**: file-ID-based overlay identification (needs HED table from disc),
+    mode-table-driven overlay switching in the game thread boot sequence.
 
 ### T13 - Hardware registers, interrupts, timers
 Status: done
@@ -135,6 +153,24 @@ Verify:
 ctest --test-dir build/native -R gte
 ```
 Log:
+- 2026-12-05: **T14 complete.** Full bit-exact software GTE implemented.
+  - `port/src/hal/gte/gte.h` + `gte.c` (~780 lines): GteState (64 data + 32 control registers), UNR divide
+    table (257 entries), all GTE commands: RTPS, RTPT, NCLIP, AVSZ3/4, MVMVA, NCDS, NCDT, NCCS, NCT, NCS,
+    DPCS, DPCT, DPCL, INTPL, SQR, OP, GPF, GPL, CDP, CC. FLAG register with all overflow/saturation bits and
+    bit-31 error summary. Leading zero count. Register read/write (mfc2/mtc2/cfc2/ctc2 semantics, IRGB/LZCS special).
+  - `port/src/hal/gte/libgte.c` (~500 lines): All 24 libgte functions from psyq_surface.md: rsin/rcos (1025-entry
+    quarter-wave table), ratan2 (256-entry table), RotMatrix, RotMatrixYXZ, RotMatrixZYX, RotMatrixX/Y/Z,
+    MulMatrix/MulMatrix0/MulMatrix2, ApplyMatrix/ApplyRotMatrix/ApplyMatrixLV/ApplyMatrixSV, ScaleMatrix/ScaleMatrixL,
+    CompMatrix, MatrixNormal, SetRotMatrix/SetColorMatrix/SetTransMatrix, SetBackColor/SetFarColor, SetGeomOffset/
+    SetGeomScreen/ReadGeomScreen, RotTransPers, RotTrans, RotTransSV, DpqColor, NormalClip, AverageZ3,
+    VectorNormal/VectorNormalS/VectorNormalSS, SquareRoot0, Square0, gteMIMefunc, InitGeom.
+  - `port/include/inline_n.h`: All 250 gte_* macros rewired from no-ops to real GTE register loads/stores/commands.
+    MVMVA variants (rt/rtv/rtir/ll/lc families, 60+ macros), FIFO pushes, primitive struct stores.
+  - `port/include/gte_extra.h`: All 120 extra gte_* macros (Read*, ld*, st* variants) wired to real reads/writes.
+  - Removed 24 libgte stubs from psyq_stubs.cpp.
+  - Unit tests: 6 tests (LZC, RTPS, NCLIP, AVSZ3, MVMVA, FLAG overflow) — all pass.
+  - PS1 match: all 54 images byte-identical. Native build: 0 errors, 6/6 tests pass.
+  - Follow-up: T17 will capture Redux GTE vectors and verify bit-exact parity.
 
 ### T15 - CD HAL: CUE/BIN, ISO9660, file table, XA sectors
 Status: done

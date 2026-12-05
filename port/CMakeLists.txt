@@ -34,11 +34,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_options(ape_flags INTERFACE -fsanitize=address,undefined)
 endif()
 
-# Runtime (arena, game thread; dispatch, overlays, save states later).
+# Runtime (arena, game thread, overlay manager; dispatch, save states later).
 add_library(ape_runtime STATIC
     src/runtime/arena.c
     src/runtime/exe_loader.c
-    src/runtime/gamethread.c)
+    src/runtime/gamethread.c
+    src/runtime/overlay_mgr.c
+    "${CMAKE_BINARY_DIR}/gen/overlay_map.c")
 target_link_libraries(ape_runtime PUBLIC ape_flags)
 
 # --- Collect game sources ---
@@ -87,7 +89,10 @@ file(GLOB HAL_CD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/cd/*.c")
 file(GLOB HAL_GTE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/gte/*.c")
 
 # --- ape_core: the game compiled natively ---
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC})
+# Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
+set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
+
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 # Force-include the native prelude (section attrs, stdint).
 target_compile_options(ape_core PRIVATE
@@ -149,6 +154,11 @@ add_test(NAME gamethread COMMAND test_gamethread)
 add_executable(test_exe_loader tests/test_exe_loader.c)
 target_link_libraries(test_exe_loader PRIVATE ape_runtime)
 add_test(NAME exe_loader COMMAND test_exe_loader)
+
+add_executable(test_dispatch tests/test_dispatch.c)
+target_link_libraries(test_dispatch PRIVATE ape_flags)
+set_target_properties(test_dispatch PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+add_test(NAME dispatch COMMAND test_dispatch WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 add_executable(test_cd tests/test_cd.c)
 target_link_libraries(test_cd PRIVATE ape_core)

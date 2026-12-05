@@ -254,4 +254,10 @@
 #define gte_stsxy_li(a) do { *(int32_t *)(a) = (int32_t)gte_read_data(14); } while(0)
 #define gte_stszotz_b800(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(7); } while(0)
 
+/* ld_svzyx_m: load three Z halfwords from a ZTrip struct (q->vz, q->vy, q->vx). */
+#define ld_svzyx_m(q, a, b, c) do { (a) = (q)->vz; (b) = (q)->vy; (c) = (q)->vx; } while(0)
+
+/* gas_fence: GAS assembler barrier (.set noreorder/.set reorder). No-op on native. */
+#define gas_fence() ((void)0)
+
 #endif /* NATIVE_GTE_EXTRA_H */

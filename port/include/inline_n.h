@@ -619,23 +619,14 @@
     _c[0] = _a[0] - _b[0]; _c[1] = _a[1] - _b[1]; \
 } while(0)
 
-/* FlipRotMatrixX: negate row 1 and row 2 of rotation matrix (mirror X). */
+/* FlipRotMatrixX: negate cop2c[0] (R11R12) and cop2c[1] (R13R21) — both halves each. */
 #define gte_FlipRotMatrixX() do { \
-    gte.c[1] ^= 0xFFFF0000; /* negate R21 (high half of R13R21) */ \
-    gte.c[2] ^= 0xFFFFFFFF; /* negate R22, R23 */ \
-    gte.c[3] ^= 0x0000FFFF; /* negate R31 (low half of R31R32) */ \
-    /* Note: this is an approximate sign flip. Full negate = ~val + 1. \
-       In practice games only call this with values where bit-flip == negate. */ \
-    uint32_t r13r21 = gte.c[1]; \
-    int16_t r21 = (int16_t)(r13r21 >> 16); \
-    gte.c[1] = (r13r21 & 0xFFFF) | ((uint32_t)(uint16_t)(-r21) << 16); \
-    uint32_t r22r23 = gte.c[2]; \
-    int16_t r22 = (int16_t)(r22r23 & 0xFFFF); \
-    int16_t r23 = (int16_t)(r22r23 >> 16); \
-    gte.c[2] = (uint32_t)(uint16_t)(-r22) | ((uint32_t)(uint16_t)(-r23) << 16); \
-    uint32_t r31r32 = gte.c[3]; \
-    int16_t r31 = (int16_t)(r31r32 & 0xFFFF); \
-    gte.c[3] = (uint32_t)(uint16_t)(-r31) | (r31r32 & 0xFFFF0000); \
+    uint32_t w0 = gte.c[0]; \
+    int16_t lo0 = (int16_t)(w0 & 0xFFFF), hi0 = (int16_t)(w0 >> 16); \
+    gte.c[0] = (uint32_t)(uint16_t)(-lo0) | ((uint32_t)(uint16_t)(-hi0) << 16); \
+    uint32_t w1 = gte.c[1]; \
+    int16_t lo1 = (int16_t)(w1 & 0xFFFF), hi1 = (int16_t)(w1 >> 16); \
+    gte.c[1] = (uint32_t)(uint16_t)(-lo1) | ((uint32_t)(uint16_t)(-hi1) << 16); \
 } while(0)
 
 /* FlipTRX: negate TRX. */
