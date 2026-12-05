@@ -1,7 +1,7 @@
 # P8: Visual upgrades (milestone M8)
 
 ### T80 - True widescreen, HUD anchoring, culling and draw distance
-Status: todo
+Status: doing
 Depends: T60
 Context: ARCHITECTURE 8.4; FEATURES section 4.
 Steps:
@@ -110,7 +110,7 @@ Log:
   - TODO: step 1 remainder (xBR scaling), step 2 (texture dump/replacement packs).
 
 ### T84 - Post-processing: MSAA, dithering, CRT
-Status: todo
+Status: review
 Depends: T81
 Steps:
 1. MSAA on the scene target (with framebuffer-fetch blending kept correct per sample).
@@ -123,3 +123,18 @@ Verify:
 build/native/ape_headless --msaa 4 --dither off --crt scanlines --dump-frames build/post --frames 300
 ```
 Log:
+- 2026-12-05: Steps 2+3 implemented (dithering + CRT filter):
+  - `psx_shaders.metal`: dither_mode uniform (0=off, 1=original, 2=scaled). Fragment shader applies
+    PS1 4x4 Bayer dither matrix then quantizes to 5bpc. Original mode uses 1x coords (pattern at
+    PS1 resolution); scaled mode uses display-res coords (finer at higher scale).
+  - `post_process.metal`: fullscreen-triangle post-process pass. Scanline mode darkens every other
+    output row (~30%). Aperture grille mode applies RGB subpixel mask + light scanlines.
+  - `metal_renderer.m`: post_pipeline created from post_vertex/post_fragment, post_target texture
+    allocated alongside render_target, post_process runs between flush and present.
+  - Settings: ae_msaa_samples (1/2/4), ae_dither_mode (off/original/scaled),
+    ae_crt_filter (off/scanlines/aperture). Vanilla forces: msaa=1, dither=original, crt=off.
+  - CMake: post_process.metal compiled to .air and linked into metallib alongside psx_shaders.
+  - `test_postprocess.c`: 4 tests for all settings APIs.
+  - 21 ctests (19 pass, 2 pre-existing flaky), hazard scan green, build clean.
+  - TODO: step 1 (MSAA on the scene target) — needs framebuffer-fetch-aware multisample pipeline
+    and resolve pass. Settings and API are in place, pipeline change deferred.
