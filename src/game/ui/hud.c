@@ -43,9 +43,11 @@ extern void StoreImage(RECT *rect, u16 *buf);
 // the shipped code in this file needs it.
 extern void LoadImage(RECT *rect, u16 *buf);
 
+#ifndef APE_NATIVE
 // Declared as `s32 D_800EC310_playerStateFlags[]` (player.h declares `s32 D_800EC310_playerStateFlags`): the shipped
 // code in this file needs it.
 extern s32 D_800EC310_playerStateFlags[];
+#endif
 
 // The plain TILE, POLY_F4, SPRT and SPRT_8 primitives and the draw-mode primitive (DR_TPAGE) are libgpu.h's;
 // the packets below keep the game's own views (a draw-mode word in front, colours or coordinates as words).
@@ -184,7 +186,9 @@ CookiePos D_800B02C0_cookiePos[] = {
 RECT D_800A5AE0_fadeTexDstRect = { 576, 256, 16, 128 };
 RECT D_800B9990_fadeTexRects[4];
 RECT D_800A5AE8_fadeTexMoveRect = { 0, 0, 16, 128 };
+#ifndef APE_NATIVE
 extern u8 D_800F4E72_hudChipPending;
+#endif
 s8 D_800B02E0_itemCountDropY[] = { -20, -10, 0, 5, 10, 15, 20, 25, 30, 25, 23, 25, 30, 26, 30, 26, 30, 0, 0, 0 };
 VECTOR D_800A5AF0_itemCountModelScale = { 1024, 1024, 1024, 0 };
 extern u8 D_800F4DE0_itemModel15[];
@@ -399,7 +403,11 @@ void Hud_DebugStateBar_8005E624(void) {
     p->len = 9;
     p->code = (GPU_CODE_POLY_G4 | GPU_CODE_SEMI_TRANS);
     p->mode = _get_mode(0, 1, getTPage(0, 0, 0, 0));
+#ifdef APE_NATIVE
+    k = D_800EC310_playerStateFlags & 0xF;
+#else
     k = D_800EC310_playerStateFlags[0] & 0xF;
+#endif
     if (k != 0)
         k = 8 - k;
     p->x0 = 10;
@@ -819,7 +827,11 @@ void Hud_DrawMonkeyIcons_8005F310(s32 x, s32 y) {
 void Hud_DrawLivesIcon_8005F62C(s32 x, s32 y) {
     Game *g = &D_800EC410_game;
     ModeSprt *p = (ModeSprt *)g->prim;
+#ifdef APE_NATIVE
+    u32 *ot = &D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm;
+#else
     u32 *ot = &D_800EC410_game.db[0].otTerm + D_800EC410_game.bufIdx * (sizeof(DrawBuffer) / 4);
+#endif
 
     p->len = 5;
     p->color.b[3] = 0x67;

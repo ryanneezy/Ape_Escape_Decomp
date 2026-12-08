@@ -40,4 +40,8 @@ extern uint8_t psx_io_sink[];
 #include "native/psx_mem.h"
 #define PSX_RAM_PTR(addr) (psx_to_host((psx_addr_t)(addr)))
 
+/* PS1 scratchpad (0x1F800000): game code casts this literal to a pointer.
+ * On native, redirect to the arena's scratchpad region via psx_scratchpad. */
+#define PSX_SCRATCH(type) ((type *)psx_scratchpad)
+
 #endif /* NATIVE_PRELUDE_H */

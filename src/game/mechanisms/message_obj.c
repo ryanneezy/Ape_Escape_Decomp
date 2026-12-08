@@ -89,10 +89,17 @@ typedef struct {
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
 MessageObjs D_800BBD10_messageObjs;
+#ifdef APE_NATIVE
+#define D_800BBE59_messageReadState   D_800BBD10_messageObjs.readState
+#define D_800BBDF4_messageEntries     ((MessageEntryFields *)D_800BBD10_messageObjs.entries)
+#define D_800BBD14_messageModel       D_800BBD10_messageObjs.models[0]
+#define D_800BBD84_messageModel2      D_800BBD10_messageObjs.models[1]
+#else
 extern u8 D_800BBE59_messageReadState;
 extern MessageEntryFields D_800BBDF4_messageEntries[];
 extern MessageObjModel D_800BBD14_messageModel;
 extern MessageObjModel D_800BBD84_messageModel2;
+#endif
 
 // Room_Enter: D_800BBD10_messageObjs.count = 0 and D_800BBD10_messageObjs.readState = 0 (the up-to-4-entry animated-object list drawn by MessageObj_DrawAll_80071A58).
 void MessageObj_ClearAll_80071600(void) {

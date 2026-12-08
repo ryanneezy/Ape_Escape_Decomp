@@ -330,7 +330,11 @@ typedef struct {
 } TurnScratch;
 
 // TurnScratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { TurnScratch *p; uintptr_t i; } TurnScratchPtr;
+#else
 typedef union { TurnScratch *p; u32 i; } TurnScratchPtr;
+#endif
 
 // The scratchpad work vector of RoomModel_ProjectMorph_800168E8 (0x1F8003C8).
 typedef struct {
@@ -507,7 +511,11 @@ void Model_ProjectRigid_800161E0(GadgetModel *mdl, MATRIX *m, s32 *out) {
 #define s (sp.p)
 
 void RoomModel_ProjectTurned_800162B4(RoomModel *o, ProjVert *out) {
+    #ifdef APE_NATIVE
+    TurnScratchPtr sp = { (TurnScratch *)((uintptr_t)psx_scratchpad + 0x3C8) };
+    #else
     TurnScratchPtr sp = { (TurnScratch *)0x1F8003C8 };
+    #endif
     SVECTOR *p;
     s32 n;
     s32 x, y, z;
@@ -607,7 +615,11 @@ void RoomModel_ProjectTurned_800162B4(RoomModel *o, ProjVert *out) {
 #undef s
 
 void RoomModel_ProjectMorph_800168E8(RoomModel *a, s32 *out) {
+    #ifdef APE_NATIVE
+    MorphScratch *s = (MorphScratch *)((uintptr_t)psx_scratchpad + 0x3C8);
+    #else
     MorphScratch *s = (MorphScratch *)0x1F8003C8;
+    #endif
     RoomModelHdr *h;
     s32 n;
     u32 frame;
@@ -942,7 +954,11 @@ typedef struct {
 } EmitG3Scratch;
 
 // EmitG3Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitG3Scratch *p; uintptr_t i; } EmitG3ScratchPtr;
+#else
 typedef union { EmitG3Scratch *p; u32 i; } EmitG3ScratchPtr;
+#endif
 
 // The scratchpad (0x1F800000) as Model_EmitG4_80018624 uses it.
 typedef struct {
@@ -962,7 +978,11 @@ typedef struct {
 } EmitG4Scratch;
 
 // EmitG4Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitG4Scratch *p; uintptr_t i; } EmitG4ScratchPtr;
+#else
 typedef union { EmitG4Scratch *p; u32 i; } EmitG4ScratchPtr;
+#endif
 
 // The MATRIX block in front of D_800E7DC0_projVerts: D_800E7980_viewMatrix, D_800E79A0_lightColorSaved and the
 // 32 D_800E79C0_roomModelMats, so projVerts - VIEW_MATRIX_BLOCK_LEN matrices is the view matrix again.
@@ -991,15 +1011,28 @@ void RoomModels_Draw_80016F54(void) {
     s32 d;
     s32 t;
     void *pv;
+#ifdef APE_NATIVE
+    Game *st;
+#else
     GameHi *st;
+#endif
     MATRIX *vm; // the view matrix for case 3; never gets a register, so each use reloads the constant
 
     base = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
     far = D_800EC060_roomGrid.modelFarZ;
+#ifdef APE_NATIVE
+    SetRotMatrix(&D_800E7980_viewMatrix);
+    SetTransMatrix(&D_800E7980_viewMatrix);
+#else
     SetRotMatrix((MATRIX *)D_800E7DC0_projVerts - VIEW_MATRIX_BLOCK_LEN);
     SetTransMatrix((MATRIX *)D_800E7DC0_projVerts - VIEW_MATRIX_BLOCK_LEN);
+#endif
     {
+    #ifdef APE_NATIVE
+    RoomDrawScratch *sc = (RoomDrawScratch *)(uintptr_t)psx_scratchpad;
+    #else
     RoomDrawScratch *sc = (RoomDrawScratch *)0x1F800000;
+    #endif
     sc->unk3C6 = 0;
     sc->unk3C4 = 0;
     i = D_800EC410_game.modelCount - 1;
@@ -1028,7 +1061,11 @@ void RoomModels_Draw_80016F54(void) {
             four = ROOMMODEL_TYPE_CAMERA_XZ;
             st = &D_800F4410_gameHi;
             // the do/while(0) nest only shifts loop.c's hoisting thresholds; needed for the byte match
+#ifdef APE_NATIVE
+            do { do { cam45 = D_800E7DC0_projVerts; } while (0); } while (0);
+#else
             do { do { cam45 = &D_800E7980_viewMatrix + VIEW_MATRIX_BLOCK_LEN; } while (0); } while (0);
+#endif
 
             do {
                 gte_SetTransMatrix(&D_800AE920_identityMatrix);
@@ -1046,7 +1083,11 @@ void RoomModels_Draw_80016F54(void) {
                 RoomModel_ProjectTurned_800162B4(&D_800B4E24_roomModels[i], cam45);
                 Model_DrawFlags7_8001A434(base + 0xFFF, cam45, &D_800B4E24_roomModels[i]);
                 // same address as &D_800E7980_viewMatrix; the other symbol keeps this %hi local (built in a0)
+#ifdef APE_NATIVE
+                SetTransMatrix(&D_800E7980_viewMatrix);
+#else
                 SetTransMatrix((MATRIX *)D_800E7DC0_projVerts - VIEW_MATRIX_BLOCK_LEN);
+#endif
                 i--;
                 if (i < 0) {
                     break;
@@ -1070,7 +1111,11 @@ void RoomModels_Draw_80016F54(void) {
                     gte_rtv0tr();
                     // do/while(0) nest: loop depth only, for loop.c's hoisting thresholds; needed for the byte match
                     if (w & 0x1000) {
+                        #ifdef APE_NATIVE
+                        do { do { camL = (void *)((uintptr_t)psx_scratchpad + 0x80); } while (0); } while (0);
+                        #else
                         do { do { camL = (void *)0x1F800080; } while (0); } while (0);
+                        #endif
                     } else {
                         camL = D_800E7DC0_projVerts;
                     }
@@ -1107,7 +1152,7 @@ void RoomModels_Draw_80016F54(void) {
             } while ((w & ROOMMODEL_TYPE_MASK) == 0);
             break;
         case 7: {
-            s32 off = i << 5;
+            s32 off = i * ROOMMODEL_STRIDE;
             do {
 
                 sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
@@ -1131,7 +1176,11 @@ void RoomModels_Draw_80016F54(void) {
 
                     if (d >= sc->p.vx * 2 && d >= -sc->p.vx * 2 && d >= sc->p.vy * 3 && d >= -sc->p.vy * 3) {
                         if (w & 0x1000) {
+                            #ifdef APE_NATIVE
+                            cam = (void *)((uintptr_t)psx_scratchpad + 0x80);
+                            #else
                             cam = (void *)0x1F800080;
+                            #endif
                         } else {
                             cam = D_800E7DC0_projVerts;
                         }
@@ -1142,7 +1191,7 @@ void RoomModels_Draw_80016F54(void) {
                 }
 
             next7:
-                off -= 32;
+                off -= ROOMMODEL_STRIDE;
                 i--;
                 if (i < 0) {
                     break;
@@ -1154,7 +1203,7 @@ void RoomModels_Draw_80016F54(void) {
             break;
         case 1:
             pv = &sc->p;
-            { s32 off = i << 5;
+            { s32 off = i * ROOMMODEL_STRIDE;
             do {
 
                 sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
@@ -1174,7 +1223,11 @@ void RoomModels_Draw_80016F54(void) {
                         sc->v.s.vx = 0;
 
                         if (w & 0x1000) {
+                            #ifdef APE_NATIVE
+                            cam = (void *)((uintptr_t)psx_scratchpad + 0x80);
+                            #else
                             cam = (void *)0x1F800080;
+                            #endif
                         } else {
                             cam = D_800E7DC0_projVerts;
                         }
@@ -1186,7 +1239,7 @@ void RoomModels_Draw_80016F54(void) {
                     }
                 }
 
-                off -= 32;
+                off -= ROOMMODEL_STRIDE;
                 i--;
                 if (i < 0) {
                     break;
@@ -1198,7 +1251,7 @@ void RoomModels_Draw_80016F54(void) {
             break;
         case 8:
             pv = &sc->p;
-            { s32 off = i << 5;
+            { s32 off = i * ROOMMODEL_STRIDE;
             do {
 
                 sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
@@ -1219,7 +1272,11 @@ void RoomModels_Draw_80016F54(void) {
                         sc->v.s.vx = 0;
 
                         if (w & 0x1000) {
+                            #ifdef APE_NATIVE
+                            cam = (void *)((uintptr_t)psx_scratchpad + 0x80);
+                            #else
                             cam = (void *)0x1F800080;
+                            #endif
                         } else {
                             cam = D_800E7DC0_projVerts;
                         }
@@ -1232,7 +1289,7 @@ void RoomModels_Draw_80016F54(void) {
                 }
                 }
 
-                off -= 32;
+                off -= ROOMMODEL_STRIDE;
                 i--;
                 if (i < 0) {
                     break;
@@ -1244,7 +1301,7 @@ void RoomModels_Draw_80016F54(void) {
             break;
         case ROOMMODEL_TYPE_OWN_MATRIX:
             pv = &sc->m;
-            { s32 off = i << 5;
+            { s32 off = i * ROOMMODEL_STRIDE;
             do {
 
                 sc->v.w.zm = *(u32 *)&(*(RoomModel *)(off + PTOI(u32, D_800B4E24_roomModels))).posZ;
@@ -1269,7 +1326,11 @@ void RoomModels_Draw_80016F54(void) {
                         }
 
                         if (w & 0x1000) {
+                            #ifdef APE_NATIVE
+                            cam = (void *)((uintptr_t)psx_scratchpad + 0x80);
+                            #else
                             cam = (void *)0x1F800080;
+                            #endif
                         } else {
                             cam = D_800E7DC0_projVerts;
                         }
@@ -1282,7 +1343,7 @@ void RoomModels_Draw_80016F54(void) {
                 }
                 }
 
-                off -= 32;
+                off -= ROOMMODEL_STRIDE;
                 i--;
                 if (i < 0) {
                     break;
@@ -1334,7 +1395,11 @@ void Model_Draw_80017CF4(void *ot, void *verts, BoundModel *mdl) {
     s32 i;
     s32 n;
 
+    #ifdef APE_NATIVE
+    s = (EmitScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (EmitScratch *)0x1F800000;
+    #endif
     n = mdl->model->colourCount;
     p.h = mdl->prims;
     src = mdl->colours;
@@ -1362,7 +1427,11 @@ void Model_DrawWithClut_80017DB4(void *ot, void *verts, BoundModel *mdl, s32 clu
     s32 i;
     s32 n;
 
+    #ifdef APE_NATIVE
+    s = (EmitScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (EmitScratch *)0x1F800000;
+    #endif
     p.h = mdl->prims;
     s->uvOffset = 0;
     s->clutOffset = clut;
@@ -1392,14 +1461,25 @@ void Model_DrawFlags0_80017E7C(void *ot, MATRIX *verts, RoomModel *model) {
     ModelPrims prims;
 
     prims.h = model->prims;
+    #ifdef APE_NATIVE
+    scr = (Flags0Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (Flags0Scratch *)0x1F800000;
+    #endif
     scr->emitFlags = 0;
     scr->uvOffset = 0;
     scr->clutOffset = 0;
 
     n = model->model->count;
     src = model->colors;
+#ifdef APE_NATIVE
+    if (!src || (uintptr_t)src < 0x100000000ULL) src = model->model->colours;
+#endif
+    #ifdef APE_NATIVE
+    dst = (u32 *)(uintptr_t)psx_scratchpad;
+    #else
     dst = (u32 *)0x1F800000;
+    #endif
 
     for (i = 0; i < n; i++) {
         gte_ldirv(0x1000, 0, 0);
@@ -1425,8 +1505,16 @@ void RoomModel_Draw_80017F1C(void *ot, void *verts, RoomModel *m, s32 emitFlags)
 
     prims.h = m->prims;
     h = m->model;
+    #ifdef APE_NATIVE
+    s = (RoomColourScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (RoomColourScratch *)0x1F800000;
+    #endif
+    #ifdef APE_NATIVE
+    ((RoomColourScratch *)(uintptr_t)psx_scratchpad)->unk3F4 = emitFlags;
+    #else
     ((RoomColourScratch *)0x1F800000)->unk3F4 = emitFlags;
+    #endif
     s->unk3C6 = 0;
     s->unk3C4 = 0;
 
@@ -1470,6 +1558,11 @@ void RoomModel_Draw_80017F1C(void *ot, void *verts, RoomModel *m, s32 emitFlags)
     } else {
         {
         u32 *cc = m->colors;
+#ifdef APE_NATIVE
+        if (!cc || (uintptr_t)cc < 0x100000000ULL) {
+            cc = m->model->colours;
+        }
+#endif
 
         for (i = 0; i < h->count; i++) {
             gte_ldirv(0x1000, 0, 0);
@@ -1544,7 +1637,11 @@ void Model_EmitPrims_800180D8(void *ot, ModelPrims p, void *verts) {
 #define AT_CODE(T, f) ((s32)offsetof(T, f) - (s32)offsetof(T, code))
 
 PrimHeadCI *Model_EmitG3_80018270(u32 *ot0, PrimHeadCI *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitG3ScratchPtr sp = { (EmitG3Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitG3ScratchPtr sp = { (EmitG3Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u8 *cp; // the packet's code byte (prim + 7): the packet is written at offsets from it, as the register held that address; needed for the byte match
     u32 w0, w1;
@@ -1709,7 +1806,11 @@ test:
 #define s (sp.p)
 
 PrimHeadCI *Model_EmitG4_80018624(u32 *ot, PrimHeadCI *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitG4ScratchPtr sp = { (EmitG4Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitG4ScratchPtr sp = { (EmitG4Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u8 *cp; // the packet's code byte (prim + 7): the packet is written at offsets from it, as the register held that address; needed for the byte match
     u32 w0, w1;
@@ -2120,7 +2221,11 @@ typedef struct {
 } EmitF3Scratch;
 
 // EmitF3Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitF3Scratch *p; uintptr_t i; } EmitF3ScratchPtr;
+#else
 typedef union { EmitF3Scratch *p; u32 i; } EmitF3ScratchPtr;
+#endif
 
 // The scratchpad (0x1F800000) as Model_EmitF4_800191F8 uses it.
 typedef struct {
@@ -2142,7 +2247,11 @@ typedef struct {
 } EmitF4Scratch;
 
 // EmitF4Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitF4Scratch *p; uintptr_t i; } EmitF4ScratchPtr;
+#else
 typedef union { EmitF4Scratch *p; u32 i; } EmitF4ScratchPtr;
+#endif
 
 // The scratchpad (0x1F800000) as Model_EmitFT3_8001980C and Model_EmitGT3_80019DFC use it.
 typedef struct {
@@ -2165,7 +2274,11 @@ typedef struct {
 } EmitTex3Scratch;
 
 // EmitTex3Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitTex3Scratch *p; uintptr_t i; } EmitTex3ScratchPtr;
+#else
 typedef union { EmitTex3Scratch *p; u32 i; } EmitTex3ScratchPtr;
+#endif
 
 // The scratchpad (0x1F800000) as Model_DrawFlags7_8001A434 sets it.
 typedef struct {
@@ -2235,7 +2348,11 @@ typedef struct {
 } EmitFT4Scratch;
 
 // EmitFT4Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitFT4Scratch *p; uintptr_t i; } EmitFT4ScratchPtr;
+#else
 typedef union { EmitFT4Scratch *p; u32 i; } EmitFT4ScratchPtr;
+#endif
 
 // A GT4 quad as Model_EmitGT4_8001B3EC gathers it.
 typedef struct QuadGT4 {
@@ -2267,7 +2384,11 @@ typedef struct {
 } EmitGT4Scratch;
 
 // EmitGT4Scratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { EmitGT4Scratch *p; uintptr_t i; } EmitGT4ScratchPtr;
+#else
 typedef union { EmitGT4Scratch *p; u32 i; } EmitGT4ScratchPtr;
+#endif
 
 // A projected vertex with a halfword depth.
 typedef struct ProjVertS16 {
@@ -2404,7 +2525,11 @@ typedef struct {
 } RainbowScratch;
 
 // RainbowScratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { RainbowScratch *p; uintptr_t i; } RainbowScratchPtr;
+#else
 typedef union { RainbowScratch *p; u32 i; } RainbowScratchPtr;
+#endif
 
 // A texture coordinate pair, or the halfword it makes.
 typedef union {
@@ -2460,7 +2585,11 @@ typedef struct {
 } SubdivScratch;
 
 // SubdivScratch's address, kept as a pointer or an integer.
+#ifdef APE_NATIVE
+typedef union { SubdivScratch *p; uintptr_t i; } SubdivScratchPtr;
+#else
 typedef union { SubdivScratch *p; u32 i; } SubdivScratchPtr;
+#endif
 
 // An FT4 quad as Model_SubdivFT4_8001E848 splits it.
 typedef struct SubdivQuadFT4 {
@@ -2499,7 +2628,11 @@ static inline void addp(u32 *o, void *q) { u32 t = getaddr24(o); setaddr24m(o, P
 #define s (sp.p)
 
 PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitF3ScratchPtr sp = { (EmitF3Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitF3ScratchPtr sp = { (EmitF3Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u32 w0, w1;
     u32 a, b, c;
@@ -2648,7 +2781,11 @@ PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
 #define s (sp.p)
 
 PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitF4ScratchPtr sp = { (EmitF4Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitF4ScratchPtr sp = { (EmitF4Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u32 w0, w1;
     u32 a, b;
@@ -2909,7 +3046,11 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
 #define s (sp.p)
 
 PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitTex3ScratchPtr sp = { (EmitTex3Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitTex3ScratchPtr sp = { (EmitTex3Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u32 w0, w1;
     u32 a, b, c;
@@ -3144,7 +3285,11 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
 #define s (sp.p)
 
 PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
+    #ifdef APE_NATIVE
+    EmitTex3ScratchPtr sp = { (EmitTex3Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitTex3ScratchPtr sp = { (EmitTex3Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     u32 w0, w1;
     u32 a, b, c;
@@ -3423,9 +3568,17 @@ void Model_DrawFlags7_8001A434(void *ot, void *verts, RoomModel *model) {
     s32 i;
     s32 n;
 
+    #ifdef APE_NATIVE
+    s = (Flags7Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (Flags7Scratch *)0x1F800000;
+    #endif
     p.h = model->prims;
+    #ifdef APE_NATIVE
+    ((Flags7Scratch *)(uintptr_t)psx_scratchpad)->emitFlags = 7;
+    #else
     ((Flags7Scratch *)0x1F800000)->emitFlags = 7;
+    #endif
     n = model->model->count;
     src = model->colors;
 
@@ -3476,7 +3629,11 @@ void Model_DrawFlags7_8001A434(void *ot, void *verts, RoomModel *model) {
 }
 
 PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
+    #ifdef APE_NATIVE
+    EmitFT4ScratchPtr sp = { (EmitFT4Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitFT4ScratchPtr sp = { (EmitFT4Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
 
     QuadFT4 *w;
@@ -3767,7 +3924,11 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
                     if (oz >= 0x4E21) depth = 2;
                     }
 
+                    #ifdef APE_NATIVE
+                    prim.b = (u8 *)Model_SubdivFT4_8001E848(ot, prim.b, (SubdivQuadFT4 *)((uintptr_t)psx_scratchpad + 0x280), depth);
+                    #else
                     prim.b = (u8 *)Model_SubdivFT4_8001E848(ot, prim.b, (SubdivQuadFT4 *)0x1F800280, depth);
+                    #endif
                     { p++; continue; }
             }
 
@@ -3981,7 +4142,11 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
 #define COL(k) ((CVECTOR *)((s->ci.b[k] << 2) + PTOI(u32, s)))
 
 PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
+    #ifdef APE_NATIVE
+    EmitGT4ScratchPtr sp = { (EmitGT4Scratch *)(uintptr_t)psx_scratchpad };
+    #else
     EmitGT4ScratchPtr sp = { (EmitGT4Scratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     QuadGT4 *w;
     u32 w0, w1;
@@ -4353,7 +4518,11 @@ prim.gt4w->rgb3 = cb;
                     if (oz >= 0x4E21) depth = 2;
                     }
 
+                    #ifdef APE_NATIVE
+                    prim.b = (u8 *)Model_SubdivGT4_8001DB94(ot, prim.b, (SubdivQuadGT4 *)((uintptr_t)psx_scratchpad + 0x280), depth);
+                    #else
                     prim.b = (u8 *)Model_SubdivGT4_8001DB94(ot, prim.b, (SubdivQuadGT4 *)0x1F800280, depth);
+                    #endif
                     { p++; continue; }
             }
 
@@ -4636,7 +4805,11 @@ void Model_DrawScreenTex_8001C308(u32 *ot, ProjVertS16 *v, BoundModel *m) {
     s32 t;
     s32 tp;
 
+    #ifdef APE_NATIVE
+    s = (ScreenTexScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (ScreenTexScratch *)0x1F800000;
+    #endif
     prim.b = (u8 *)D_800EC410_game.prim;
     tp = 0x101;
     p.h = m->prims;
@@ -4776,7 +4949,11 @@ void Model_DrawWireframe_8001C938(u32 *ot, ProjVertS16 *v, BoundModel *m) {
     s32 zq;
     s32 t;
 
+    #ifdef APE_NATIVE
+    s = (ScreenTexScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (ScreenTexScratch *)0x1F800000;
+    #endif
     prim.b = (u8 *)D_800EC414_gamePrim;
     p.h = m->prims;
 
@@ -4909,7 +5086,11 @@ void Model_DrawEnvMap_8001CE74(u32 *ot, ProjVertXY *v, BoundModel *m) {
 
     p.h = m->prims;
     prim.b = (u8 *)D_800EC414_gamePrim;
+    #ifdef APE_NATIVE
+    s = (EnvMapScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (EnvMapScratch *)0x1F800000;
+    #endif
     tp = 0x3D;
     cl = 0x7037;
 
@@ -5067,7 +5248,11 @@ void Model_RainbowColours_8001D4C8(RainbowVert *vtx, s32 count) {
 #define s (sp.p)
 
 void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
+    #ifdef APE_NATIVE
+    RainbowScratchPtr sp = { (RainbowScratch *)(uintptr_t)psx_scratchpad };
+    #else
     RainbowScratchPtr sp = { (RainbowScratch *)0x1F800000 };
+    #endif
     PacketPtr prim;
     ModelPrims p;
     u32 w0, w1;
@@ -5310,7 +5495,11 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
 #define CAVG(a, b) ((((a) & 0xFEFEFEFE) >> 1) + (((b) & 0xFEFEFEFE) >> 1))
 
 void *Model_SubdivGT4_8001DB94(u32 *ot, void *prim, SubdivQuadGT4 *p, s32 depth) {
+    #ifdef APE_NATIVE
+    SubdivScratchPtr sp = { (SubdivScratch *)(uintptr_t)psx_scratchpad };
+    #else
     SubdivScratchPtr sp = { (SubdivScratch *)0x1F800000 };
+    #endif
     s32 x0, x1, x2, x3, mn, mx;
     s32 a, b;
     s32 t;
@@ -5659,7 +5848,11 @@ void *Model_SubdivGT4_8001DB94(u32 *ot, void *prim, SubdivQuadGT4 *p, s32 depth)
 #define s (sp.p)
 
 void *Model_SubdivFT4_8001E848(u32 *ot, void *prim, SubdivQuadFT4 *p, s32 depth) {
+    #ifdef APE_NATIVE
+    SubdivScratchPtr sp = { (SubdivScratch *)(uintptr_t)psx_scratchpad };
+    #else
     SubdivScratchPtr sp = { (SubdivScratch *)0x1F800000 };
+    #endif
     s32 x0, x1, x2, x3, mn, mx;
     s32 a, b;
     s32 t;

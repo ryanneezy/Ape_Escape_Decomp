@@ -161,6 +161,24 @@ extern void *D_800A8B30_demoInput;
 extern s32 D_800A8B34_demoInputIdx;
 extern s32 D_800A8B38_demoPlaying;
 extern PadRecv D_800E5390_padBufs[2];
+#ifdef APE_NATIVE
+#define D_800E5480_padStick      D_800E53E0_pad.stick.w
+#define D_800E5483_padStickLeftY D_800E53E0_pad.stick.b[3]
+#define D_800E5528_padMotor0     D_800E53E0_pad.motor[0]
+#define D_800E5529_padMotor1     D_800E53E0_pad.motor[1]
+#define D_800E5538_padHeld       D_800E53E0_pad.held
+#define D_800E5548_padRepeat     D_800E53E0_pad.repeat
+#define D_800E5554_padFlags      D_800E53E0_pad.flags
+#define D_800E5558_padLeftState  D_800E53E0_pad.state.s.left
+#define D_800E555A_padRightState D_800E53E0_pad.state.s.right
+#define D_800E555E_padRightFlick D_800E53E0_pad.rightFlick
+#define D_800E5560_padLeftMag    D_800E53E0_pad.leftMag
+#define D_800E5562_padRightMag   D_800E53E0_pad.rightMag
+#define D_800E5584_padRightTurn  D_800E53E0_pad.rightTurn
+#define D_800E5588_padLeftTurn   D_800E53E0_pad.leftTurn
+#define D_800E5594_padRightSpin  D_800E53E0_pad.rightSpin
+#define D_800E55A0_padActionStickMode D_800E53E0_pad.actionStickMode
+#else
 #ifndef DECLARES_D_800E5480_padStick
 extern struct PadSampleBytes D_800E5480_padStick;
 #endif
@@ -173,5 +191,6 @@ extern u16 D_800E5562_padRightMag;
 extern s32 D_800E5584_padRightTurn;
 extern s32 D_800E5588_padLeftTurn;
 extern s32 D_800E55A0_padActionStickMode;
+#endif
 
 #endif

@@ -87,7 +87,13 @@ void rt_start(rt_game_entry entry, void *arg)
     host_waiting = 0;
     pause_at_tick = 0;
     game_started = 1;
-    pthread_create(&game_tid, NULL, game_thread_fn, NULL);
+    {
+        pthread_attr_t attr;
+        pthread_attr_init(&attr);
+        pthread_attr_setstacksize(&attr, 8 * 1024 * 1024);
+        pthread_create(&game_tid, &attr, game_thread_fn, NULL);
+        pthread_attr_destroy(&attr);
+    }
 }
 
 void rt_vsync(int n)

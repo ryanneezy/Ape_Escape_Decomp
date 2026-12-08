@@ -774,8 +774,12 @@ void Cutscene_CmdZoomScreen_80139244(s32 cmd, s32 *args) {
     p.ft4->u3 = 0xBF;
     p.ft4->v3 = 0xE1;
     p.ft4->tpage = 0x10A;
+#ifdef APE_NATIVE
+    addpCmdZoomScreen(&g->db[g->bufIdx].ot[1], p.ft4);
+#else
     g = (Game *)((u8 *)g - -(g->bufIdx * sizeof(OtBuf)));
     addpCmdZoomScreen(&g->db[0].ot[1], p.ft4);
+#endif
     p.ft4++;
 
     for (i = 3; i >= 0; i--) {

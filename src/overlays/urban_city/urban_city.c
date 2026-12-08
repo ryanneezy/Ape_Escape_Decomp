@@ -304,7 +304,11 @@ s32 Mechanism_DripsUpdate_8013D15C(void) {
     s16 x0;
     s16 y0;
 
+    #ifdef APE_NATIVE
+    scr = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (Scr *)0x1F800000;
+    #endif
 
     if (D_801418F0_dripCount == 0) {
         return 0;

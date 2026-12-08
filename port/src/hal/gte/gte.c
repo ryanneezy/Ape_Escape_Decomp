@@ -417,6 +417,29 @@ void gte_cmd_rtpt(int sf, int lm) {
             int64_t mac3_full = i64(MAC3);
             push_sz(clamp_sz3(sf ? mac3_full : (mac3_full >> 12)));
             set_ir(3, MAC3, 0);
+
+            uint32_t div = gte_divide(H, (uint16_t)SZ3);
+            int64_t sx = i64(OFX) + (int64_t)IR1 * div;
+            int64_t sy = i64(OFY) + (int64_t)IR2 * div;
+            if (!ae_vanilla_mode() && ws_is_widescreen()) {
+                float h_scale = ws_get_h_scale();
+                int64_t ofx = i64(OFX);
+                int64_t dx = sx - ofx;
+                sx = ofx + (int64_t)(dx * h_scale);
+            }
+            push_sxy(clamp_sx(sx >> 16), clamp_sy(sy >> 16));
+            {
+                float sz3f = (float)(uint16_t)SZ3;
+                float fw = (sz3f > 0.0f) ? 1.0f / sz3f : 0.0f;
+                float fdiv = (sz3f > 0.0f) ? ((float)H / sz3f) : 0.0f;
+                float fx = (float)OFX / 65536.0f + (float)(int16_t)IR1 * fdiv;
+                float fy = (float)OFY / 65536.0f + (float)(int16_t)IR2 * fdiv;
+                if (!ae_vanilla_mode() && ws_is_widescreen()) {
+                    float ofx_f = (float)OFX / 65536.0f;
+                    fx = ofx_f + (fx - ofx_f) * ws_get_h_scale();
+                }
+                push_pgxp_sxy(fx, fy, fw);
+            }
         }
     }
     rtp_project(sf, lm);

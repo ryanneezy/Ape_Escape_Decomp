@@ -47,7 +47,11 @@ void Ski_DrawTerrainLod1_8010BBA8(s16 x, s16 y) {
     u16 uv;
     s16 xi;
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad - 1;
+    #else
     e = (SPEnt *)0x1F800000 - 1;
+    #endif
     v[0].vz = y << 7;
     j = 0;
     do {
@@ -89,7 +93,11 @@ void Ski_DrawTerrainLod1_8010BBA8(s16 x, s16 y) {
         v[0].vz += 0x200;
     } while (j < 9);
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad;
+    #else
     e = (SPEnt *)0x1F800000;
+    #endif
     t = D_801403A4_curOt + 0x401;
     j = 0;
     do {

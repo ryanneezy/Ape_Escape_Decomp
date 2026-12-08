@@ -36,7 +36,11 @@ typedef struct {
 // An enemy shot: D_800B8DF0_enemyShots[16], 0x30 bytes each.
 typedef struct EnemyShot {
     CollisionShape *shape;              // 0x00 hit shape from EnemyShot_AddHitSphere, 0 at spawn
+#ifdef APE_NATIVE
+    uintptr_t owner;                    // 0x04 owning object (widened for 64-bit)
+#else
     s32 owner;                          // 0x04 owning object (EnemyShot_Spawn owner), passed to Collision_Set
+#endif
     Projectile *projectile;             // 0x08 the projectile of kinds 1, 2 and 10 (Projectile_Alloc_80084B98)
     u8 type;                            // 0x0C shot kind; 0 = free slot
     u8 steerDelay;                      // 0x0D missile: frames before it starts homing on Spike (effect 0x10B when it reaches 0)
@@ -112,7 +116,11 @@ void EnemyShots_Init_80059300(void) {
     } while (i >= 0);
 }
 
+#ifdef APE_NATIVE
+s32 EnemyShot_Spawn_80059324(SVECTOR *pos, void *owner, s32 type, uintptr_t param) {
+#else
 s32 EnemyShot_Spawn_80059324(SVECTOR *pos, void *owner, s32 type, s32 param) {
+#endif
     SVECTOR v;
     MATRIX m;
     SVECTOR t;

@@ -227,7 +227,11 @@ typedef struct GadgetModel {
 // text: "3 rounds to one set", PAL .bin 0x2BE48F); Slingshot_ClearLockOns_8007A364
 // clears them.
 typedef struct SlingLockOn {
+#ifdef APE_NATIVE
+    uintptr_t target;       // 0x00 the locked object (widened for 64-bit)
+#else
     s32 target;             // 0x00 the locked object (Target_FindAlongDir_8007CE5C), 0 = free
+#endif
     s16 ring;               // 0x04 8 when locked, counts down to 0: the ring's size (Slingshot_DrawLockOnRing_80085ED8's n)
 } SlingLockOn;
 
@@ -266,7 +270,11 @@ extern void Projectiles_Init_80084B30(void);
 extern void Projectiles_UpdateAll_80084B70(void);
 
 // src/game/gadgets/time_net.c
+#ifdef APE_NATIVE
+extern void TimeNet_InitModel_80099090(uintptr_t model);
+#else
 extern void TimeNet_InitModel_80099090(s32 model);
+#endif
 extern void TimeNet_Draw_800990CC(void);
 
 // src/game/items/item.c
@@ -294,12 +302,31 @@ extern void Radar_DrawGadgetModel_8009A654(MATRIX *mat, MATRIX *poseMat, SVECTOR
 // Globals other files use too. One defined in C is defined in the file that owns it; the rest live in the image's disassembly.
 extern u8 D_800B2972_coinRiseTimer;
 extern GadgetModel D_800EC120_gadgetModels[];
+#ifdef APE_NATIVE
+#define D_800EC130_timeNetModel         D_800EC120_gadgetModels[1]
+#define D_800EC13C_timeNetVerts         D_800EC120_gadgetModels[1].verts
+#define D_800EC140_radarModel           (&D_800EC120_gadgetModels[2])
+#define D_800EC150_slingshotModel       D_800EC120_gadgetModels[3]
+#define D_800EC160_dashHoopModel        D_800EC120_gadgetModels[4].model
+#define D_800EC170_magicPunchArmModel   D_800EC120_gadgetModels[5]
+#define D_800EC180_propellerModel       D_800EC120_gadgetModels[6]
+#define D_800EC190_rcRemoteModel        (&D_800EC120_gadgetModels[7])
+#define D_800EC19C_rcRemoteVerts        D_800EC120_gadgetModels[7].verts
+#define D_800EC1A0_waterNetModel        D_800EC120_gadgetModels[8]
+#define D_800EC1C0_magicPunchFistModel  D_800EC120_gadgetModels[10]
+#define D_800EC1D0_rcCarModel           D_800EC120_gadgetModels[11]
+#define D_800EC1F0_waterNetShotModel    D_800EC120_gadgetModels[13]
+#define D_800EC200_captureNetSwimModel  D_800EC120_gadgetModels[14]
+#define D_800EC230_radarSignalModel     D_800EC120_gadgetModels[17]
+#define D_800EC240_propellerFlyModel    D_800EC120_gadgetModels[18]
+#else
 extern GadgetModel D_800EC180_propellerModel;
 extern GadgetModel D_800EC190_rcRemoteModel[];
 #ifndef DECLARES_D_800EC1A0_waterNetModel
 extern GadgetModel D_800EC1A0_waterNetModel;
 #endif
 extern GadgetModel D_800EC240_propellerFlyModel;
+#endif
 #ifndef DECLARES_D_800F4CF0_itemModels
 extern GadgetModel D_800F4CF0_itemModels[24];
 #endif

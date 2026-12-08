@@ -317,21 +317,43 @@
     _p[2] = gte_read_data(14); pgxp_store_from_gte(2, &_p[2], _p[2]); \
 } while(0)
 
-/* SXY store into primitive structs (F3, F4, FT3, FT4, G3, G4, GT3, GT4). */
+/* SXY store into primitive structs — offsets must match PS1 swc2 instructions.
+ * Each primitive type interleaves colour/UV/XY fields differently. */
 #define gte_stsxy3_f3(r0) do { \
-    uint32_t *_p = (uint32_t *)(r0); \
-    _p[1] = gte_read_data(12); pgxp_store_from_gte(0, &_p[1], _p[1]); \
-    _p[2] = gte_read_data(13); pgxp_store_from_gte(1, &_p[2], _p[2]); \
-    _p[3] = gte_read_data(14); pgxp_store_from_gte(2, &_p[3], _p[3]); \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+8)  = gte_read_data(12); pgxp_store_from_gte(0, (uint32_t*)(_b+8),  *(uint32_t*)(_b+8)); \
+    *(uint32_t *)(_b+12) = gte_read_data(13); pgxp_store_from_gte(1, (uint32_t*)(_b+12), *(uint32_t*)(_b+12)); \
+    *(uint32_t *)(_b+16) = gte_read_data(14); pgxp_store_from_gte(2, (uint32_t*)(_b+16), *(uint32_t*)(_b+16)); \
 } while(0)
 
-#define gte_stsxy3_f4(r0)  gte_stsxy3_f3(r0)
-#define gte_stsxy3_ft3(r0) gte_stsxy3_f3(r0)
-#define gte_stsxy3_ft4(r0) gte_stsxy3_f3(r0)
-#define gte_stsxy3_g3(r0)  gte_stsxy3_f3(r0)
-#define gte_stsxy3_g4(r0)  gte_stsxy3_f3(r0)
-#define gte_stsxy3_gt3(r0) gte_stsxy3_f3(r0)
-#define gte_stsxy3_gt4(r0) gte_stsxy3_f3(r0)
+#define gte_stsxy3_f4(r0) gte_stsxy3_f3(r0)
+
+#define gte_stsxy3_g3(r0) do { \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+8)  = gte_read_data(12); pgxp_store_from_gte(0, (uint32_t*)(_b+8),  *(uint32_t*)(_b+8)); \
+    *(uint32_t *)(_b+16) = gte_read_data(13); pgxp_store_from_gte(1, (uint32_t*)(_b+16), *(uint32_t*)(_b+16)); \
+    *(uint32_t *)(_b+24) = gte_read_data(14); pgxp_store_from_gte(2, (uint32_t*)(_b+24), *(uint32_t*)(_b+24)); \
+} while(0)
+
+#define gte_stsxy3_g4(r0) gte_stsxy3_g3(r0)
+
+#define gte_stsxy3_ft3(r0) do { \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+8)  = gte_read_data(12); pgxp_store_from_gte(0, (uint32_t*)(_b+8),  *(uint32_t*)(_b+8)); \
+    *(uint32_t *)(_b+16) = gte_read_data(13); pgxp_store_from_gte(1, (uint32_t*)(_b+16), *(uint32_t*)(_b+16)); \
+    *(uint32_t *)(_b+24) = gte_read_data(14); pgxp_store_from_gte(2, (uint32_t*)(_b+24), *(uint32_t*)(_b+24)); \
+} while(0)
+
+#define gte_stsxy3_ft4(r0) gte_stsxy3_ft3(r0)
+
+#define gte_stsxy3_gt3(r0) do { \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+8)  = gte_read_data(12); pgxp_store_from_gte(0, (uint32_t*)(_b+8),  *(uint32_t*)(_b+8)); \
+    *(uint32_t *)(_b+20) = gte_read_data(13); pgxp_store_from_gte(1, (uint32_t*)(_b+20), *(uint32_t*)(_b+20)); \
+    *(uint32_t *)(_b+32) = gte_read_data(14); pgxp_store_from_gte(2, (uint32_t*)(_b+32), *(uint32_t*)(_b+32)); \
+} while(0)
+
+#define gte_stsxy3_gt4(r0) gte_stsxy3_gt3(r0)
 
 #define gte_stsz(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(19); } while(0)
 
@@ -371,15 +393,24 @@
     *(uint32_t *)(r2) = gte_read_data(22); \
 } while(0)
 
-/* RGB store into primitive structs. */
+/* RGB store into primitive structs — offsets match PS1 swc2 instructions. */
 #define gte_strgb3_g3(r0) do { \
-    uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(20); _p[1] = gte_read_data(21); _p[2] = gte_read_data(22); \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+4)  = gte_read_data(20); \
+    *(uint32_t *)(_b+12) = gte_read_data(21); \
+    *(uint32_t *)(_b+20) = gte_read_data(22); \
 } while(0)
 
-#define gte_strgb3_g4(r0)  gte_strgb3_g3(r0)
-#define gte_strgb3_gt3(r0) gte_strgb3_g3(r0)
-#define gte_strgb3_gt4(r0) gte_strgb3_g3(r0)
+#define gte_strgb3_g4(r0) gte_strgb3_g3(r0)
+
+#define gte_strgb3_gt3(r0) do { \
+    uint8_t *_b = (uint8_t *)(r0); \
+    *(uint32_t *)(_b+4)  = gte_read_data(20); \
+    *(uint32_t *)(_b+16) = gte_read_data(21); \
+    *(uint32_t *)(_b+28) = gte_read_data(22); \
+} while(0)
+
+#define gte_strgb3_gt4(r0) gte_strgb3_gt3(r0)
 
 #define gte_stflg(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_ctrl(31); } while(0)
 #define gte_stflg_4(r0) gte_stflg(r0)
@@ -391,10 +422,13 @@
     _p[0] = gte_read_data(9); _p[1] = gte_read_data(10); _p[2] = gte_read_data(11); \
 } while(0)
 
-#define gte_stlvnl(r0) gte_stlvl(r0)
-#define gte_stlvnl0(r0) do { *(uint32_t *)(r0) = gte_read_data(9); } while(0)
-#define gte_stlvnl1(r0) do { *(uint32_t *)(r0) = gte_read_data(10); } while(0)
-#define gte_stlvnl2(r0) do { *(uint32_t *)(r0) = gte_read_data(11); } while(0)
+#define gte_stlvnl(r0) do { \
+    uint32_t *_p = (uint32_t *)(r0); \
+    _p[0] = gte_read_data(25); _p[1] = gte_read_data(26); _p[2] = gte_read_data(27); \
+} while(0)
+#define gte_stlvnl0(r0) do { *(uint32_t *)(r0) = gte_read_data(25); } while(0)
+#define gte_stlvnl1(r0) do { *(uint32_t *)(r0) = gte_read_data(26); } while(0)
+#define gte_stlvnl2(r0) do { *(uint32_t *)(r0) = gte_read_data(27); } while(0)
 
 #define gte_stlzc(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(31); } while(0)
 

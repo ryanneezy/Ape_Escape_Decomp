@@ -312,7 +312,11 @@ void SpecterLand_AddDebris_8013D028(SVECTOR *pos, s32 n) {
 __attribute__((weak))
 #endif
 s32 Mechanism_DebrisUpdate_8013D218(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Debris *p;
     DebrisPacket prim;
     u32 *ot;
@@ -776,7 +780,11 @@ void ZakoAI_Type59to5E_Update_8013E340(Zako *obj) {
         v.vx = obj->posX + s;
         v.vy = obj->posY;
         v.vz = obj->posZ + c;
+        #ifdef APE_NATIVE
+        Shadow_Draw_8001F624((s32 *)&v, Ground_GetHeight_80043420(v.vx, v.vy, v.vz), 100, *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC));
+        #else
         Shadow_Draw_8001F624((s32 *)&v, Ground_GetHeight_80043420(v.vx, v.vy, v.vz), 100, *(s32 *)0x1F8003FC);
+        #endif
     }
 }
 
@@ -3160,7 +3168,7 @@ s32 Mechanism_Room55SwapModelInit_80143600(Mechanism *self) {
     e = &D_800EC410_game.mechanisms[self->unk8];
     if (e->state == TOUCHSWITCH_HIT || Save_ProgressByte_8009648C(0xD) == SAVE_PROGRESS_DONE) {
         self->state = ROOM55SWAPMODEL_DONE;
-        RoomModel_BindFromTable_80015CE8((*(u8 **)&D_800B4E24_roomModels) + (self->unkC << 5), self->unkE);
+        RoomModel_BindFromTable_80015CE8((*(u8 **)&D_800B4E24_roomModels) + (self->unkC * ROOMMODEL_STRIDE), self->unkE);
     } else {
         self->state = ROOM55SWAPMODEL_WAIT;
     }

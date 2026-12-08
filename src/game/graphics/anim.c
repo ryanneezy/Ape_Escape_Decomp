@@ -37,7 +37,11 @@ SVECTOR D_800F4BF0_boneAngles[32];
 // words, then Monkey.animTable at 0x16C.
 typedef struct AnimModel {
     SkinnedModel m;
+#ifdef APE_NATIVE
+    u8 pad60[0x108];
+#else
     u8 pad60[0x10C];
+#endif
     MonkeyAnim *animTable;  // 0x16C {start, end, ...} per animation id; Anim_SampleEntry_80014F10 takes its entry as an
                             //       argument instead
 } AnimModel;

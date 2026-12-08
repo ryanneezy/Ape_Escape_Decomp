@@ -152,7 +152,6 @@ s32 Game_InGame_8005BF90(void) {
         Pad_Update_80013254(1);
         D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1;
         D_800AE9D2_rand2 = D_800AE9D2_rand2 * 5 + 1;
-
         if ((D_800EC410_game.transitionReq.h & 0xFF) == TRANSITION_DOOR_LOADING) {
             Game_UpdateExit_8005D8C0();
         } else {
@@ -176,6 +175,13 @@ s32 Game_InGame_8005BF90(void) {
             DebugText_Reset_8008C470();
 
             if (Transition_Update_80079B70() < 0) {
+#ifdef APE_NATIVE
+                { extern int fprintf(void *, const char *, ...); extern void *__stderrp;
+                  fprintf(__stderrp, "INGAME_EXIT: transKind=%d transReq=0x%x frame=%d\n",
+                          D_800EC410_game.transitionKind,
+                          D_800EC410_game.transitionReq.h,
+                          D_800EC410_game.frame); }
+#endif
                 break;
             }
 
@@ -213,7 +219,6 @@ s32 Game_InGame_8005BF90(void) {
 
                 RCCar_Draw_80099BC0();
             }
-
             Projectiles_UpdateAll_80084B70();
             Zako_Update_80050C54();
             Monkeys_Update_80042E38();

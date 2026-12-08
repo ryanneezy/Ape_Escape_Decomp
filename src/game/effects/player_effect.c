@@ -137,7 +137,9 @@ WaterEffect D_800BAE38_playerEffect;
 extern s32 D_800BAE30;
 extern u16 D_800BAE3C_waterEffectSurfaceY;
 extern u8 D_800BAE3B_playerInWater;
+#ifndef APE_NATIVE
 extern u32 D_800EC398_playerColourTarget;
+#endif
 extern u16 D_800BAE3E_hurtEffectTimer;
 u8 D_800B1F54_twoStepJumpRing[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 248, 255, 0, 0, 0, 0, 32, 0, 32, 0, 0, 0, 91, 0, 172, 124, 192, 0, 47, 47, 40, 40, 40,
@@ -173,7 +175,9 @@ RingEffect D_800B1A1C_captureEndColumn[2] = {
 SVECTOR D_800BAE20_warpInBoltPos;
 extern RingEffect D_800B1A70_warpOutColumn;
 RcSignalEmitter D_800BAE50_rcSignalEmitter;
+#ifndef APE_NATIVE
 extern SVECTOR *D_800EC19C_rcRemoteVerts;
+#endif
 u8 D_800B1C80_signalStripTex[] = { 172, 126, 60, 0, 72, 152, 47, 15, 0, 0, 0, 0, 0, 0, 0, 0 };
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
@@ -200,7 +204,11 @@ s16 D_800B4E50_waterSurfaceY = 0;
 
 // Draws screen-aligned textured quads 0xD6 above pos (y grows down): 1 layer, or 4 when flag is set and the camera eye is within 0x335 of pos vertically; each layer is a pair of quads offset to either side along a direction that turns with the frame counter, randomly sized and tinted by mode (0 blue, 1 yellow-orange, 2 red). Callers: Title_DrawScene, Monkey_UpdateLamp_80039C58 and zako types 0x10/0x1B/0x30/0x42 in stage overlays.
 void Effect_DrawGlow_8006AC50(SVECTOR *pos, s32 mode, s32 flag) {
+    #ifdef APE_NATIVE
+    GlowScratch *scr = (GlowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     GlowScratch *scr = (GlowScratch *)0x1F800000;
+    #endif
     PolyFT4Words *p;
     OtTag *ot;
     Game *gc;
@@ -472,7 +480,11 @@ void Player_UpdateEffects_8006B860(void) {
 }
 
 void Player_SplashIn_8006B8A8(void) {
+    #ifdef APE_NATIVE
+    AreaBoxScratch *p = (AreaBoxScratch *)((uintptr_t)psx_scratchpad + 0x3D4);
+    #else
     AreaBoxScratch *p = (AreaBoxScratch *)0x1F8003D4;
+    #endif
     SVECTOR pos;
     SVECTOR tmp;
     s16 temp;
@@ -538,7 +550,11 @@ s32 Player_IsUnderwater_8006BA58(void) {
 
 // Per-frame water effects: tracks entering a water zone (area >> 12 == 1; splash 0x101 + SE 0x9D when |moveY| >= 0x11 with the ground 0x31-0x8F below), splash effects 0x12/0x15 while splashTimer runs, droplets 0x11 while dripTimer runs, Player_SplashOut, water glows (Effect_SpawnWaterGlow) and rings at waterY, and wake 0x14 at the feet while moving.
 void Player_UpdateWaterEffects_8006BA8C(void) {
+    #ifdef APE_NATIVE
+    AreaBoxScratch *p = (AreaBoxScratch *)((uintptr_t)psx_scratchpad + 0x3D4);
+    #else
     AreaBoxScratch *p = (AreaBoxScratch *)0x1F8003D4;
+    #endif
     SVECTOR pos;
     SVECTOR pos2;
     SVECTOR ringPos;
@@ -1091,7 +1107,11 @@ typedef struct {
 // RC car signal: with the RC car held (and not in playerMode 0xA, look mode, swimming or out of control), on odd frames draws two short strips (Effect_DrawStrip_8006F430) stepping along the line from the remote's antenna D_800BAE50_rcSignalEmitter to the car, and on even frames a small sparkle sprite at the antenna (both seen in the running game). Called by RCCar_Draw.
 void RCCar_DrawSignal_8006D0A4(void) {
     SVECTOR v[2];
+    #ifdef APE_NATIVE
+    SignalScratch *scr = (SignalScratch *)(uintptr_t)psx_scratchpad;
+    #else
     SignalScratch *scr = (SignalScratch *)0x1F800000;
+    #endif
     RCCar *pl;
     PolyFT4Words *p;
     OtTag *ot;

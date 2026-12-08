@@ -66,9 +66,11 @@ extern void (*D_800B4E88_tankRiddenCb)(void);
 // code in this file needs it.
 extern void (*D_800B4E80_boatRiddenCb)(void);
 
+#ifndef APE_NATIVE
 // Declared as `s16 D_800EC300_playerDir` (player.h declares `u8 D_800EC300_playerDir[]`): the shipped code in this file
 // needs it.
 extern s16 D_800EC300_playerDir;
+#endif
 
 // An entry of a state table (PlayerAnimState) with its behaviour word readable by byte.
 typedef struct Anim {
@@ -96,8 +98,13 @@ typedef struct PlayerScratch {
     VECTOR unk18;
     MATRIX unk28;
     Anim *states;                       // 0x48 current state table (PlayerAnimSet.states of set 0 below state 0x80, else of the held gadget's set)
+#ifdef APE_NATIVE
+    uintptr_t transitions;              // 0x4C held gadget's transition list (PlayerAnimSet.transitions) — widened for 64-bit
+    uintptr_t script;                   // 0x50 held gadget's state script (PlayerAnimSet.script) — widened for 64-bit
+#else
     s32 transitions;                    // 0x4C held gadget's transition list (PlayerAnimSet.transitions)
     s32 script;                         // 0x50 held gadget's state script (PlayerAnimSet.script)
+#endif
     u32 held;                           // 0x54 copy of Pad.held (0 or masked while input is blocked)
     u32 changed;                        // 0x58 copy of Pad.changed; held & changed = newly pressed
     u16 leftState;                      // 0x5C copy of Pad.state.s.left: PAD_LEFT_IDLE, 2 / 4 / 8 by leftMag
@@ -121,7 +128,11 @@ typedef struct PlayerScratch {
 } PlayerScratch;
 
 // The scratchpad (R3000 data RAM at 0x1F800000) read as Player_Update's frame scratch.
+#ifdef APE_NATIVE
+#define D_1F800000_scratchpad (*(PlayerScratch *)(uintptr_t)psx_scratchpad)
+#else
 #define D_1F800000_scratchpad (*(PlayerScratch *)0x1F800000)
+#endif
 
 // An entry of D_800AF040_surfaceGrip, per surface: velocity change limits and slope thresholds.
 typedef struct SurfaceGrip {
@@ -228,20 +239,30 @@ typedef struct IdleAnim {
     s32 transitions;                    // 0x08 transition list (PlayerAnimSet.transitions)
     s32 script;                         // 0x0C state script (PlayerAnimSet.script)
     struct {                            // 0x10 the object the frames are posed and drawn through (its words as Player's)
+#ifdef APE_NATIVE
+        void *model;                    // (SkinnedModel.model)
+        void *colours;                  // (SkinnedModel.colours)
+        void *prims;                    // (SkinnedModel.prims)
+        void *bones;                    // (SkinnedModel.bones)
+        void *verts;                    // (SkinnedModel.verts)
+        MATRIX *boneMats;               // (SkinnedModel.boneMats)
+        uintptr_t animData;             // (SkinnedModel.anim)
+#else
         s8 pad0[0x14];
         MATRIX *boneMats;               // 0x24 object +0x14: MATRIX * per bone
         s8 pad18[0x24 - 0x18];
-        s32 posX;                       // 0x34 object +0x24: position x (Spike's)
-        s32 posY;                       // 0x38 object +0x28
-        s32 posZ;                       // 0x3C object +0x2C
+#endif
+        s32 posX;                       // object +0x24: position x (Spike's)
+        s32 posY;                       // object +0x28
+        s32 posZ;                       // object +0x2C
         s8 pad30[0x5C - 0x30];
-        s16 animFrame;                  // 0x6C object +0x5C: animation frame (Spike's)
+        s16 animFrame;                  // object +0x5C: animation frame (Spike's)
         s8 pad5E[0x70 - 0x5E];
     } obj;
 
-    s32 file;                           // 0x80 the 0xA000-byte buffer the idle animation file is read into
+    s32 file;                           // the 0xA000-byte buffer the idle animation file is read into
     u8 pad84[2];
-    s16 variant;                        // 0x86 idle animation variant 0-7 (also Game.lastIdleAnim)
+    s16 variant;                        // idle animation variant 0-7 (also Game.lastIdleAnim)
 } IdleAnim;
 
 extern void func_80142808(void);
@@ -269,38 +290,64 @@ void Player_SwimSound_80068C20(void);
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern s32 D_800EC0F4_runsp;
 extern s32 D_800EC0EC_tobim;
+#endif
 SurfaceGrip D_800AF040_surfaceGrip[8] = {
     { 49152, 16384, { 0, 16 }, 4096, 384, 4096 }, { 49152, 16384, { 0, 8 }, 2048, 384, 2048 },
     { 49152, 16384, { 0, 2 }, 512, 384, 512 }, { 49152, 16384, { 0, 2 }, 512, 384, 512 },
     { 8192, 4096, { 0, 2 }, 512, 384, 256 }, { 4096, 2048, { 0, 2 }, 512, 384, 256 }, { 0, 0, { 0 }, 0, 512, 0 },
     { 0, 0, { 0 }, 0, 64, 0 },
 };
+#ifdef APE_NATIVE
+#define D_800F4EA8_playerTransitions ((uintptr_t)D_800F4EA0_playerAnimSets[0].transitions)
+#else
 extern s32 D_800F4EA8_playerTransitions;
+#endif
 extern void (*D_800B048C_playerActions[])(void);
 MATRIX D_800AE820_rotY30Pos = { { { 3547, 0, 2048 }, { 0, 4096, 0 }, { -2048, 0, 3547 } }, { 0 } };
 MATRIX D_800AE840_rotY30Neg = { { { 3547, 0, -2048 }, { 0, 4096, 0 }, { 2048, 0, 3547 } }, { 0 } };
+#ifndef APE_NATIVE
 extern s16 D_800F4E8E_playerBlink;
+#endif
+#ifndef APE_NATIVE
 extern s16 D_800EC304_playerDirZ;
+#endif
+#ifdef APE_NATIVE
+#define D_800F4EA4_playerStateTable (D_800F4EA0_playerAnimSets[0].states)
+#else
 extern PlayerAnimState *D_800F4EA4_playerStateTable;
+#endif
 extern s32 (*D_800B035C_playerScriptCallbacks[])(void);
 extern s32 (*D_800B0378_playerConditions[])(void);
 extern s16 D_800F5224_clubSpinHold;
+#ifndef APE_NATIVE
 extern unsigned char D_800EC2F3_playerContactByte3;
+#endif
+#ifndef APE_NATIVE
 extern unsigned short D_800EC3D8_playerArea;
+#endif
 extern int (*D_800B03DC_playerCond25)(void);
+#ifndef APE_NATIVE
 extern s32 D_800EC0DC_jump2;
 extern s32 D_800EC0E4_jump4;
 extern s32 D_800EC0E0_jump3;
+#endif
+#ifndef APE_NATIVE
 extern u16 D_800EC32E_playerAnimSpeed;
 extern int D_800EC314_playerTargetDir;
+#endif
 extern s16 D_800F52A4_swimBoostTimer;
+#ifndef APE_NATIVE
 extern u8 D_800EC38E_playerVelSettled;
 extern MatrixRot D_800EC334_playerRootMat;
 extern s32 D_800EC378_playerPushDir;
 extern u8 D_800EC390_playerHurtLatch;
+#endif
+#ifndef APE_NATIVE
 extern u8 D_800EC38F_playerKnockbackHits;
+#endif
 s32 D_800B0344_contactVelScale[] = { 24, 8, 0, 16, 24, 40 };
 ContactKnockback D_800B0330_contactKnockback[] = {
     { 0, 0x2AA }, { 24, 0x2AA }, { 40, 0x2AA }, { 56, 0x238 }, { 160, 170 },
@@ -308,7 +355,9 @@ ContactKnockback D_800B0330_contactKnockback[] = {
 // Ends here: the 0x80 bytes after it (to D_800AE920_identityMatrix) hold four more rotation matrices; no name, pointer or relocation in any image reaches them.
 MATRIX D_800AE880_rotY10Neg = { { { 4034, 0, -711 }, { 0, 4096, 0 }, { 711, 0, 4034 } }, { 0 } };
 MATRIX D_800AE860_rotY10Pos = { { { 4034, 0, 711 }, { 0, 4096, 0 }, { -711, 0, 4034 } }, { 0 } };
+#ifndef APE_NATIVE
 extern u16 D_800E5558_padLeftState;
+#endif
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
 struct IdleAnim *D_800B4E30_idleAnim = 0;
@@ -457,7 +506,11 @@ void Player_Update_800607E0(void) {
     sc->script = D_800F4EA0_playerAnimSets[D_800EC2A0_player.heldGadget + 1].script;
     D_800EC2A0_player.groundY = Ground_HeightAt_800433D0(D_800EC2A0_player.posX, D_800EC2A0_player.posY, D_800EC2A0_player.posZ, (struct GroundSlope *)&D_800EC2A0_player.slopeX);
 
+    #ifdef APE_NATIVE
+    if ((*(u16 *)((uintptr_t)psx_scratchpad + 0x3F8) & 0xF) == COLFLAG_PIT) {
+    #else
     if ((*(u16 *)0x1F8003F8 & 0xF) == COLFLAG_PIT) {
+    #endif
         D_800EC2A0_player.notInPit = 0;
     } else {
         D_800EC2A0_player.notInPit = 1;
@@ -614,7 +667,11 @@ void Player_Update_800607E0(void) {
     D_800EC2A0_player.prevArea = D_800EC2A0_player.area;
     D_800EC2A0_player.area = Room_AreaAt_80079858(D_800EC2A0_player.posX, D_800EC2A0_player.posY, D_800EC2A0_player.posZ);
     if ((D_800EC2A0_player.area >> 12) == 1) {
+        #ifdef APE_NATIVE
+        ScratchArea *q = (ScratchArea *)((uintptr_t)psx_scratchpad + 0x3D4);
+        #else
         ScratchArea *q = (ScratchArea *)0x1F8003D4;
+        #endif
         D_800EC2A0_player.waterBoxY = q->y;
         D_800EC2A0_player.waterY = q->y - q->sizeY;
         if (D_800EC2A0_player.posY - D_800EC2A0_player.waterY < 0x100 && D_800EC2A0_player.cookies > 0) {
@@ -998,7 +1055,11 @@ void Player_Update_800607E0(void) {
 
         if (D_800EC2A0_player.posY >= D_800EC2A0_player.groundY) {
             // volatile scratchpad view: a plain pointer changes the code; needed for the byte match
+            #ifdef APE_NATIVE
+            volatile ScratchSurface *q = (volatile ScratchSurface *)((uintptr_t)psx_scratchpad + 0x3F0);
+            #else
             volatile ScratchSurface *q = (volatile ScratchSurface *)0x1F8003F0;
+            #endif
             SVECTOR b;
             surface = (q->colFlags >> 1) & 7;
             v = Vec_Length_80046638(D_800EC2A0_player.slopeX, 0x200, 0);
@@ -1175,6 +1236,9 @@ void Player_Update_800607E0(void) {
     }
 
     if (sc->states[D_800EC2A0_player.state & 0x7F].flags.b[2]) {
+#ifdef APE_NATIVE
+        if (D_800B048C_playerActions[sc->states[D_800EC2A0_player.state & 0x7F].flags.b[2]])
+#endif
         D_800B048C_playerActions[sc->states[D_800EC2A0_player.state & 0x7F].flags.b[2]]();
     }
 L62CC8:
@@ -1435,7 +1499,11 @@ static inline void shadow(Player *p, PlayerDrawScratch *sc) {
 }
 
 void Player_Draw_80063688(void) {
+    #ifdef APE_NATIVE
+    PlayerDrawScratch *sc = (PlayerDrawScratch *)(uintptr_t)psx_scratchpad;
+    #else
     PlayerDrawScratch *sc = (PlayerDrawScratch *)0x1F800000;
+    #endif
     Player *p;
     Player *q;
     Player *w;
@@ -1603,7 +1671,11 @@ void Player_Draw_80063688(void) {
 }
 
 void Player_TryLedgeGrab_80063F24(void) {
+    #ifdef APE_NATIVE
+    ScratchSurface *sp = (ScratchSurface *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     ScratchSurface *sp = (ScratchSurface *)0x1F8003F0;
+    #endif
     SVECTOR dir;
     Box box;
     SVECTOR hit;
@@ -1749,7 +1821,11 @@ void Player_SetState_80064268(s32 newState) {
         (D_800EC2FE_playerState == PLAYER_STATE_SWIM && newState == PLAYER_STATE_SWIM_STILL)) {
         D_800EC2A0_player.blendTimer = 5;
         // Called through a cast where the bytes need it: it passes Player * where the function takes void **; it passes s32 where the function takes int; it reads the int * return value as s32.
+#ifdef APE_NATIVE
+        D_800EC2A0_player.blendPose = ((uintptr_t (*)(Player *, s32))Anim_FramePtr_80015260)(&D_800EC2A0_player, D_800EC2A0_player.animFrame);
+#else
         D_800EC2A0_player.blendPose = ((s32 (*)(Player *, s32))Anim_FramePtr_80015260)(&D_800EC2A0_player, D_800EC2A0_player.animFrame);
+#endif
     } else if (newState != PLAYER_STATE_FALL || D_800EC2FE_playerState != newState) {
         D_800EC32C_playerBlendTimer = 0;
     }
@@ -1778,7 +1854,11 @@ void Player_SetState_80064268(s32 newState) {
 void Player_RunStateScript_800644B4(Anim *tbl, u8 *script) {
     SVECTOR sv;
     Player *pl;
+#ifdef APE_NATIVE
+    Game *g;
+#else
     GameHi *g;
+#endif
     Gadgets *cam;
     MATRIX *m;
     MATRIX *m3;
@@ -1877,9 +1957,15 @@ loop:
                 }
                 break;
             case 4:
+#ifdef APE_NATIVE
+                if (tb[p[3]])
+#endif
                 tb[p[3]]();
                 break;
             case 5:
+#ifdef APE_NATIVE
+                if (D_800B048C_playerActions[p[3]])
+#endif
                 D_800B048C_playerActions[p[3]]();
                 break;
             case 6:
@@ -1928,8 +2014,9 @@ void Player_CheckTransitions_80064A38(PlayerTransition *list) {
 
     i = 0;
     cur = D_800EC2FE_playerState;
-    // goto next: both failed conditions share the i++/continue block inside the id test; continue or a
-    // separate i++ per site lays the loop out differently. Needed for the byte match
+#ifdef APE_NATIVE
+    if (!list) return;
+#endif
     while (1) {
         e = (PlayerTransition *)(i * 4 + PTOI(s32, list));
         if (cur < e->id)
@@ -1942,17 +2029,27 @@ void Player_CheckTransitions_80064A38(PlayerTransition *list) {
         }
 
         if (e->cond > 0) {
+#ifdef APE_NATIVE
+            if (!D_800B0378_playerConditions[e->cond] || D_800B0378_playerConditions[e->cond]() == 0)
+#else
             if (D_800B0378_playerConditions[e->cond]() == 0)
+#endif
                 goto next;
         } else {
+#ifdef APE_NATIVE
+            if (D_800B0378_playerConditions[-e->cond] && D_800B0378_playerConditions[-e->cond]() != 0)
+#else
             if (D_800B0378_playerConditions[-e->cond]() != 0)
+#endif
                 goto next;
         }
-
         Player_SetState_80064268(e->arg);
 
         if (e->action != 0) {
             // do/while(0): raises the action table's loop weight so it gets s4 and list s5; needed for the byte match
+#ifdef APE_NATIVE
+            if (D_800B048C_playerActions[e->action])
+#endif
             do { D_800B048C_playerActions[e->action](); } while (0);
         }
 
@@ -1978,7 +2075,11 @@ int PlayerCond_JumpHeld_80064B58(void)
 // Player condition 26: R1 or R2 newly pressed. Idle (0) goes to jump take-off
 // (8) with PlayerAct_Jump on it (seen in game).
 s32 PlayerCond_JumpPressed_80064B68(void) {
+    #ifdef APE_NATIVE
+    u32 *p = (u32 *)(uintptr_t)psx_scratchpad;
+    #else
     u32 *p = (u32 *)0x1F800000;
+    #endif
     return (p[0x16] & p[0x15]) & 0xA;
 }
 
@@ -2236,7 +2337,11 @@ s32 PlayerCond_R3Held_80065108(void) {
 
 short PlayerCond_RightSpinning_80065138(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.rightState & 0x30;
+    #else
     return (*(unsigned short *)0x1F80005E) & 0x30;
+    #endif
 }
 
 s32 PlayerCond_RightSpinFast_80065148(void) {
@@ -2286,28 +2391,48 @@ s32 PlayerCond_SlingshotPullBack_800651D8(void) {
 }
 
 int PlayerCond_RightSpinPos_80065224(void) {
+    #ifdef APE_NATIVE
+    int bit = D_1F800000_scratchpad.rightState & 0x10;
+    #else
     int bit = (*(unsigned short*)0x1F80005E) & 0x10;
+    #endif
     return bit;
 }
 
 short PlayerCond_RightSpinNeg_80065234(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.rightState & 0x20;
+    #else
     return (*(unsigned short *)0x1F80005E) & 0x20;
+    #endif
 }
 
 short PlayerCond_RightStickNeutral_80065244(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.rightState < 1;
+    #else
     return (*(unsigned short *)0x1F80005E) < 1;
+    #endif
 }
 
 short PlayerCond_RightFlickSlow_80065254(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.rightFlick & 0x4;
+    #else
     return (*(unsigned short *)0x1F800062) & 0x4;
+    #endif
 }
 
 short PlayerCond_RightFlickFast_80065264(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.rightFlick & 0x8;
+    #else
     return (*(unsigned short *)0x1F800062) & 0x8;
+    #endif
 }
 
 // Player condition 11: L3 (0x200) held while the stick class (scratchpad +0x5C) is 0. The shared
@@ -2332,7 +2457,11 @@ int PlayerCond_L3Held_80065274(void)
 // neutral. In the loaded player transition table (set 0, read from RAM) state 5 -> 0 uses it.
 short PlayerCond_StickNeutral_800652A4(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.leftState < 1;
+    #else
     return (*(unsigned short *)0x1F80005C) < 1;
+    #endif
 }
 
 // Player condition 55: stick class (0x1F80005C) bit 2, a light tilt. Idle (0)
@@ -2344,14 +2473,22 @@ int PlayerCond_StickSlight_800652B4(void) {
 // Player condition 13: stick class bit 4, a medium tilt (0 -> 3, 1 -> 4, 2 -> 3; Dash Hoop 0x8C -> 3).
 short PlayerCond_StickMid_800652C4(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.leftState & 0x4;
+    #else
     return (*(unsigned short *)0x1F80005C) & 0x4;
+    #endif
 }
 
 // Player condition 14: stick class bit 8, stick pushed fully. Idle (0) starts
 // running (5) on it (seen in game).
 short PlayerCond_StickFull_800652D4(void)
 {
+    #ifdef APE_NATIVE
+    return D_1F800000_scratchpad.leftState & 0x8;
+    #else
     return (*(unsigned short *)0x1F80005C) & 0x8;
+    #endif
 }
 
 // Player condition 15: left stick magnitude (scratchpad 0x1F800064, leftMag) >= 125. Used by state 3 -> 5 and 4 -> 7 in the loaded player transition table (set 0, read from RAM).
@@ -2480,7 +2617,11 @@ s32 PlayerCond_RightTurnNeg_80065598(void) {
 s32 PlayerCond_RightTurnPosAtStart_80065624(void) {
     u16 *ptr;
 
+    #ifdef APE_NATIVE
+    ptr = (u16 *)D_1F800000_scratchpad.states;
+    #else
     ptr = *(u16 **)0x1F800048;
+    #endif
     if (D_800EC2A0_player.animFrame == ptr[(D_800EC2A0_player.state & 0x7F) * 4] + 1) {
         if (D_800E53E0_pad.rightGesture[D_800E53E0_pad.head] == 0x10) {
             return 1;
@@ -2495,7 +2636,11 @@ s32 PlayerCond_RightTurnNegAtStart_8006568C(void) {
     Anim *tbl;
     Pad *p;
 
+    #ifdef APE_NATIVE
+    tbl = D_1F800000_scratchpad.states;
+    #else
     tbl = *(Anim **)0x1F800048;
+    #endif
     if (D_800EC2A0_player.animFrame == tbl[D_800EC2A0_player.state & 0x7F].start + 1) {
         p = &D_800E53E0_pad;
         if (p->rightGesture[p->head] == 0x20) {
@@ -2542,11 +2687,19 @@ s32 PlayerCond_TwoStepJumpPressed_8006573C(void) {
 }
 
 int PlayerCond_StickSidePos_800657A8(void) {
+    #ifdef APE_NATIVE
+    return (s16)D_1F800000_scratchpad.leftSide >= 0xB51;
+    #else
     return *(short *)0x1F800076 >= 0xB51;
+    #endif
 }
 
 int PlayerCond_StickSideNeg_800657C0(void) {
+    #ifdef APE_NATIVE
+    return (s16)D_1F800000_scratchpad.leftSide < -0xB50;
+    #else
     return (*(short *)0x1F800076) < -0xB50;
+    #endif
 }
 
 int PlayerCond_StickSide_800657D0(void) {
@@ -2728,7 +2881,11 @@ s32 PlayerCond_AnimDone_80065BCC(void) {
 
     hasFrac = 0 < D_800EC2A0_player.animFrac;
     idx = D_800EC2A0_player.state & 0x7F;
+    #ifdef APE_NATIVE
+    base = D_1F800000_scratchpad.states;
+    #else
     base = *(Anim **)0x1F800048;
+    #endif
     frame = D_800EC2A0_player.animFrame;
     end = base[idx].end;
     return end < (frame + hasFrac);
@@ -2872,7 +3029,11 @@ void PlayerAct_StartBlink_80066078(void) {
 // in game cannot be checked.
 void PlayerAct_ClubSpinBoost_80066088(void) {
     if (((s32 (*)(void))PlayerCond_RightSpinning_80065138)() && D_800F51E0_gadgets.u.stunClub.stretch < 8192) {
+        #ifdef APE_NATIVE
+        s16 value = (s16)D_1F800000_scratchpad.rightSpin;
+        #else
         s16 value = *(s16 *)0x1F800078;
+        #endif
 
         D_800F51E0_gadgets.u.stunClub.accel = -64;
         D_800F51E0_gadgets.u.stunClub.stretchSpeed += __builtin_abs(value);
@@ -3227,15 +3388,31 @@ void Vec_TurnTowardXZ_80066CF0(SVECTOR *target, SVECTOR *dir, s32 step) {
 
     dot = ((target->vx * dir->vx) + (target->vz * dir->vz)) >> 12;
     if (dot < rcos(step)) {
+        #ifdef APE_NATIVE
+        Matrix_Identity_8004639C((MATRIX *)((uintptr_t)psx_scratchpad + 0x28));
+        #else
         Matrix_Identity_8004639C((MATRIX *)0x1F800028);
+        #endif
         cross = ((target->vx * dir->vz) - (target->vz * dir->vx)) / 4096;
         if (cross > 0) {
+            #ifdef APE_NATIVE
+            RotMatrixY(step, (MATRIX *)((uintptr_t)psx_scratchpad + 0x28));
+            #else
             RotMatrixY(step, (MATRIX *)0x1F800028);
+            #endif
         } else {
+            #ifdef APE_NATIVE
+            RotMatrixY(-step, (MATRIX *)((uintptr_t)psx_scratchpad + 0x28));
+            #else
             RotMatrixY(-step, (MATRIX *)0x1F800028);
+            #endif
         }
 
+        #ifdef APE_NATIVE
+        ApplyMatrixSV((MATRIX *)((uintptr_t)psx_scratchpad + 0x28), dir, dir);
+        #else
         ApplyMatrixSV((MATRIX *)0x1F800028, dir, dir);
+        #endif
     } else {
         *dir = *target;
     }
@@ -3682,7 +3859,11 @@ s32 Gadget_SwitchOnPress_800679D4(void) {
     s32 mode;
     s32 val;
 
+    #ifdef APE_NATIVE
+    hw = (s32 *)(uintptr_t)psx_scratchpad;
+    #else
     hw = (s32 *)0x1F800000;
+    #endif
 
     if (Gadget_CanSwitch_80066FB0() != 0) {
         flags = hw[0x16] & hw[0x15];

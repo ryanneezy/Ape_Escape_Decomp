@@ -23,10 +23,16 @@ extern void ApplyMatrixSV(void *, void *, void *);
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifdef APE_NATIVE
+#define D_800E53B2_padBufPort2 D_800E5390_padBufs[1]
+#else
 extern PadRecv D_800E53B2_padBufPort2;
+#endif
+#ifndef APE_NATIVE
 extern s32 D_800E5554_padFlags;
 extern u8 D_800E5528_padMotor0;
 extern u8 D_800E5529_padMotor1;
+#endif
 extern u8 D_800E5564_padLeftDir[]; // not used by the code: declared for the name of this address
 
 // Data other files use too (declared in their headers), defined in the file that owns it.

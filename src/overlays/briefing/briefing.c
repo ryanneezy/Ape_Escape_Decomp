@@ -355,7 +355,13 @@ LoadEntry D_8013AEE4_screenLoadList[] = {
 };
 s16 D_8013B4BC_loading = 1;
 s16 D_8013B4BE_waitTimer = 0;
+#ifdef APE_NATIVE
+#define D_8013AF24_textEvents      ((Event *)PSX_RAM_PTR(0x8013AF24))
+#define D_8013AF24_textEvents_CFG  ((Cfg *)PSX_RAM_PTR(0x8013AF24))
+#else
 extern Event D_8013AF24_textEvents[];
+#define D_8013AF24_textEvents_CFG  D_8013AF24_textEvents_CFG
+#endif
 extern u32 *D_8013BA08_scriptCtlCounterLimits;
 s16 D_8013B4C8_blinkTimer = 0;
 s16 D_8013B4C6_blinkRow = 0;
@@ -753,8 +759,16 @@ s32 Briefing_Main_8013683C(void) {
         *dst = 0;
     }
 
+    #ifdef APE_NATIVE
+    Stage_GetInfo_80097DEC(id, (void *)(uintptr_t)psx_scratchpad);
+    #else
     Stage_GetInfo_80097DEC(id, (void *)0x1F800000);
+    #endif
+    #ifdef APE_NATIVE
+    D_800EC410_game.bestTime = *(s32 *)(uintptr_t)psx_scratchpad;
+    #else
     D_800EC410_game.bestTime = *(s32 *)0x1F800000;
+    #endif
     DrawSync(0);
     VSync(0);
     return 0;
@@ -1084,6 +1098,16 @@ s32 Briefing_IntroUpdate_80137198(void) {
 
         return 0;
     case 2:
+#ifdef APE_NATIVE
+        { static int _iwait = 0; if (++_iwait > 50) { _iwait = 0;
+            Sound_PlaySE_800878D0(0xAD);
+            D_8013B4B4_introLoading = 1;
+            D_8013AEE0_state = 3;
+            D_8013B9D8_scriptCtl.wipePhase = SCRIPT_WIPE_START;
+            D_8013B9D8_scriptCtl.wipeStep = 10;
+            break;
+        } }
+#endif
         if ((D_800E53E0_pad.held & D_800E53E0_pad.changed & (PAD_CIRCLE | PAD_CROSS | PAD_START)) || (s16)*D_8013B9D8_scriptCtl.pc == 0x3FC0) {
             Sound_PlaySE_800878D0(0xAD);
             D_8013B4B4_introLoading = 1;
@@ -1212,9 +1236,17 @@ s32 Briefing_Screen_801375B4(void) {
     if (D_800EC410_game.gameMode == GAME_MODE_TIME_ATTACK_BRIEFING) {
         a = Room_Stage_80010CC0(D_800EC410_game.room);
         r = (Range *)TimeAttack_RankTimes_80097F40(a);
+        #ifdef APE_NATIVE
+        Stage_GetInfo_80097DEC(a, (void *)(uintptr_t)psx_scratchpad);
+        #else
         Stage_GetInfo_80097DEC(a, (void *)0x1F800000);
+        #endif
         D_800EC410_game.nextRankTime = r->bronzeTime;
+        #ifdef APE_NATIVE
+        v = *(s32 *)(uintptr_t)psx_scratchpad;
+        #else
         v = *(s32 *)0x1F800000;
+        #endif
         if (v != -1) {
             if (r->goldTime >= v) {
                 D_800EC410_game.nextRankTime = -1;
@@ -1329,13 +1361,13 @@ s32 Briefing_ScreenUpdate_80137C88(void) {
         case GAME_MODE_STAGE:
             break;
         case GAME_MODE_TIME_ATTACK_BRIEFING:
-            ((Cfg *)&D_8013AF24_textEvents)->unk4 = 3;
+            D_8013AF24_textEvents_CFG->unk4 = 3;
             break;
         case GAME_MODE_RACE_BRIEFING:
-            ((Cfg *)&D_8013AF24_textEvents)->unk4 = 4;
-            ((Cfg *)&D_8013AF24_textEvents)->unkC = 5;
-            ((Cfg *)&D_8013AF24_textEvents)->unk14 = 6;
-            ((Cfg *)&D_8013AF24_textEvents)->event3Type = -1;
+            D_8013AF24_textEvents_CFG->unk4 = 4;
+            D_8013AF24_textEvents_CFG->unkC = 5;
+            D_8013AF24_textEvents_CFG->unk14 = 6;
+            D_8013AF24_textEvents_CFG->event3Type = -1;
 
             switch (D_800EC410_game.stage) {
             case STAGE_BUZZ_ATTACK_1:
@@ -1383,6 +1415,16 @@ s32 Briefing_ScreenUpdate_80137C88(void) {
 
         return 0;
     case 2:
+#ifdef APE_NATIVE
+        { static int _bwait = 0; if (++_bwait > 50) { _bwait = 0;
+            Sound_PlaySE_800878D0(0xAD);
+            D_8013B4BC_loading = 2;
+            D_8013AEE0_state = 3;
+            D_8013B9D8_scriptCtl.wipePhase = SCRIPT_WIPE_START;
+            D_8013B9D8_scriptCtl.wipeStep = 10;
+            break;
+        } }
+#endif
         if ((D_800E53E0_pad.held & D_800E53E0_pad.changed & (PAD_CIRCLE | PAD_CROSS | PAD_START)) || (s16)*D_8013B9D8_scriptCtl.pc == 0x3FC0) {
             Sound_PlaySE_800878D0(0xAD);
             D_8013B4BC_loading = 2;
@@ -1470,9 +1512,15 @@ s32 Briefing_LoadModels_80138138(s32 n) {
     D_800EC410_game.modelTable = base + (u16)base[11];
     D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)(base + (u16)base[12] + 1);
     D_800EC410_game.modelCount = *(base + (u16)base[12]);
+#ifdef APE_NATIVE
+    {
+        static struct RoomFileHdr s_briefingHdr = {0};
+        D_800EC410_game.roomHeader = &s_briefingHdr;
+    }
+#endif
     Room_SetAreaBoxes_800433A0(0);
     // arr is never read; the extra temp changes register allocation, needed for the byte match
-    D_800B4E24_roomModels = arr = (RoomModel *)Mem_Smalloc_8008C17C((D_800EC410_game.modelCount + 1) << 5);
+    D_800B4E24_roomModels = arr = (RoomModel *)Mem_Smalloc_8008C17C((D_800EC410_game.modelCount + 1) * ROOMMODEL_STRIDE);
 
     for (i = 0; i < D_800EC410_game.modelCount; i++) {
         D_800B4E24_roomModels[i].posX = D_800EC410_game.modelPlacements[i].x;
@@ -1480,7 +1528,7 @@ s32 Briefing_LoadModels_80138138(s32 n) {
         D_800B4E24_roomModels[i].posY = D_800EC410_game.modelPlacements[i].y;
         D_800B4E24_roomModels[i].areaMask = 0;
         RoomModel_Bind_80015C54(&D_800B4E24_roomModels[i], (RoomModelHdr *)((u32 *)D_800EC410_game.modelTable + (u16)((u32 *)D_800EC410_game.modelTable)[D_800EC410_game.modelPlacements[i].model + 1]));
-        nd = (RoomModel *)((i << 5) + PTOI(u32, D_800B4E24_roomModels));
+        nd = (RoomModel *)((i * ROOMMODEL_STRIDE) + PTOI(u32, D_800B4E24_roomModels));
         nd->rotOrMtx = D_800EC410_game.modelPlacements[i].rot;
         nd->model->flags &= ~(ROOMMODEL_FRAME_BY_CODE | ROOMMODEL_BIND_NO_STEP | ROOMMODEL_BIND_HOLD_LAST);
         nd->areaMask = 0xFFFF;
@@ -1765,6 +1813,9 @@ done:
     }
 
     for (e = D_8013AF24_textEvents; e->enabled >= 0; e++) {
+#ifdef APE_NATIVE
+        if ((u8 *)e >= (u8 *)D_8013AF24_textEvents + 0x54) break;
+#endif
         if (e->enabled == 0) {
             continue;
         }
@@ -1794,7 +1845,11 @@ done:
 // ---- Screen parts ---------------------------------------------------------
 
 void Briefing_DrawCounts_80138E04(void) {
+    #ifdef APE_NATIVE
+    Scratch *sc = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sc = (Scratch *)0x1F800000;
+    #endif
     TpSprt *p;
     u8 *buf;
     s16 n;
@@ -1878,7 +1933,11 @@ void Briefing_DrawStageInfo_80139248(void) {
         return;
     }
 
+    #ifdef APE_NATIVE
+    sc = (DrawStageInfoScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (DrawStageInfoScratch *)0x1F800000;
+    #endif
     lvl = Room_Stage_80010CC0(m);
     Stage_GetInfo_80097DEC(lvl, (struct StageInfo *)sc);
 

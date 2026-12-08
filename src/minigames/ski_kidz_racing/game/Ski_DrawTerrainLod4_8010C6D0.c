@@ -49,7 +49,11 @@ void Ski_DrawTerrainLod4_8010C6D0(s16 x, s16 y) {
     s16 z3;
     u32 *t;
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad - 1;
+    #else
     e = (SPEnt *)0x1F800000 - 1;
+    #endif
     zoff = (D_8014039E_geomScreen >> 1) - 0x80;
     v[0].vz = y << 7;
     j = 0;
@@ -88,7 +92,11 @@ void Ski_DrawTerrainLod4_8010C6D0(s16 x, s16 y) {
         j += 8;
     } while (j < 9);
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad;
+    #else
     e = (SPEnt *)0x1F800000;
+    #endif
     t = D_801403A4_curOt + 0x401;
     row0 = D_801458C0_terrainShades[(y + 0x80) & 0xFF];
     row1 = D_801458C0_terrainShades[(y + 0x88) & 0xFF];

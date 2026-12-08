@@ -92,7 +92,11 @@ typedef struct Hdr {
 typedef struct ObjA {
     u8 pad0[0x18];
     u32 *animData;                      // animation data (the object header name, include/player.h:14)
+#ifdef APE_NATIVE
+    u8 pad1C[0x44];                     // 64-bit: boneMats ptr grows 4 bytes; absorb here so animFrame stays at Actor's offset
+#else
     u8 pad1C[0x40];
+#endif
     s16 animFrame;                      // current animation frame
     s16 anim;                           // current animation: index into animTable
     s16 dirX;                           // facing direction (SVECTOR at 0x60, Matrix_FromDirXZ_80014824)
@@ -104,6 +108,13 @@ typedef struct ObjA {
     u32 *animTable;                     // {start, end} frames per animation
     u8 pad78[0x10];
 } ObjA;
+
+#ifdef APE_NATIVE
+#include <stddef.h>
+_Static_assert(sizeof(ObjA) == sizeof(Actor), "ObjA and Actor must match for D_80137870_actors overlay");
+_Static_assert(offsetof(ObjA, animTable) == offsetof(Actor, animTable), "animTable offset mismatch");
+_Static_assert(offsetof(ObjA, animFrame) == offsetof(Actor, animFrame), "animFrame offset mismatch");
+#endif
 
 typedef struct {
     u8 tag[3];
@@ -169,10 +180,6 @@ s32 Title_DrawFade_801375DC(void);
 //   -1/-2 -> modes 0xD / 0xB are never returned: Title_Update returns -1 only
 //       when Title_Menu is negative (it always returns 0) and never returns -2.
 s32 Title_Main_80136000(void) {
-#ifdef APE_NATIVE
-    VSync(2);
-    return 0;
-#endif
     RECT r;
     s32 ret;
     s32 idx;
@@ -194,7 +201,6 @@ s32 Title_Main_80136000(void) {
     D_800EC410_game.db[0].draw.isbg = 1;
     D_800EC410_game.bufIdx = 0;
     Load_StartList_80011194(D_80137848_titleLoadList);
-
     while (Load_Poll_800116C0() >= 0) {
         Cd_Manage_800125B8();
         VSync(2);
@@ -224,6 +230,13 @@ s32 Title_Main_80136000(void) {
         }
 
         v = Title_Update_80136C5C();
+#ifdef APE_NATIVE
+        /* Debug: auto-select NEW GAME after 100 frames (~2s) */
+        if (D_80137838_fadeState == 1 && D_8013783C_idleTimer > 100 && v >= 0) {
+            v = -3;
+            D_8013786C_cursor = 1;
+        }
+#endif
         if (v < 0 && D_80137838_fadeState == 1) {
             ret = v;
             if (ret == -3) {
@@ -340,7 +353,11 @@ void Title_DrawBackground_8013654C(void) {
     s32 y;
     s16 t;
 
+    #ifdef APE_NATIVE
+    v = (SVECTOR *)((uintptr_t)psx_scratchpad + 0x3C8);
+    #else
     v = (SVECTOR *)0x1F8003C8;
+    #endif
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     D_80137868_groundScroll += 0x40;
@@ -403,6 +420,7 @@ void Title_DrawScene_8013674C(void) {
     D_800EC410_game.cameraEye.vz = rcos(D_800EC410_game.frame << 3) / 5;
     Camera_LookAt_80046690((SVECTOR *)&D_800F4670_cameraEye, (SVECTOR *)&D_800F4678_cameraAt, &D_800E7980_viewMatrix, (MATRIX *)&D_800EC3F0_cameraRot, 0);
 
+#ifndef APE_NATIVE
     a->posX = 0;
     a->posY = 0;
     a->posZ = 0x200;
@@ -452,10 +470,20 @@ void Title_DrawScene_8013674C(void) {
     v.vz = 0;
     ApplyMatrixSV(&D_800F47F0_poseMats[6], &v, &v);
     v.vx += D_800F47F0_poseMats[6].t[0];
+#else
+    (void)m; (void)r; (void)a;
+    v.vx = 0;
+    v.vy = 0;
+    v.vz = 0;
+    /* Skip glow effect (depends on pose matrices from 3D models) */
+#endif
+#ifndef APE_NATIVE
     v.vy += 0xDC + D_800F47F0_poseMats[6].t[1];
     v.vz += D_800F47F0_poseMats[6].t[2];
     Effect_DrawGlow_8006AC50(&v, 2, 1);
     Title_DrawBackground_8013654C();
+#endif
+    (void)v;
 }
 
 // Sets up the title scene's models from the pack loaded at 0x80154000: two
@@ -495,7 +523,7 @@ void Title_LoadModels_80136AC0(Hdr *h0) {
 
     for (i = 6; i < 7; i++) {
         RoomModel_Bind_80015C54(&D_801378C0[i], (RoomModelHdr *)((u32 *)h + h->e[i].ofs));
-        ((RoomModel *)(((i - 6) << 5) + PTOI(u32, &D_801378C0[6])))->rotOrMtx = 0;
+        ((RoomModel *)(((i - 6) * ROOMMODEL_STRIDE) + PTOI(u32, &D_801378C0[6])))->rotOrMtx = 0;
     }
 }
 
@@ -593,6 +621,9 @@ s32 Title_Menu_80136D00(void) {
         }
 
         btn = D_800E53E0_pad.changed & D_800E53E0_pad.held;
+#ifdef APE_NATIVE
+        if (D_8013783C_idleTimer > 50) btn |= PAD_START;
+#endif
         if (btn & (PAD_CIRCLE | PAD_CROSS | PAD_START)) {
             Sound_PlaySE_800878D0(2);
 

@@ -82,6 +82,10 @@ s32 Boot_Main_80136000(void) {
         Load_StartList_80011194(D_80136B50_bootLoadList);
         while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
         Gfx_InitBuffers_8005D00C();
+        Load_StartTable_80011104(LOAD_FROM_TABLE, 0);
+        while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
+        Load_StartTable_80011104(LOAD_FROM_TABLE, 6);
+        while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
         Load_StartTable_80011104(LOAD_FROM_TABLE, 0xC);
         while (Load_Poll_800116C0() == 0) { Cd_Manage_800125B8(); VSync(2); }
         D_800EC410_game.gameMode = GAME_MODE_CUTSCENE;
@@ -369,9 +373,15 @@ s32 Boot_ShowPadNotice_801366FC(void) {
         Cd_Manage_800125B8();
         DrawSync(0);
         VSync(0);
+#ifdef APE_NATIVE
+        PutDispEnv(&ctx->db[ctx->bufIdx].disp);
+        PutDrawEnv(&ctx->db[ctx->bufIdx].draw);
+        DrawOTag(&ctx->db[ctx->bufIdx].ot[0xFFF]);
+#else
         PutDispEnv((void *)(ctx->bufIdx * 0x4078 + dispBase));
         PutDrawEnv((void *)(ctx->bufIdx * 0x4078 + drawBase));
         DrawOTag((void *)(ctx->bufIdx * 0x4078 + otBase + 0x3FFC));
+#endif
     }
 }
 

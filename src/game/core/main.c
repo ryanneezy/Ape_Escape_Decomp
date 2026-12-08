@@ -36,13 +36,8 @@ s32 Game_Main_8005BDE0(void) {
     D_800EC410_game.gameMode = GAME_MODE_BOOT;
     do {
 #ifdef APE_NATIVE
-        { static int prev_mode = -1;
-          if (D_800EC410_game.gameMode != prev_mode) {
-              extern int fprintf(void *, const char *, ...);
-              extern void *__stderrp;
-              fprintf(__stderrp, "gameMode: %d\n", D_800EC410_game.gameMode);
-              prev_mode = D_800EC410_game.gameMode;
-          }
+        if (D_800EC410_game.gameMode == 10) {
+            D_800EC410_game.gameMode = 11;
         }
 #endif
         temp = D_800AFB10_modeTable[D_800EC410_game.gameMode].fileId;

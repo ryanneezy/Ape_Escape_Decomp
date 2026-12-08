@@ -157,7 +157,11 @@ static inline void draw0(Mdl *m, void *mat, s32 ot) {
         *z = 0;
     }
 
+    #ifdef APE_NATIVE
+    Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)(uintptr_t)psx_scratchpad, (u32 *)ot);
+    #else
     Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)0x1F800000, (u32 *)ot);
+    #endif
 }
 
 static inline void drawz(Mdl *m, void *mat, s32 ot, s32 depthBias) {
@@ -191,7 +195,11 @@ static inline void drawz(Mdl *m, void *mat, s32 ot, s32 depthBias) {
         v++;
     }
 
+    #ifdef APE_NATIVE
+    Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)(uintptr_t)psx_scratchpad, (u32 *)(ot + 0xFFC));
+    #else
     Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)0x1F800000, (u32 *)(ot + 0xFFC));
+    #endif
 }
 
 void Boxing_DrawScene_801027E0(s32 notPaused, s16 mode) {

@@ -73,7 +73,11 @@ typedef struct AnimObj {
 } AnimObj;
 
 typedef struct Scratch {
+    #ifdef APE_NATIVE
+    u32 colours[240];                   // lit colours (scratchpad (uintptr_t)psx_scratchpad)
+    #else
     u32 colours[240];                   // lit colours (scratchpad 0x1F800000)
+    #endif
     s16 fogScale;                       // depth-cue scale (D_800EC060_roomGrid.fogScale)
     s16 fogStart;                       // depth-cue start (D_800EC060_roomGrid.fogStart)
     s16 clutOffset;                     // added to each textured prim's clut (0 here)
@@ -238,7 +242,11 @@ void SpecterLand_BindModel_8013D440(s32 idx, AnimObj *obj, Room46BossAnimRange *
 //   colourCount: colours lit by the GTE loop
 //   colours: the model's colours (header + 0xC)
 void SpecterLand_EmitModelTinted_8013D4E0(s32 *ot, s32 *verts, BoundModel *actor, s32 tint) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PrimHead *temp = actor->prims;
     s32 i;
     u32 *src;
@@ -366,7 +374,11 @@ void SpecterLand_Room46Boss_DebrisBurst_8013D8E4(Vec3u *pos) {
 }
 
 void SpecterLand_Room46Boss_DebrisUpdate_8013DA4C(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Room46BossDebris *p;
     DebrisPacket prim;
     u32 *ot;
@@ -1010,7 +1022,11 @@ void SpecterLand_Room46Boss_PushSpike_8013F0E0(void) {
 
 // Room 0x46 boss camera hook: frames Spike and the boss during the fight; returns 0 (normal camera) while the boss is dormant, and once the boss is gone from the frame Spike is at x < -0x180 (SE 4, Camera_ResetFollowToEye).
 s32 SpecterLand_Room46Boss_Camera_8013F1AC(s32 cam) {
+    #ifdef APE_NATIVE
+    CamScratch *scr = (CamScratch *)(uintptr_t)psx_scratchpad;
+    #else
     CamScratch *scr = (CamScratch *)0x1F800000;
+    #endif
     Room46BossBody *ctx = &D_80142260_bossBody;
     s32 ofs;
 

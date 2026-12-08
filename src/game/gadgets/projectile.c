@@ -22,7 +22,11 @@ typedef struct Projectile {
     u8 life;                            // frames left; 0 ends the projectile with reason 2
     u8 unk3;
     void (*onEnd)(struct Projectile *, s32); // end callback (p, reason): 0 hit (contact 6 or 0xB), 1 room surface (contact 0xA, written by Collision_UpdateAttack after Collision_QuerySurface), 2 life ran out
+#ifdef APE_NATIVE
+    uintptr_t owner;                    // collision owner (widened for 64-bit)
+#else
     s32 owner;                          // collision owner of the projectile's shape
+#endif
     CollisionShape *shape;              // this frame's collision shape (Collision_AllocShape), 0 after Projectile_End
     SVECTOR *pos;                       // position vector passed to Projectile_Set (the player shot's or enemy shot's own position), moved by the velocity each frame
     SVECTOR dir;                        // unit direction of the velocity, copied into the collision shape
@@ -173,7 +177,11 @@ void Projectiles_Move_80084D64(void) {
     u16 res;
 
     i = 0;
+    #ifdef APE_NATIVE
+    sc = (ScratchAreaBox *)((uintptr_t)psx_scratchpad + 0x3D4);
+    #else
     sc = (ScratchAreaBox *)0x1F8003D4;
+    #endif
 
     for (; i < 32; i++) {
         p = &D_800F5440_projectiles[i];

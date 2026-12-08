@@ -22,6 +22,9 @@
 #define DECLARES_DrawOTag
 #define DECLARES_D_800EC420_gameDb
 #include "ctx.h"
+#ifdef APE_NATIVE
+#include <stdio.h>
+#endif
 #include "pad.h"
 #include "game.h"
 #include "libgpu.h"
@@ -52,10 +55,18 @@ extern void PadInitDirect(void *, void *);
 // *env, int x, int y, int w, int h)): the shipped code in this file needs it.
 extern void SetDefDrawEnv(void *, s32, s32, s32, s32);
 
+#ifndef APE_NATIVE
 // Declared as returning void and taking env as s32 (Sony's declaration in libgpu.h: DISPENV *PutDispEnv(DISPENV *env)):
 // the shipped code in this file needs it.
 extern void PutDispEnv(s32);
+#else
+extern void PutDispEnv(void *);
+#endif
 
+#ifdef APE_NATIVE
+extern void PutDrawEnv(void *);
+extern void DrawOTag(void *);
+#else
 // Declared as returning void and taking env as s32 (Sony's declaration in libgpu.h: DRAWENV *PutDrawEnv(DRAWENV *env)):
 // the shipped code in this file needs it.
 extern void PutDrawEnv(s32);
@@ -63,19 +74,29 @@ extern void PutDrawEnv(s32);
 // Declared as taking p as s32 (Sony's declaration in libgpu.h: void DrawOTag(u32 *p)): the shipped code in this file
 // needs it.
 extern void DrawOTag(s32);
+#endif
 
 // Declared as `DrawBuffer D_800EC420_gameDb[2]` (game.h declares `DRAWENV D_800EC420_gameDb`): the shipped code in
 // this file needs it.
+#ifndef APE_NATIVE
 extern DrawBuffer D_800EC420_gameDb[2];
+#endif
 
 // The queued buffer flip D_800B9880_vsyncFlip that the vsync callback applies.
 typedef struct FlipQueue {
     u16 vsyncCount;                     // vsyncs counted by Gfx_VSyncFlip; reset to 0 when a queued flip is applied
     u16 pending;                        // 1 = a flip is queued (Gfx_QueueFlip); Gfx_VSyncFlip clears it once applied, Gfx_WaitFlip spins while it is set
+#ifdef APE_NATIVE
+    uintptr_t drawEnv;
+    uintptr_t dispEnv;
+    uintptr_t ot;
+    uintptr_t ot2;
+#else
     s32 drawEnv;                        // DRAWENV * for PutDrawEnv (Gfx_QueueFlip arg 0)
     s32 dispEnv;                        // DISPENV * for PutDispEnv (Gfx_QueueFlip arg 1)
     s32 ot;                             // OT for DrawOTag (Gfx_QueueFlip arg 2)
     s32 ot2;                            // second OT for DrawOTag, 0 = none (Gfx_QueueFlip arg 3)
+#endif
 } FlipQueue;
 
 void Game_DrawSyncCallback_8005CFE0(void);
@@ -98,6 +119,16 @@ FlipQueue D_800B9880_vsyncFlip;
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
 Game D_800EC410_game;
+
+#ifdef APE_NATIVE
+/* Native primitive buffers: placed in BSS next to D_800EC410_game so they
+ * share the same 16 MB address page.  The game's 24-bit OT link scheme
+ * stores only the low 24 bits of a pointer and reconstructs the full
+ * address using the upper bits of the OT base.  That only works when
+ * the OT and the primitives are within the same 16 MB region.
+ * 0x30000 per buffer matches the PS1 prim range (160–192 KB each). */
+u8 native_prim_buf[2][0x30000] __attribute__((aligned(16)));
+#endif
 
 void Game_InitSystem_8005CD70(void) {
     ResetCallback();
@@ -125,8 +156,12 @@ int Unused_ReturnZero_8005CE1C(void) {
 }
 
 s32 Game_ResetNewGame_8005CE24(void) {
+#ifdef APE_NATIVE
+    Game *ctx = &D_800EC410_game;
+#else
     u32 base = PTOI(u32, &D_800EC410_game);
     GameHi *ctx = (GameHi *)(base + 0x8000);
+#endif
 
     ctx->vibration = 0;
     ctx->remoteVib = 0;
@@ -205,9 +240,15 @@ s32 Gfx_InitBuffers_8005D00C(void) {
 
     SetGeomOffset(0xC0, 0x80);
 
+#ifdef APE_NATIVE
+    p0 = &D_800EC410_game.db[0];
+    p1 = &D_800EC410_game.db[1];
+    hdr = &D_800EC410_game;
+#else
     p0 = &D_800EC420_gameDb[0];
     p1 = &D_800EC420_gameDb[1];
     hdr = (Game *)((u8 *)p0 - offsetof(Game, db));
+#endif
 
     SetDefDrawEnv(p0, 0, 0, 0x180, 0x100);
     SetDefDrawEnv(p1, 0, 0x100, 0x180, 0x100);
@@ -220,8 +261,14 @@ s32 Gfx_InitBuffers_8005D00C(void) {
     hdr->db[0].draw.isbg = hdr->db[1].draw.isbg = 0;
     hdr->db[0].disp.isinter = hdr->db[1].disp.isinter = 0;
     hdr->db[0].disp.screen.h = hdr->db[1].disp.screen.h = 0x100;
+#ifdef APE_NATIVE
+    extern u8 native_prim_buf[2][0x30000];
+    hdr->db[0].primBase = native_prim_buf[0];
+    hdr->db[1].primBase = native_prim_buf[1];
+#else
     hdr->db[0].primBase = (void *)PSX_RAM_PTR(0x801A8000);
     hdr->db[1].primBase = (void *)PSX_RAM_PTR(0x801D0000);
+#endif
     p0->draw.r0 = 0;
     p0->draw.g0 = 0;
     p0->draw.b0 = 0;
@@ -288,7 +335,11 @@ s32 Game_Transition_8005D130(s32 mode, s32 room, s32 entrance) {
             break;
         }
 
+#ifdef APE_NATIVE
+        Player_SetMode_8007B3D4(PLAYER_MODE_NORMAL);
+#else
         Player_SetMode_8007B3D4(PLAYER_MODE_WARP_IN);
+#endif
         break;
     case TRANSITION_DOOR_ENTERED:
         ClearImage(&r, 0, 0, 0);
@@ -524,6 +575,7 @@ s32 Game_UpdateExit_8005D8C0(void) {
 
     flags = D_800EC410_game.transitionReq.h & 0x6000;
 
+
     switch (D_800EC410_game.transitionReq.h & 0xFF) {
     case TRANSITION_PLAYING:
         r = Room_CheckTriggerZones_80010D80(0);
@@ -705,6 +757,15 @@ void Gfx_VSyncFlip_8005DE24(void) {
     }
 
     if (count >= 2) {
+#ifdef APE_NATIVE
+        PutDispEnv((DISPENV *)D_800B9880_vsyncFlip.dispEnv);
+        PutDrawEnv((DRAWENV *)D_800B9880_vsyncFlip.drawEnv);
+        DrawOTag((u32 *)D_800B9880_vsyncFlip.ot);
+
+        if (D_800B9880_vsyncFlip.ot2 != 0) {
+            DrawOTag((u32 *)D_800B9880_vsyncFlip.ot2);
+        }
+#else
         PutDispEnv(D_800B9880_vsyncFlip.dispEnv);
         PutDrawEnv(D_800B9880_vsyncFlip.drawEnv);
         DrawOTag(D_800B9880_vsyncFlip.ot);
@@ -712,6 +773,7 @@ void Gfx_VSyncFlip_8005DE24(void) {
         if (D_800B9880_vsyncFlip.ot2 != 0) {
             DrawOTag(D_800B9880_vsyncFlip.ot2);
         }
+#endif
 
         count = 0;
         D_800B9880_vsyncFlip.pending = 0;
@@ -730,10 +792,17 @@ void Gfx_WaitFlip_8005DEBC(void) {
 
 void Gfx_QueueFlip_8005DF10(void *drawEnv, void *dispEnv, void *ot, void *ot2) {
     Gfx_WaitFlip_8005DEBC();
+#ifdef APE_NATIVE
+    D_800B9880_vsyncFlip.drawEnv = (uintptr_t)drawEnv;
+    D_800B9880_vsyncFlip.dispEnv = (uintptr_t)dispEnv;
+    D_800B9880_vsyncFlip.ot = (uintptr_t)ot;
+    D_800B9880_vsyncFlip.ot2 = (uintptr_t)ot2;
+#else
     D_800B9880_vsyncFlip.drawEnv = PTOI(s32, drawEnv);
     D_800B9880_vsyncFlip.dispEnv = PTOI(s32, dispEnv);
     D_800B9880_vsyncFlip.ot = PTOI(s32, ot);
     D_800B9880_vsyncFlip.ot2 = PTOI(s32, ot2);
+#endif
     D_800B9880_vsyncFlip.pending = 1;
 }
 

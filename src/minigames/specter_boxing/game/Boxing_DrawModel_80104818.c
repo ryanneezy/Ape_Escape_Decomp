@@ -66,5 +66,9 @@ void Boxing_DrawModel_80104818(Mdl *m, void *mat, u32 *ot, s32 depthBias) {
         v++;
     }
 
+    #ifdef APE_NATIVE
+    Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)(uintptr_t)psx_scratchpad, ot + 0x3FF);
+    #else
     Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)0x1F800000, ot + 0x3FF);
+    #endif
 }

@@ -258,7 +258,11 @@ void Room_SetAreaBoxes_800433A0(s32 *data) {
 // Player.groundY (+0x12C): in the running game it stayed -2016 while Spike's y went
 // -2016 -> -2208 -> -2028 in a hop.
 s16 Ground_HeightAt_800433D0(s32 x, s32 y, s32 z, GroundSlope *out) {
+    #ifdef APE_NATIVE
+    GroundHitU16 *regs = (GroundHitU16 *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     GroundHitU16 *regs = (GroundHitU16 *)0x1F8003F0;
+    #endif
     s16 height;
 
     height = Ground_GetHeight_80043420(x, y, z);
@@ -268,7 +272,11 @@ s16 Ground_HeightAt_800433D0(s32 x, s32 y, s32 z, GroundSlope *out) {
 }
 
 s32 Ground_GetHeight_80043420(s32 x, s32 y, s32 z) {
+    #ifdef APE_NATIVE
+    GroundHit *p = (GroundHit *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     GroundHit *p = (GroundHit *)0x1F8003F0;
+    #endif
     s16 nrm[2];
     s32 h[5];
     s16 res;
@@ -434,7 +442,11 @@ void RoomGrid_Draw_80043AAC(void) {
     s32 mn;
 
     src = D_800EC060_roomGrid.colours;
+    #ifdef APE_NATIVE
+    s = (GridDrawScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (GridDrawScratch *)0x1F800000;
+    #endif
 
     if (D_800EC410_game.roomHeader->flags & ROOMFILE_NO_GRID_DRAW) {
         return;
@@ -442,6 +454,11 @@ void RoomGrid_Draw_80043AAC(void) {
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
+#ifdef APE_NATIVE
+#define RELOAD_VIEW_MTX() do { SetRotMatrix(&D_800E7980_viewMatrix); SetTransMatrix(&D_800E7980_viewMatrix); } while(0)
+#else
+#define RELOAD_VIEW_MTX() ((void)0)
+#endif
     gte_ldfc1(0);
 
     for (y = 0; y < (u32)D_800EC060_roomGrid.colourCount; y++) {
@@ -471,6 +488,7 @@ void RoomGrid_Draw_80043AAC(void) {
             s->v[0].vx = s->x + 0x200;
             s->v[0].vz = s->z + 0x200;
             gte_ldv0(&s->v[0]);
+            RELOAD_VIEW_MTX();
             gte_rtv0tr();
 
             if (D_800EC060_roomGrid.halfMap[y * s->w / 2 + x] == 0xFF) {
@@ -503,6 +521,10 @@ void RoomGrid_Draw_80043AAC(void) {
                 s->v[1].vy = D_800EC060_roomGrid.heights[k + 1];
                 s->v[2].vy = D_800EC060_roomGrid.heights[k + 2];
                 gte_ldv3c(&s->v[0]);
+#ifdef APE_NATIVE
+                SetRotMatrix(&D_800E7980_viewMatrix);
+                SetTransMatrix(&D_800E7980_viewMatrix);
+#endif
                 gte_rtpt();
                 k = k + (s->w + 1);
                 s->v[0].vz += 0x200;
@@ -514,6 +536,7 @@ void RoomGrid_Draw_80043AAC(void) {
                 gte_stsxy3_s8(&s->p[0]);
                 gte_stsz3_s8(&s->p[0].vz);
                 gte_ldv3c(&s->v[0]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 k = k + (s->w + 1);
                 s->v[0].vz += 0x200;
@@ -525,6 +548,7 @@ void RoomGrid_Draw_80043AAC(void) {
                 gte_stsxy3_s8(&s->p[3]);
                 gte_stsz3_s8(&s->p[3].vz);
                 gte_ldv3c(&s->v[0]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 gte_stsxy3(&s->p[6], &s->p[7], &s->p[8]);
                 gte_stsz3(&s->p[6].vz, &s->p[7].vz, &s->p[8].vz);
@@ -539,12 +563,14 @@ void RoomGrid_Draw_80043AAC(void) {
                 s->v[1].vy = D_800EC060_roomGrid.heights[k + 1];
                 s->v[2].vy = D_800EC060_roomGrid.heights[k + s->w];
                 gte_ldv3c(&s->v[0]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 gte_stsxy3_s8(&s->p[9]);
                 gte_stsz3_s8(&s->p[9].vz);
                 s->v[1].vz += 0x200;
                 s->v[1].vy = D_800EC060_roomGrid.heights[k + s->w + 1];
                 gte_ldv0(&s->v[1]);
+                RELOAD_VIEW_MTX();
                 gte_rtps();
                 gte_stsxy(&s->p[12]);
                 gte_stsz(&s->p[12].vz);
@@ -733,6 +759,7 @@ void RoomGrid_Draw_80043AAC(void) {
                 s->v[1].vy = D_800EC060_roomGrid.heights[k + 1];
                 s->v[2].vy = D_800EC060_roomGrid.heights[k + 2];
                 gte_ldv3(&s->v[0], &s->v[1], &s->v[2]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 k = k + (s->w + 1);
                 s->v[0].vz += 0x200;
@@ -744,6 +771,7 @@ void RoomGrid_Draw_80043AAC(void) {
                 gte_stsxy3(&s->p[0], &s->p[1], &s->p[2]);
                 gte_stsz3(&s->p[0].vz, &s->p[1].vz, &s->p[2].vz);
                 gte_ldv3(&s->v[0], &s->v[1], &s->v[2]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 k = k + (s->w + 1);
                 s->v[0].vz += 0x200;
@@ -755,6 +783,7 @@ void RoomGrid_Draw_80043AAC(void) {
                 gte_stsxy3(&s->p[3], &s->p[4], &s->p[5]);
                 gte_stsz3(&s->p[3].vz, &s->p[4].vz, &s->p[5].vz);
                 gte_ldv3(&s->v[0], &s->v[1], &s->v[2]);
+                RELOAD_VIEW_MTX();
                 gte_rtpt();
                 gte_stsxy3(&s->p[6], &s->p[7], &s->p[8]);
                 gte_stsz3(&s->p[6].vz, &s->p[7].vz, &s->p[8].vz);
@@ -902,7 +931,11 @@ void RoomGrid_Draw_80043AAC(void) {
 
 #define COLW(i) (((ColourWord *)s)[i].w)
 #define COL(i) (*(u32 *)&s->cols[i])
+#ifdef APE_NATIVE
+#define Q ((QuadGT4 *)((uintptr_t)psx_scratchpad + 0x33C))
+#else
 #define Q ((QuadGT4 *)0x1F80033C)
+#endif
 #define PG ((PolyGT4 *)prim)
 // volatile s16 read: combine leaves it as lhu + sll/sra instead of folding it into an lh;
 // needed for the byte match
@@ -915,7 +948,11 @@ void RoomGrid_Draw_80043AAC(void) {
 // One half only -> that half as a GT3 (0x34). Quads past the d0/d1 limits (5000) go through Model_SubdivGT4_8001DB94.
 // Called only by RoomGrid_Draw_80043AAC (also seen in game).
 void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
+    #ifdef APE_NATIVE
+    DepthCuedGT4Scratch *s = (DepthCuedGT4Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     DepthCuedGT4Scratch *s = (DepthCuedGT4Scratch *)0x1F800000;
+    #endif
     s32 m;
 
     {
@@ -1126,7 +1163,11 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
             D_800EC414_gamePrim = prim;
             return;
         } else {
+            #ifdef APE_NATIVE
+            QuadGT4 *q = (QuadGT4 *)((uintptr_t)psx_scratchpad + 0x33C);
+            #else
             QuadGT4 *q = (QuadGT4 *)0x1F80033C;
+            #endif
             s32 idx;
             s32 lvl;
             u8 *p;
@@ -1266,7 +1307,11 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
             D_800EC414_gamePrim = prim;
             return;
         } else {
+            #ifdef APE_NATIVE
+            QuadGT4 *q = (QuadGT4 *)((uintptr_t)psx_scratchpad + 0x33C);
+            #else
             QuadGT4 *q = (QuadGT4 *)0x1F80033C;
+            #endif
             s32 idx;
             s32 lvl;
             s32 za, zb, xa, xb, ya, yb, sx, sy, n, qx, qy;
@@ -1423,7 +1468,11 @@ void Gfx_EmitDepthCuedGT4_80044F14(s32 mask) {
             D_800EC414_gamePrim = prim;
             return;
         } else {
+            #ifdef APE_NATIVE
+            QuadGT4 *q = (QuadGT4 *)((uintptr_t)psx_scratchpad + 0x33C);
+            #else
             QuadGT4 *q = (QuadGT4 *)0x1F80033C;
+            #endif
             s32 idx;
             s32 lvl;
             s32 za, zb, xa, xb, ya, yb, sx, sy, n, qx, qy;
@@ -1577,7 +1626,11 @@ typedef struct {
 
 // emits a POLY_G4 (or a POLY_G3 when one half is back-facing, NCLIP) from 4 scratchpad screen vertices, vertex colours from the scratchpad colour array (CVECTOR cols[], indexed by ci[]), depth-cued (DPCT) by D_800EC060_roomGrid +0x24/+0x28; called 3 times from RoomGrid_Draw_80043AAC
 void Gfx_EmitDepthCuedG4_80045C04(void) {
+    #ifdef APE_NATIVE
+    DepthCuedG4Scratch *s = (DepthCuedG4Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     DepthCuedG4Scratch *s = (DepthCuedG4Scratch *)0x1F800000;
+    #endif
     s32 k;
 
     gte_ldsxy3_n(s->v[0].sxy, s->v[1].sxy, s->v[2].sxy);

@@ -39,5 +39,9 @@ void Boxing_DrawModelFlat_80104930(Mdl *m, void *mat, s32 ot) {
         *z = 0;
     }
 
+    #ifdef APE_NATIVE
+    Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)(uintptr_t)psx_scratchpad, (u32 *)ot);
+    #else
     Boxing_DrawModelPrims_80100CC0((u8 *)m, (u8 *)buf, (u8 *)0x1F800000, (u32 *)ot);
+    #endif
 }

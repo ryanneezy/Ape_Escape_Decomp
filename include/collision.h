@@ -78,10 +78,17 @@ typedef struct HitSphereObj {
 // The owner object a node points back to (the player, a monkey, the RC Car...): only the fields the
 // collision code touches.
 typedef struct CollisionOwner {
+#ifdef APE_NATIVE
+    u8 pad00[0x68];         // 0x00 wider: 7 × 8-byte pointer header shifts collNode by +0x1C
+    s16 collNode;           // 0x68 (native) index of its node (Collision_Set_80071EA4 for types 1-5)
+    u8 pad6A[2];
+    u32 contact;            // 0x6C (native) bits 28-31 kind of object touching it
+#else
     u8 pad00[0x4C];         // 0x00 the owner's own fields (Player, Monkey, Zako ...): the collision code only reaches
                             //      collNode and contact through this view
     s16 collNode;           // 0x4C index of its node (Collision_Set_80071EA4 for types 1-5)
     u32 contact;            // 0x50 bits 28-31 kind of object touching it
+#endif
 } CollisionOwner;
 
 // A collision node: D_800BBE60_collisionNodes[256], 0x14 bytes each; D_800B21B8_collisionHead is the first

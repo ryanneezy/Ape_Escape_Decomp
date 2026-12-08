@@ -105,8 +105,13 @@ extern GroundNode *D_800B8DB4_groundNodes;
 s16 *D_800B8DB0_groundGrid;
 s32 D_800AF3CC_groundSlopeX = 0;
 s32 D_800AF3D0_groundSlopeZ = 0;
+#ifdef APE_NATIVE
+GroundHit *D_800AF3C4_hitRecord = NULL;
+AreaResult *D_800AF3C8_areaResult = NULL;
+#else
 GroundHit *D_800AF3C4_hitRecord = (GroundHit *)0x1F8003F0;
 AreaResult *D_800AF3C8_areaResult = (AreaResult *)0x1F8003D4;
+#endif
 extern GroundShapeFn D_800AF260_groundShapes[];
 DiagonalOrients D_800A4ED0_diagonalOrients = { 0, 1024, 2048, 3072 };
 

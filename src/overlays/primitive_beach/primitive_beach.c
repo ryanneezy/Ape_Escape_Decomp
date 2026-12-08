@@ -58,7 +58,11 @@ typedef struct {
 // ---- Primitive Beach ------------------------------------------------------
 
 void PrimitiveBeach_CameraHook_8013D000(CameraActor *actor) {
+    #ifdef APE_NATIVE
+    Scratch *sc = (Scratch *) (uintptr_t)psx_scratchpad;
+    #else
     Scratch *sc = (Scratch *) 0x1F800000;
+    #endif
     DVECTOR aim;
     u16 px;
 
@@ -77,7 +81,11 @@ void PrimitiveBeach_CameraHook_8013D000(CameraActor *actor) {
     sc->eyeToFocusX = px - actor->eye.vx;
     sc->eyeToFocusY = 0;
     sc->eyeToFocusZ = sc->focusZ - actor->eye.vz;
+    #ifdef APE_NATIVE
+    VectorNormalSS((void *) ((uintptr_t)psx_scratchpad + 0x48), (void *) ((uintptr_t)psx_scratchpad + 0x48));
+    #else
     VectorNormalSS((void *) 0x1F800048, (void *) 0x1F800048);
+    #endif
     sc->eyeTargetZ = sc->focusZ - (s16) sc->eyeToFocusZ / 3;
     Camera_EaseEye_80047484(actor, 6, 6, 6);
 }

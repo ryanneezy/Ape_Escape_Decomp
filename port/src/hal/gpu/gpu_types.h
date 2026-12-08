@@ -75,6 +75,8 @@ typedef struct {
     uint8_t  check_mask;            /* don't draw to masked pixels */
     uint8_t  dither;
     uint8_t  draw_to_display;       /* allow drawing in display area */
+    uint8_t  clear;                 /* isbg: auto-clear on DrawOTag */
+    uint8_t  clear_r, clear_g, clear_b;
 } GpuDrawEnv;
 
 /* Display environment. */

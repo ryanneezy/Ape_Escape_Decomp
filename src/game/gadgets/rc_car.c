@@ -21,7 +21,9 @@
 extern s32 D_800F5B10_rcCarMoveX;
 extern s32 D_800F5B18_rcCarMoveZ;
 extern u8 D_800F5B40_rcCarDir[];
+#ifndef APE_NATIVE
 extern GadgetModel D_800EC1D0_rcCarModel;
+#endif
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
 RCCar D_800F5AE0_rcCar;
@@ -124,7 +126,11 @@ void RCCar_Update_80099588(void) {
 
     y = Ground_GetHeight_80043420(D_800F5AE0_rcCar.posX, D_800F5AE0_rcCar.posY, D_800F5AE0_rcCar.posZ);
     if (D_800F5AE0_rcCar.posY >= y) {
+        #ifdef APE_NATIVE
+        scr = (GroundHitScratch *)((uintptr_t)psx_scratchpad + 0x3F0);
+        #else
         scr = (GroundHitScratch *)0x1F8003F0;
+        #endif
         D_800F5AE0_rcCar.yAxis.vy = 0x200;
         D_800F5AE0_rcCar.yAxis.vx = -scr->slopeX;
         D_800F5AE0_rcCar.yAxis.vz = -scr->slopeZ;
@@ -160,8 +166,16 @@ void RCCar_Update_80099588(void) {
                 vz = D_800F5AE0_rcCar.dir.vz * D_800E53E0_pad.rightMag / 12288;
             }
 
+            #ifdef APE_NATIVE
+            dx = (s16)((GroundHitScratch *)((uintptr_t)psx_scratchpad + 0x3F0))->slopeX;
+            #else
             dx = (s16)((GroundHitScratch *)0x1F8003F0)->slopeX;
+            #endif
+            #ifdef APE_NATIVE
+            dz = (s16)((GroundHitScratch *)((uintptr_t)psx_scratchpad + 0x3F0))->slopeZ;
+            #else
             dz = (s16)((GroundHitScratch *)0x1F8003F0)->slopeZ;
+            #endif
 
             if (dx < -0x200 || dx > 0x200) {
                 vx = D_800F5B10_rcCarMoveX + 0xE00 / dx;

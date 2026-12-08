@@ -8,12 +8,15 @@
 #include "native/perf_signpost.h"
 #include <string.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 
 #define SAMPLES_PER_VBLANK (SPU_SAMPLE_RATE / 50) /* 882 for PAL */
 #define OUT_RING_SIZE      (SAMPLES_PER_VBLANK * 8)
 
 static SpuState spu;
 static int16_t out_ring[OUT_RING_SIZE * 2]; /* L/R interleaved */
+static _Atomic uint32_t out_write_atomic;
+static _Atomic uint32_t out_read_atomic;
 
 /* SPU I/O base in the arena. */
 static volatile uint16_t *io_base(void) {
@@ -72,19 +75,23 @@ static void decode_adpcm_block(SpuVoice *v, const uint8_t *block) {
 /* Rate tables from nocash PSX SPU docs. Simplified: use a step counter approach.
  * PS1 ADSR has complex non-linear rates; this is an approximation. */
 
+/* PS1 ADSR: each rate 0..127 maps to a (step, shift) pair. The envelope
+   counter ticks once every (1 << shift) samples; on each tick the envelope
+   level changes by +/-step. We approximate this per-sample by returning
+   step >> shift, clamped to at least +/-1 for non-zero rates. */
 static int32_t adsr_rate_table(int rate, int dir) {
-    /* `rate` is 0..127. Higher = slower. `dir` +1 = increase, -1 = decrease. */
-    if (rate >= 44) {
-        /* Very slow rates: decrement by 1 every N cycles. */
-        int shift = (rate - 44) / 4;
-        int step = 7 - (rate - 44) % 4;
-        (void)step;
-        return dir * (1 << (shift > 0 ? 0 : 0));
-    }
-    /* Faster rates: larger step. */
-    int shift = 11 - rate / 4;
-    if (shift < 0) shift = 0;
-    return dir * (1 << shift);
+    if (rate == 0) return 0;
+    /* nocash table: step = 7 - ((rate-1) % 4), shift = 11 - (rate-1)/4,
+       clamped so shift >= 0. */
+    int step = 7 - ((rate - 1) % 4);
+    int shift = 11 - (rate - 1) / 4;
+    int32_t val;
+    if (shift < 0)
+        val = step << (-shift);
+    else
+        val = step >> shift;
+    if (val < 1) val = 1;
+    return dir * val;
 }
 
 static void adsr_step(SpuVoice *v) {
@@ -150,19 +157,29 @@ static void adsr_step(SpuVoice *v) {
 
 /* ---- Voice advance ---- */
 
-static int16_t voice_sample(SpuVoice *v) {
+/* PS1 noise generator: LFSR producing 16-bit noise. */
+static int16_t noise_step(void) {
+    uint16_t bit = ((spu.noise_level >> 15) ^ (spu.noise_level >> 12) ^
+                     (spu.noise_level >> 11) ^ (spu.noise_level >> 10)) & 1;
+    spu.noise_level = (spu.noise_level << 1) | bit;
+    return (int16_t)spu.noise_level;
+}
+
+static int16_t voice_sample(SpuVoice *v, int voice_idx) {
     if (!v->active) return 0;
 
-    /* Current sample from decoded block. */
-    int idx = v->block_pos;
-    int16_t s0 = v->samples[idx];
-    int16_t s1 = (idx < 27) ? v->samples[idx + 1] : s0;
+    int32_t sample;
 
-    /* Gaussian interpolation approximation: linear interp on fractional part. */
-    int frac = (v->counter >> 4) & 0xFF;
-    int32_t sample = s0 + ((s1 - s0) * frac >> 8);
+    if (spu.noise_on & (1u << voice_idx)) {
+        sample = (int32_t)spu.noise_level;
+    } else {
+        int idx = v->block_pos;
+        int16_t s0 = v->samples[idx];
+        int16_t s1 = (idx < 27) ? v->samples[idx + 1] : s0;
+        int frac = (v->counter >> 4) & 0xFF;
+        sample = s0 + ((s1 - s0) * frac >> 8);
+    }
 
-    /* Apply ADSR envelope. */
     sample = (sample * v->env_level) >> 15;
 
     return (int16_t)sample;
@@ -182,20 +199,19 @@ static void voice_advance(SpuVoice *v) {
         if (v->block_pos >= ADPCM_SAMPLES_PER_BLOCK) {
             v->block_pos = 0;
 
-            /* Read flags from current block header. */
             uint8_t flags = spu.ram[(v->cur_addr + 1) & (SPU_RAM_SIZE - 1)];
 
-            /* Advance to next block. */
+            if (flags & 0x04) {
+                v->repeat_addr = (uint16_t)(v->cur_addr / 8);
+            }
+
             v->cur_addr = (v->cur_addr + ADPCM_BLOCK_SIZE) & (SPU_RAM_SIZE - 1);
 
             if (flags & 0x01) {
-                /* Loop end flag. */
                 spu.endx |= (1u << (v - spu.voice));
                 if (flags & 0x02) {
-                    /* Loop repeat: jump to repeat address. */
                     v->cur_addr = (uint32_t)v->repeat_addr * 8;
                 } else {
-                    /* No loop: silence. */
                     v->active = 0;
                     v->env_level = 0;
                     v->env_phase = ADSR_OFF;
@@ -203,12 +219,6 @@ static void voice_advance(SpuVoice *v) {
                 }
             }
 
-            if (flags & 0x04) {
-                /* Loop start: set repeat address. */
-                v->repeat_addr = (uint16_t)((v->cur_addr) / 8);
-            }
-
-            /* Decode next block. */
             decode_adpcm_block(v, &spu.ram[v->cur_addr & (SPU_RAM_SIZE - 1)]);
         }
     }
@@ -345,27 +355,40 @@ void spu_dma_transfer(void) {
 
 /* ---- Mixing ---- */
 
+/* PS1 main volume: if bit 15 is set, the value encodes a sweep command,
+   not a fixed volume. Extract the fixed volume or use the last sweep level. */
+static int16_t resolve_main_vol(int16_t raw) {
+    if (!(raw & (int16_t)0x8000)) return raw;
+    /* Sweep mode: use magnitude bits [14:0] as a reasonable approximation. */
+    return (int16_t)(raw & 0x7FFF);
+}
+
 void spu_tick(void) {
     perf_signpost_begin(PERF_AUDIO_MIX);
     spu_sync_regs();
 
-    /* Check DMA: if the game triggered a DMA this tick, process it. */
     if (*dma_chcr() & 0x01000000) {
         spu.xfer_addr = io_base()[0xD3];
         spu_dma_transfer();
     }
 
+    int16_t mvl = resolve_main_vol(spu.main_vol_l);
+    int16_t mvr = resolve_main_vol(spu.main_vol_r);
+
+    uint32_t wr = atomic_load_explicit(&out_write_atomic, memory_order_relaxed);
+
     for (int s = 0; s < SAMPLES_PER_VBLANK; s++) {
         int32_t mix_l = 0, mix_r = 0;
+
+        if (spu.noise_on) noise_step();
 
         for (int i = 0; i < SPU_NUM_VOICES; i++) {
             SpuVoice *v = &spu.voice[i];
             if (!v->active) continue;
 
-            int16_t sample = voice_sample(v);
+            int16_t sample = voice_sample(v, i);
             voice_advance(v);
 
-            /* Apply per-voice volume. */
             int32_t sl = ((int32_t)sample * v->vol_l) >> 14;
             int32_t sr = ((int32_t)sample * v->vol_r) >> 14;
 
@@ -373,34 +396,35 @@ void spu_tick(void) {
             mix_r += sr;
         }
 
-        /* Apply main volume. */
-        mix_l = (mix_l * spu.main_vol_l) >> 14;
-        mix_r = (mix_r * spu.main_vol_r) >> 14;
+        mix_l = (mix_l * mvl) >> 14;
+        mix_r = (mix_r * mvr) >> 14;
 
-        /* Clamp. */
         if (mix_l > 32767) mix_l = 32767;
         if (mix_l < -32768) mix_l = -32768;
         if (mix_r > 32767) mix_r = 32767;
         if (mix_r < -32768) mix_r = -32768;
 
-        /* Write to ring buffer. */
-        uint32_t wi = spu.out_write % OUT_RING_SIZE;
+        uint32_t wi = wr % OUT_RING_SIZE;
         out_ring[wi * 2 + 0] = (int16_t)mix_l;
         out_ring[wi * 2 + 1] = (int16_t)mix_r;
-        spu.out_write++;
+        wr++;
     }
+
+    atomic_store_explicit(&out_write_atomic, wr, memory_order_release);
     perf_signpost_end(PERF_AUDIO_MIX);
 }
 
 uint32_t spu_read_output(int16_t *buf, uint32_t max_pairs) {
-    uint32_t avail = spu.out_write - spu.out_read;
+    uint32_t wr = atomic_load_explicit(&out_write_atomic, memory_order_acquire);
+    uint32_t rd = atomic_load_explicit(&out_read_atomic, memory_order_relaxed);
+    uint32_t avail = wr - rd;
     if (avail > max_pairs) avail = max_pairs;
     for (uint32_t i = 0; i < avail; i++) {
-        uint32_t ri = (spu.out_read + i) % OUT_RING_SIZE;
+        uint32_t ri = (rd + i) % OUT_RING_SIZE;
         buf[i * 2 + 0] = out_ring[ri * 2 + 0];
         buf[i * 2 + 1] = out_ring[ri * 2 + 1];
     }
-    spu.out_read += avail;
+    atomic_store_explicit(&out_read_atomic, rd + avail, memory_order_release);
     return avail;
 }
 
@@ -409,6 +433,9 @@ uint32_t spu_read_output(int16_t *buf, uint32_t max_pairs) {
 void spu_init(void) {
     memset(&spu, 0, sizeof(spu));
     memset(out_ring, 0, sizeof(out_ring));
+    atomic_store(&out_write_atomic, 0);
+    atomic_store(&out_read_atomic, 0);
+    spu.noise_level = 1;
     spu.out_buf = out_ring;
     spu.out_size = OUT_RING_SIZE;
 }

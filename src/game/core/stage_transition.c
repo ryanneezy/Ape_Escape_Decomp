@@ -39,7 +39,11 @@ s16 D_800B38A2_leaveStageState = 0;
 
 int Transition_ArrivalInit_80095000(void)
 {
+#ifdef APE_NATIVE
+    EventCam_EndSequence_8004D714();
+#else
     EventCam_StartSequence_8004D75C();
+#endif
     return 0;
 }
 
@@ -53,7 +57,12 @@ s32 Transition_StageStartInit_80095028(void) {
 
     if (Stage_IsTimed_80097758() == 0) {
         D_800EC410_game.freezeFlags = 0;
+#ifdef APE_NATIVE
+        D_800EC2A0_player.flyWarpTimer = 0;
+        D_800B38A4_stageStartState = 3;
+#else
         D_800B38A4_stageStartState = 0;
+#endif
     } else if (D_800EC410_game.stageKind != STAGE_KIND_DSPACE) {
         D_800EC410_game.freezeFlags = 0;
         D_800B38A4_stageStartState = 2;

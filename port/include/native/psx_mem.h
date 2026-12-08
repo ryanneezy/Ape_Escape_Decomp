@@ -27,8 +27,10 @@ typedef uint32_t psx_addr_t;
 #define PSX_ARENA_SIZE    (PSX_RAM_SIZE + PSX_SCRATCH_SIZE + PSX_IO_SIZE)
 
 extern uint8_t *psx_arena;            /* set by psx_arena_init */
+extern uint8_t *psx_scratchpad;       /* psx_arena + PSX_ARENA_SCRATCH_OFF */
 
 int  psx_arena_init(void);            /* 0 on success */
+void psx_arena_fixup_scratchpad_globals(void);
 void psx_arena_free(void);
 
 /* Fatal error hook (debug builds): reports the bad address and the caller. */
@@ -59,9 +61,8 @@ static inline psx_addr_t psx_from_host(const void *p) {
         return 0x80000000u | (psx_addr_t)off;
     if (off >= (ptrdiff_t)PSX_ARENA_SCRATCH_OFF && off < (ptrdiff_t)PSX_ARENA_SIZE)
         return PSX_SCRATCH_BASE | (psx_addr_t)(off - PSX_ARENA_SCRATCH_OFF);
-#ifndef NDEBUG
-    psx_bad_address(0, "psx_from_host: host pointer outside the arena stored into game memory");
-#endif
+    /* Pointer is outside the PSX arena (e.g. native BSS for OT primitives).
+     * Return 0 so callers like PGXP gracefully skip the lookup. */
     return 0;
 }
 

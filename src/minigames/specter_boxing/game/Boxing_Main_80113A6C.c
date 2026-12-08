@@ -52,11 +52,27 @@ typedef struct {
 typedef struct {
     u8 magic[0xC];
     s16 sum;
+    #ifdef APE_NATIVE
+    s16 optionsHigh;                    // high half of D_80135D04_options (bit 0x40000 = champion); scratchpad ((uintptr_t)psx_scratchpad + 0x10)
+    #else
     s16 optionsHigh;                    // high half of D_80135D04_options (bit 0x40000 = champion); scratchpad 0x1F800010
+    #endif
+    #ifdef APE_NATIVE
+    s16 bestPunchPower;                 // D_80135D5C_bestPunchPower; scratchpad ((uintptr_t)psx_scratchpad + 0x12)
+    #else
     s16 bestPunchPower;                 // D_80135D5C_bestPunchPower; scratchpad 0x1F800012
+    #endif
+    #ifdef APE_NATIVE
+    s16 bestTrainingHits;               // D_80135D54_bestTrainingHits; scratchpad ((uintptr_t)psx_scratchpad + 0x14)
+    #else
     s16 bestTrainingHits;               // D_80135D54_bestTrainingHits; scratchpad 0x1F800014
+    #endif
     u8 pad14[0xA];
+    #ifdef APE_NATIVE
+    s16 rosterCount;                    // D_80135D18_rosterCount; scratchpad ((uintptr_t)psx_scratchpad + 0x20)
+    #else
     s16 rosterCount;                    // D_80135D18_rosterCount; scratchpad 0x1F800020
+    #endif
     Pair t[20];
 } Save;
 
@@ -237,9 +253,17 @@ s32 Boxing_Main_80113A6C(void) {
 
     D_80135D04_options = 0x10003;
     Boxing_ResetRecords_801139A4();
+    #ifdef APE_NATIVE
+    sv = (Save *)((uintptr_t)psx_scratchpad + 0x2);
+    #else
     sv = (Save *)0x1F800002;
+    #endif
     i = m = 0;
+    #ifdef APE_NATIVE
+    flags = *(u16 *)(uintptr_t)psx_scratchpad;
+    #else
     flags = *(u16 *)0x1F800000;
+    #endif
 
     while (i < 0x40) {
         m += ((u16 *)sv)[i++];
@@ -438,7 +462,11 @@ s32 Boxing_Main_80113A6C(void) {
     D_80135E30_vsyncFlags = 0;
     Snd_CloseBank_801278DC(D_80135DC6_seBank);
     Snd_CloseBank_801278DC(D_80135DC8_bgmBank);
+    #ifdef APE_NATIVE
+    sv = (Save *)((uintptr_t)psx_scratchpad + 0x2);
+    #else
     sv = (Save *)0x1F800002;
+    #endif
     Snd_Shutdown_801273A4();
     Boxing_Free_80111EF0(D_80135DBC_bxsndf);
     VSync(10);

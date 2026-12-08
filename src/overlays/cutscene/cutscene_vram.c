@@ -73,7 +73,11 @@ void Cutscene_DrawModel_8013BA20(void *ot, void *verts, BoundModel *obj, UnkBA20
     BoundModel *a;
 
     a = obj;
+    #ifdef APE_NATIVE
+    s = (ScratchBA20 *)(uintptr_t)psx_scratchpad;
+    #else
     s = (ScratchBA20 *)0x1F800000;
+    #endif
     p = a->prims;
     src = a->colours;
 

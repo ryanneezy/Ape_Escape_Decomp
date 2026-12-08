@@ -108,9 +108,19 @@ typedef struct CaptureAnimRange {
 
 // The captured monkey's model: D_800F5170_captureModel.
 typedef struct CaptureModel {
+#ifdef APE_NATIVE
+    void *model;                        // (SkinnedModel.model)
+    void *colours;                      // (SkinnedModel.colours)
+    void *prims;                        // (SkinnedModel.prims)
+    void *bones;                        // (SkinnedModel.bones)
+    void *verts;                        // (SkinnedModel.verts)
+    MATRIX *boneMats;                   // (SkinnedModel.boneMats)
+    void *animData;                     // (SkinnedModel.anim)
+#else
     u8 pad0[0x14];
     MATRIX *boneMats;                   // 0x14 MATRIX * per bone
     void *animData;                     // 0x18 animation data (object header animData)
+#endif
     u8 pad1C[0x24 - 0x1C];
     s32 posX;                           // 0x24 position x
     s32 posY;                           // 0x28 position y
@@ -154,6 +164,7 @@ typedef struct PoseMatTranslations {
     s32 pose16TransZ;                   // translation of D_800F47F0_poseMats[16]
 } PoseMatTranslations;
 
+#ifndef APE_NATIVE
 // Declared as `PlayerFromPos D_800EC2C4_playerPosX` (player.h declares `s32 D_800EC2C4_playerPosX`): the shipped code
 // in this file needs it.
 extern PlayerFromPos D_800EC2C4_playerPosX;
@@ -161,6 +172,7 @@ extern PlayerFromPos D_800EC2C4_playerPosX;
 // Declared as `PlayerAxes D_800EC300_playerDir` (player.h declares `u8 D_800EC300_playerDir[]`): the shipped code in
 // this file needs it.
 extern PlayerAxes D_800EC300_playerDir;
+#endif
 
 // Declared as `IdleAnimBuf *D_800B4E30_idleAnim` (player.h declares `struct IdleAnim *D_800B4E30_idleAnim`): the
 // shipped code in this file needs it.
@@ -172,30 +184,42 @@ extern PoseMatTranslations D_800F47F0_poseMats;
 
 // Declared as `GadgetModelRun D_800EC1A0_waterNetModel` (gadget.h declares `GadgetModel D_800EC1A0_waterNetModel`): the
 // shipped code in this file needs it. Slots 8 to 14 of D_800EC120_gadgetModels.
+#ifndef APE_NATIVE
 extern GadgetModelRun D_800EC1A0_waterNetModel;
+#endif
 
+#ifdef APE_NATIVE
+void Slingshot_AddLockOn_8007A4EC(uintptr_t);
+#else
 void Slingshot_AddLockOn_8007A4EC(s32);
+#endif
 void Gadget_SaveLoadout_8007CA38(void);
 
 // ---- Gadget sounds --------------------------------------------------------
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern u8 D_800EC2BC_playerRootTrans;
+#endif
 extern s16 D_800F51E6_punchReach;
 extern s16 D_800F5234_captureTimer;
 extern s8 D_800F526B_gadgetButtonCross;
 extern u8 D_800F5283_gadgetShown;
+#ifndef APE_NATIVE
 extern u16 D_800E555A_padRightState;
 extern u16 D_800E555E_padRightFlick;
+#endif
 // (0, 0, -0x200, 0), copied by MagicPunch_Update_8007A574 into a local it never reads
 SVECTOR D_800A5FD0 = { 0, 0, -512, 0 };
+#ifndef APE_NATIVE
 extern SVECTOR *D_800EC13C_timeNetVerts;
 extern GadgetModel D_800EC130_timeNetModel;
 extern GadgetModel D_800EC170_magicPunchArmModel;
 extern GadgetModel D_800EC1C0_magicPunchFistModel;
 extern s32 D_800EC1F0_waterNetShotModel[];
 extern GadgetModel D_800EC200_captureNetSwimModel;
+#endif
 CaptureAnimRange *D_800B4E60_captureAnims = 0;
 extern s32 D_800F5194_captureModelPos[];
 CaptureNetJoint D_800B2268_captureNetJointsSwim[] = {
@@ -295,7 +319,11 @@ void Slingshot_UpdateLockOn_8007A38C(void) {
     s32 sxy;
     s32 depth;
     s32 i;
+#ifdef APE_NATIVE
+    uintptr_t target;
+#else
     s32 target;
+#endif
 
     if (D_800E69D6_camSlingshotAim == 1) {
         Camera_GetCurrentAt_8004B56C((struct AtWords *)&aimDir);
@@ -327,7 +355,11 @@ void Slingshot_UpdateLockOn_8007A38C(void) {
     }
 }
 
+#ifdef APE_NATIVE
+void Slingshot_AddLockOn_8007A4EC(uintptr_t target) {
+#else
 void Slingshot_AddLockOn_8007A4EC(s32 target) {
+#endif
     s32 i;
 
     for (i = 2; i >= 0; i--) {
@@ -352,7 +384,11 @@ void MagicPunch_Update_8007A574(void) {
     // never used: reserves its bytes of the frame, which the other locals' stack offsets need; needed for the byte match
     u8 unused[0x50];
     SVECTOR sv;
+    #ifdef APE_NATIVE
+    PunchScratch *sc = (PunchScratch *)(uintptr_t)psx_scratchpad;
+    #else
     PunchScratch *sc = (PunchScratch *)0x1F800000;
+    #endif
     Gadgets *p;
     Gadgets *pa;
     Gadgets *pb;
@@ -613,6 +649,19 @@ void Slingshot_Fire_8007AAF8(void) {
         VectorNormalSS(&aimDir, &aimDir);
         PlayerShot_Fire_80085700(&D_800EC2BC_playerRootTrans, &aimDir, mode);
     } else {
+#ifdef APE_NATIVE
+        target = Target_FindAlongDir_8007CE5C(&D_800EC2A0_player.posX, (SVECTOR *)&D_800EC2A0_player.dir, 0x190);
+        if (target != 0) {
+            p = &D_800EC2A0_player;
+            toTarget.x = target->x - p->posX;
+            toTarget.y = target->y - p->posY;
+            toTarget.z = target->z - p->posZ;
+            VectorNormalSS(&toTarget, &toTarget);
+            PlayerShot_Fire_80085700(D_800EC2A0_player.rootTrans, &toTarget, mode);
+        } else {
+            PlayerShot_Fire_80085700(D_800EC2A0_player.rootTrans, (SVECTOR *)&D_800EC2A0_player.dir, mode);
+        }
+#else
         target = Target_FindAlongDir_8007CE5C(&D_800EC2C4_playerPosX, &D_800EC2C4_playerPosX.dir, 0x190);
         if (target != 0) {
             p = (Player *)((u8 *)&D_800EC2C4_playerPosX - offsetof(Player, posX));
@@ -624,6 +673,7 @@ void Slingshot_Fire_8007AAF8(void) {
         } else {
             PlayerShot_Fire_80085700(((Player *)((u8 *)&D_800EC2C4_playerPosX - offsetof(Player, posX)))->rootTrans, &D_800EC2C4_playerPosX.dir, mode);
         }
+#endif
     }
 }
 
@@ -1218,7 +1268,11 @@ void Capture_Draw_8007BD98(void) {
         SetRotMatrix(&m);
         SetTransMatrix(&m);
         CompMatrix(&D_800E7980_viewMatrix, &m, &m);
+#ifdef APE_NATIVE
+        pts = D_800EC120_gadgetModels[14].verts;
+#else
         pts = D_800EC1A0_waterNetModel.unk6C;
+#endif
         i0 = 2;
     } else {
         m = D_800E9D20_boneMats[15];
@@ -1309,10 +1363,15 @@ void Capture_Update_8007C300(void) {
     s32 *base;
     Player *p;
 
+#ifdef APE_NATIVE
+    p = &D_800EC2A0_player;
+    base = (s32 *)&p->dir;
+    Matrix_FromDirYAxis_80014AA4(base, (s32 *)&p->yAxis, p->boneMats, 0);
+#else
     base = D_800EC300_playerDir.dir;
     p = (Player *)((u8 *)base - offsetof(Player, dir));
-
     Matrix_FromDirYAxis_80014AA4(base, D_800EC300_playerDir.up, p->boneMats, 0);
+#endif
     Anim_DecodeFrame_80014D90((SkinnedModel *)p);
     Model_BuildBoneMats_80015524((SkinnedModel *)p, 3);
     Model_ProjectVerts_80016A80((SkinnedModel *)p);
@@ -1431,7 +1490,11 @@ void WaterNet_ShotUpdate_8007C72C(void) {
     mtx.t[1] = D_800F5290_swim.y;
     mtx.t[2] = D_800F5290_swim.z;
     CompMatrix(&D_800E7980_viewMatrix, &mtx, &mtx);
+#ifdef APE_NATIVE
+    Model_ProjectRigid_800161E0(&D_800EC1F0_waterNetShotModel, &mtx, D_800E7DC0_projVerts);
+#else
     Model_ProjectRigid_800161E0((GadgetModel *)D_800EC1F0_waterNetShotModel, &mtx, D_800E7DC0_projVerts);
+#endif
 
     col = 0xFF;
 
@@ -1446,7 +1509,11 @@ void WaterNet_ShotUpdate_8007C72C(void) {
     Light_SetMode_80015D78(2, col, col, col);
 
     if (timer < 0x10 || (timer & 1)) {
+#ifdef APE_NATIVE
+        Model_Draw_80017CF4(D_800EC418_gameOt, D_800E7DC0_projVerts, (BoundModel *)&D_800EC1F0_waterNetShotModel);
+#else
         Model_Draw_80017CF4(D_800EC418_gameOt, D_800E7DC0_projVerts, (BoundModel *)D_800EC1F0_waterNetShotModel);
+#endif
     }
 
     Light_SetMode_80015D78(3, 0, 0, 0);

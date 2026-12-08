@@ -478,8 +478,13 @@ u32 Save_SetProgressByte_80096440(u32 idx, u32 value) {
 // Progress byte `idx` of the save (D_800DFE98_progressBytes + idx); most callers compare it with 5; Mechanisms_LoadSaveProgress_8005B338 stores it.
 u32 Save_ProgressByte_8009648C(u32 idx) {
     u32 shift = idx & 3;
+#ifdef APE_NATIVE
+    uintptr_t base = (uintptr_t)D_800DFE98_progressBytes;
+    return (*(u32 *)(base + (idx & 0x3FFFC)) >> (shift * 8)) & 0xFF;
+#else
     u32 base = PTOI(u32, D_800DFE98_progressBytes);
     return (*(u32 *)(base + (idx & 0x3FFFC)) >> (shift * 8)) & 0xFF;
+#endif
 }
 
 s32 Save_SetRaceResult_800964BC(s32 room, s32 result) {
@@ -569,7 +574,11 @@ s32 Save_BestTime_80096694(s32 level) {
 }
 
 s32 Stage_MonkeyCount_800966CC(s32 index) {
+#ifdef APE_NATIVE
+ LevelEntry *entries=(LevelEntry *)PSX_RAM_PTR(0x80102400);
+#else
  LevelEntry *entries=(LevelEntry *)0x80102400;
+#endif
 
  if((u32)(index-STAGE_SPECTER_LAND_A)<6)return 24;
  return entries[index].stageMonkeys;
@@ -577,7 +586,11 @@ s32 Stage_MonkeyCount_800966CC(s32 index) {
 
 // Coins in level `index`: per-level table byte 3; unlike Stage_MonkeyCount it has no special case for 0x18-0x1D; no callers
 s32 Stage_CoinCount_800966FC(s32 index) {
+#ifdef APE_NATIVE
+ LevelEntry *entries=(LevelEntry *)PSX_RAM_PTR(0x80102400);
+#else
  LevelEntry *entries=(LevelEntry *)0x80102400;
+#endif
  return entries[index].stageCoins;
 }
 
@@ -630,7 +643,11 @@ s32 Stage_EnterRoom_80096794(s32 room) {
     firstRoom = Stage_FirstRoom_8009772C(D_800EC410_game.stage);
     if (firstRoom == room && D_800EC410_game.stage != STAGE_TIME_STATION && D_800EC410_game.stage != STAGE_TRAINING && D_800EC410_game.stage != 0x22 &&
         D_800EC410_game.stage != STAGE_ATTRACT_DEMO && D_800EC410_game.stageKind != STAGE_KIND_DSPACE) {
+#ifdef APE_NATIVE
+        hdr = (StageSection2 *)PSX_RAM_PTR(0x80154000 + *(s32 *)PSX_RAM_PTR(0x801544CC));
+#else
         hdr = (StageSection2 *)(0x80154000 + *(s32 *)PSX_RAM_PTR(0x801544CC));
+#endif
         tbl = (LevelEntry *)PSX_RAM_PTR(0x80102400);
         p = hdr->unk40;
         D_800EC410_game.unk8194 = hdr;

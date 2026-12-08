@@ -29,16 +29,14 @@ typedef struct DrawBuffer {
 typedef struct OtBuf {
     u32 ot[0x1000];
     u32 otTerm;                     // DrawBuffer.otTerm
-    u8 pad[0x74];                   // 0x4004 DrawBuffer.primBase and the next buffer's draw/disp: this view only
-                                    //      reaches the ordering table
+    u8 pad[sizeof(DrawBuffer) - sizeof(u32) * 0x1001];
 } OtBuf;
 
 // The same view with the ordering-table entries as OtTag (include/ottag.h): code that links primitives into
 // db[i].ot through the tag's bitfields (Screen_Darken_800469B0, the debug and HUD draws).
 typedef struct OtTagBuf {
     OtTag ot[0x1000];               // DrawBuffer.ot
-    u8 pad[0x78];                   // 0x4000 DrawBuffer.otTerm, primBase and the next buffer's draw/disp: this view
-                                    //      only reaches the ordering table
+    u8 pad[sizeof(DrawBuffer) - sizeof(OtTag[0x1000])];
 } OtTagBuf;
 
 // Level clear status: Game.clearStatus and D_800DFD30_stageStatus[level] (Save_StageStatus_80096660).
@@ -255,10 +253,20 @@ typedef struct Game {
                                     //        game)
     void *roomMap;                  // 0x81A0 room map header (w, h, n, data)
     u8 *playerModel;            // 0x81A4 Spike's model in the player data file (0x80103000)
+#ifdef APE_NATIVE
+    uintptr_t playerAnim;              // 0x81A8 Spike's animation data (widened for 64-bit)
+#else
     s32 playerAnim;                 // 0x81A8 Spike's animation data
+#endif
+#ifdef APE_NATIVE
+    uintptr_t monkeyLods[4];          // 0x81AC monkey model per level of detail (widened)
+    uintptr_t monkeyAnimA;            // 0x81BC monkey animation data (widened)
+    uintptr_t monkeyAnimB;            // 0x81C0 (widened)
+#else
     s32 monkeyLods[4];              // 0x81AC monkey model per level of detail
     s32 monkeyAnimA;                // 0x81BC monkey animation data
     s32 monkeyAnimB;                // 0x81C0
+#endif
     u8 pad81C4[0x40];               // 0x81C4 no access in retail or the prototype, whose Game has these bytes too
     u16 *gadgetModels;          // 0x8204 gadget model table in the player data file (count+1, then offsets); bound to D_800EC120_gadgetModels[], the last to the Time Net
     s32 *itemModelTable;            // 0x8208 item model offset table in the player data file (count, then offsets; Player_Init hdr[6]); bound to D_800F4CF0_itemModels[]
@@ -279,7 +287,11 @@ typedef struct Game {
     void *triggerZones;             // 0x8240 0x28 bytes each, triggerZoneCount
     u16 gadgetModelCount;       // 0x8244 gadget models bound to D_800EC120_gadgetModels (gadgetModels[0] - 1)
     u16 unk8246;                    // 0x8246 set 6 by Player_Init_8003274C; nothing reads it
+#ifdef APE_NATIVE
+    uintptr_t monkeyData;              // 0x8248 Monkeys_InitRoom (widened for 64-bit)
+#else
     s32 monkeyData;                 // 0x8248 Monkeys_InitRoom
+#endif
     void *zakoData;                 // 0x824C
     void *itemData;                 // 0x8250 the room's .ITM file
     void *effData;                  // 0x8254 room-file section 9 (Room_Enter): when present a list tagged ".EFF" (count, then 16-byte
@@ -493,14 +505,33 @@ extern void DebugMenu_SetupColTest_8005CCFC(void);
 extern u16 D_800AE9D0_rand1;
 #endif
 extern u16 D_800AE9D2_rand2;
+#ifdef APE_NATIVE
+#define D_800EC414_gamePrim     D_800EC410_game.prim
+#define D_800EC418_gameOt       D_800EC410_game.ot
+#define D_800EC41C_gameBufIdx   D_800EC410_game.bufIdx
+#else
 extern void *D_800EC414_gamePrim;
 extern void *D_800EC418_gameOt;
 extern s32 D_800EC41C_gameBufIdx;
+#endif
+#ifdef APE_NATIVE
+#define D_800EC420_gameDb D_800EC410_game.db[0].draw
+#define D_800EC490_gameDbOt ((OtBuf *)&D_800EC410_game.db[0].ot[0])
+#else
 #ifndef DECLARES_D_800EC420_gameDb
 extern DRAWENV D_800EC420_gameDb;
 #endif
 extern OtBuf D_800EC490_gameDbOt[];
+#endif
+#ifdef APE_NATIVE
+/* GameHi overlay is broken on 64-bit: the pad arrays inside GameHi use PS1
+   sizes, but pointer fields in the full Game struct expanded from 4 to 8 bytes,
+   shifting every field past the first pointer.  Alias to the Game struct so
+   the compiler resolves the correct native offsets for every field. */
+#define D_800F4410_gameHi D_800EC410_game
+#else
 extern GameHi D_800F4410_gameHi;
+#endif
 extern u8 D_800F4518_stageName[];
 extern CutsceneReq D_800F5B60_cutsceneReq;
 

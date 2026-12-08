@@ -135,35 +135,39 @@ static int decode_rect(const uint32_t *w, int n, GpuCmd *c, GpuCmdKind kind,
     return 1;
 }
 
+/* Returns the number of GP0 words consumed (>0), or 0 on failure.
+ * The caller should advance by the returned count and decode again
+ * when a single OT entry packs multiple GP0 commands (e.g. SprtT
+ * embeds a DrawTPage word before the sprite). */
 int gpu_decode_packet(const uint32_t *words, int count, GpuCmd *out) {
     if (count < 1) return 0;
     uint8_t cmd = W_CMD(words[0]) & 0xFC; /* mask off semi-trans and shade bits */
 
     switch (cmd) {
     /* --- Polygons --- */
-    case 0x20: return decode_poly(words, count, out, 0, 0, 0); /* F3 */
-    case 0x24: return decode_poly(words, count, out, 0, 1, 0); /* FT3 */
-    case 0x28: return decode_poly(words, count, out, 0, 0, 1); /* F4 */
-    case 0x2C: return decode_poly(words, count, out, 0, 1, 1); /* FT4 */
-    case 0x30: return decode_poly(words, count, out, 1, 0, 0); /* G3 */
-    case 0x34: return decode_poly(words, count, out, 1, 1, 0); /* GT3 */
-    case 0x38: return decode_poly(words, count, out, 1, 0, 1); /* G4 */
-    case 0x3C: return decode_poly(words, count, out, 1, 1, 1); /* GT4 */
+    case 0x20: decode_poly(words, count, out, 0, 0, 0); return 4;   /* F3  */
+    case 0x24: decode_poly(words, count, out, 0, 1, 0); return 7;   /* FT3 */
+    case 0x28: decode_poly(words, count, out, 0, 0, 1); return 5;   /* F4  */
+    case 0x2C: decode_poly(words, count, out, 0, 1, 1); return 9;   /* FT4 */
+    case 0x30: decode_poly(words, count, out, 1, 0, 0); return 6;   /* G3  */
+    case 0x34: decode_poly(words, count, out, 1, 1, 0); return 9;   /* GT3 */
+    case 0x38: decode_poly(words, count, out, 1, 0, 1); return 8;   /* G4  */
+    case 0x3C: decode_poly(words, count, out, 1, 1, 1); return 12;  /* GT4 */
 
     /* --- Lines --- */
-    case 0x40: return decode_line(words, count, out, 0); /* F2 */
-    case 0x50: return decode_line(words, count, out, 1); /* G2 */
+    case 0x40: decode_line(words, count, out, 0); return 3; /* F2 */
+    case 0x50: decode_line(words, count, out, 1); return 4; /* G2 */
 
     /* --- Rectangles (TILE) --- */
-    case 0x60: return decode_rect(words, count, out, GPU_CMD_RECT, 0, 0, 0);
-    case 0x68: return decode_rect(words, count, out, GPU_CMD_RECT_1, 0, 1, 1);
-    case 0x70: return decode_rect(words, count, out, GPU_CMD_RECT_8, 0, 8, 8);
-    case 0x78: return decode_rect(words, count, out, GPU_CMD_RECT_16, 0, 16, 16);
+    case 0x60: decode_rect(words, count, out, GPU_CMD_RECT,    0, 0,  0);  return 3;
+    case 0x68: decode_rect(words, count, out, GPU_CMD_RECT_1,  0, 1,  1);  return 2;
+    case 0x70: decode_rect(words, count, out, GPU_CMD_RECT_8,  0, 8,  8);  return 2;
+    case 0x78: decode_rect(words, count, out, GPU_CMD_RECT_16, 0, 16, 16); return 2;
 
     /* --- Sprites (SPRT) --- */
-    case 0x64: return decode_rect(words, count, out, GPU_CMD_SPRT, 1, 0, 0);
-    case 0x74: return decode_rect(words, count, out, GPU_CMD_SPRT_8, 1, 8, 8);
-    case 0x7C: return decode_rect(words, count, out, GPU_CMD_SPRT_16, 1, 16, 16);
+    case 0x64: decode_rect(words, count, out, GPU_CMD_SPRT,    1, 0,  0);  return 4;
+    case 0x74: decode_rect(words, count, out, GPU_CMD_SPRT_8,  1, 8,  8);  return 3;
+    case 0x7C: decode_rect(words, count, out, GPU_CMD_SPRT_16, 1, 16, 16); return 3;
 
     /* --- VRAM fill (GP0 02h) --- */
     case 0x00:
@@ -174,7 +178,7 @@ int gpu_decode_packet(const uint32_t *words, int count, GpuCmd *out) {
             out->v[0].y = W_Y(words[1]);
             out->rect_w = W_X(words[2]);
             out->rect_h = W_Y(words[2]);
-            return 1;
+            return 3;
         }
         return 0;
 
@@ -186,40 +190,40 @@ int gpu_decode_packet(const uint32_t *words, int count, GpuCmd *out) {
             out->v[1].x = W_X(words[2]); out->v[1].y = W_Y(words[2]);
             out->rect_w = W_X(words[3]); out->rect_h = W_Y(words[3]);
         }
-        return 1;
+        return 4;
     }
 
     /* --- CPU->VRAM (GP0 A0h) --- */
     case 0xA0:
         init_cmd(out, GPU_CMD_LOAD_IMAGE, words, count);
-        return 1;
+        return count; /* header + pixel data fills the rest */
 
     /* --- VRAM->CPU (GP0 C0h) --- */
     case 0xC0:
         init_cmd(out, GPU_CMD_STORE_IMAGE, words, count);
-        return 1;
+        return count;
 
     /* --- GP0 state commands (E1..E6) --- */
     case 0xE0: {
         uint8_t sub = W_CMD(words[0]);
         switch (sub) {
         case 0xE1:
-            init_cmd(out, GPU_CMD_DRAW_MODE, words, count);
+            init_cmd(out, GPU_CMD_DRAW_MODE, words, 1);
             return 1;
         case 0xE2:
-            init_cmd(out, GPU_CMD_TEX_WINDOW, words, count);
+            init_cmd(out, GPU_CMD_TEX_WINDOW, words, 1);
             return 1;
         case 0xE3:
-            init_cmd(out, GPU_CMD_DRAW_AREA_TL, words, count);
+            init_cmd(out, GPU_CMD_DRAW_AREA_TL, words, 1);
             return 1;
         case 0xE4:
-            init_cmd(out, GPU_CMD_DRAW_AREA_BR, words, count);
+            init_cmd(out, GPU_CMD_DRAW_AREA_BR, words, 1);
             return 1;
         case 0xE5:
-            init_cmd(out, GPU_CMD_DRAW_OFFSET, words, count);
+            init_cmd(out, GPU_CMD_DRAW_OFFSET, words, 1);
             return 1;
         case 0xE6:
-            init_cmd(out, GPU_CMD_MASK_BIT, words, count);
+            init_cmd(out, GPU_CMD_MASK_BIT, words, 1);
             return 1;
         }
         return 0;
@@ -278,31 +282,44 @@ int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env, gpu_cmd_cb cb, void *
     uint32_t tag = *ot_entry;
     int safety = 1024 * 1024;
 
+    uintptr_t addr_base = (uintptr_t)ot_entry & ~(uintptr_t)0xFFFFFF;
+
     while (safety-- > 0) {
         uint8_t len  = (tag >> 24) & 0xFF;
         uint32_t link = tag & 0x00FFFFFF;
 
-        if (len > 0) {
+        if (len > 0 && len <= 32) {
             const uint32_t *words = ot_entry + 1;
-            GpuCmd cmd;
-            if (gpu_decode_packet(words, len, &cmd)) {
+            int remaining = len;
+            while (remaining > 0) {
+                GpuCmd cmd;
+                int consumed = gpu_decode_packet(words, remaining, &cmd);
+                if (consumed <= 0) break;
                 if (cmd.kind >= GPU_CMD_DRAW_MODE && cmd.kind <= GPU_CMD_MASK_BIT && env)
                     apply_env(env, &cmd);
                 if (cb)
                     cb(&cmd, user);
                 cmd_count++;
+                words += consumed;
+                remaining -= consumed;
             }
+        } else if (len > 32) {
+            break;
         }
 
-        if (link == 0x00FFFFFF)
-            break; /* end-of-list terminator */
-
-        /* Follow the 24-bit link to the next entry. The link is the low 24 bits
-         * of a PS1 KSEG0 address (0x80xxxxxx), so prepend 0x80. */
-        psx_addr_t next_addr = 0x80000000u | link;
-        ot_entry = (const uint32_t *)psx_to_host(next_addr);
-        if (!ot_entry)
+        if (link == 0x00FFFFFF) {
             break;
+        }
+
+        const uint32_t *next = (const uint32_t *)(addr_base | (uintptr_t)link);
+        {
+            extern uintptr_t _tag24_lo, _tag24_hi;
+            uintptr_t a = (uintptr_t)next;
+            if (a < _tag24_lo || a >= _tag24_hi || (a & 3))
+                break;
+        }
+
+        ot_entry = next;
         tag = *ot_entry;
     }
 

@@ -592,7 +592,7 @@ s32 Results_Update_801368FC(void) {
         D_800EC410_game.modelTable = (u8 *)base + base->ent[10].off * 4;
         D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[11].off + 1);
         D_800EC410_game.modelCount = ((s32 *)base)[base->ent[11].off];
-        *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount << 5);
+        *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount * ROOMMODEL_STRIDE);
 
         for (i = 0; i < D_800EC410_game.modelCount; i++) {
             D_800B4E24_roomModels[i].posX = D_800EC410_game.modelPlacements[i].x;
@@ -1783,7 +1783,11 @@ void Results_DrawEnvMapModel_80139304(s32 modelId, UnkArg *obj) {
     CompMatrix(&D_800E7980_viewMatrix, &mtx, &mtx);
     ptr = &D_800F4CF0_itemModels[modelId];
     if (ptr->model->unkA != 0) {
+        #ifdef APE_NATIVE
+        verts = (u8 *)((uintptr_t)psx_scratchpad + 0x80);
+        #else
         verts = (u8 *)0x1F800080;
+        #endif
     } else {
         verts = D_800E7DC0_projVerts;
     }

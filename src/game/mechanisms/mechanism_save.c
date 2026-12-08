@@ -27,9 +27,11 @@
 // file needs it.
 s32 Player_WarpToEntrance_80032D58(s32 dirSign, s32 room, s32 entrance);
 
+#ifndef APE_NATIVE
 // Declared as `VECTOR D_800EC2C4_playerPosX` (player.h declares `s32 D_800EC2C4_playerPosX`): the shipped code in this
 // file needs it.
 extern VECTOR D_800EC2C4_playerPosX;
+#endif
 
 // A saved mechanism: D_800B90F0_mechanismSaves[64], 0x1E bytes each.
 typedef struct MechanismSave {
@@ -569,7 +571,14 @@ s32 RoomObj_SurfaceSoundId_8005BBB8(s32 surface) {
 
 // Called by the cutscene overlay (bns.000000 Cutscene_EndInGame_80137950) when it ends: in rooms 0x30, 0x47, 0x4B and 0x56 it re-places Spike with Player_WarpToEntrance_80032D58 (room 0x47 picks the warp's first argument from mechanisms[0].state), and in those rooms and 0x45 it shifts the camera by how far he moved. Room 0x30, and room 0x47 when that state is not 1, also call a stage-overlay function.
 s32 Cutscene_EndRoomFixup_8005BC30(void) {
-    VECTOR old = D_800EC2C4_playerPosX;
+    VECTOR old;
+#ifdef APE_NATIVE
+    old.vx = D_800EC2A0_player.posX;
+    old.vy = D_800EC2A0_player.posY;
+    old.vz = D_800EC2A0_player.posZ;
+#else
+    old = D_800EC2C4_playerPosX;
+#endif
 
     switch (D_800EC410_game.room) {
     case ROOM_AMUSEC1:

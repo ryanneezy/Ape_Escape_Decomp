@@ -189,7 +189,11 @@ void Mechanism_DebrisSpawn_8013D028(SVECTOR *pos, s32 count) {
 }
 
 s32 Mechanism_DebrisUpdate_8013D218(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Debris *p;
     DebrisPacket prim;
     u32 *ot;

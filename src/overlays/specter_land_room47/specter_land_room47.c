@@ -125,7 +125,11 @@ s32 D_80140D50_joinOrbitFlag;
 
 // Camera motion hook (D_800AF220_camMotionHooks entries 1/4/5/6/10/12): when the focus is within 0xA00 (xz) of the zone point it forces the follow camera with eye y -0xD2 and distance 0x5E0; otherwise it eases the look-at to the focus (+0x1E y) and the eye to 0x12E0 from the zone point toward the focus (that direction turned by 0x2D), 0x348 above the look-at.
 void SpecterLand_CameraHook_8013D000(Actor *actor) {
+    #ifdef APE_NATIVE
+    Scratch *sc = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sc = (Scratch *)0x1F800000;
+    #endif
     SVECTOR pos;
     SVECTOR d;
     MATRIX m;
@@ -417,7 +421,11 @@ void ZakoAI_Type56_SatelliteDraw_8013DAC8(Type56Satellite *obj, s32 size, s8 *un
     MATRIX *temp2;
     s8 t;
 
+    #ifdef APE_NATIVE
+    Shadow_Draw_8001F624(&obj->posX, Ground_GetHeight_80043420(obj->posX, obj->posY, obj->posZ), 100, *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC));
+    #else
     Shadow_Draw_8001F624(&obj->posX, Ground_GetHeight_80043420(obj->posX, obj->posY, obj->posZ), 100, *(s32 *)0x1F8003FC);
+    #endif
     Matrix_FromDirXZ_80014824((u16 *)&obj->dir, (u16 *)obj->boneMats);
 
     if (*unk7C != 0) {

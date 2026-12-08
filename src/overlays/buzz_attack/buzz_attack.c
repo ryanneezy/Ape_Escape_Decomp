@@ -26,7 +26,11 @@ extern void VectorNormalSS(u16 *, u16 *);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
+#ifdef APE_NATIVE
+#define SP ((ScratchPad *)(uintptr_t)psx_scratchpad)
+#else
 #define SP ((ScratchPad *)0x1F800000)
+#endif
 
 // A textured sprite with its own draw-mode word (len 5).
 typedef struct MapSprt {

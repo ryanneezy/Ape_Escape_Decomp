@@ -99,7 +99,11 @@ void Ski_DrawTerrainLod2_8010AFD4(s16 x, s16 y, s16 left, s16 right, s16 top, s1
     s32 n;
     s32 n2;
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad - 1;
+    #else
     e = (SPEnt *)0x1F800000 - 1;
+    #endif
     zmin = D_8014039E_geomScreen >> 3;
     zoff = D_8014039E_geomScreen >> 1;
     v[0].vz = y << 7;
@@ -143,7 +147,11 @@ void Ski_DrawTerrainLod2_8010AFD4(s16 x, s16 y, s16 left, s16 right, s16 top, s1
         v[0].vz += 0x100;
     } while (j < 9);
 
+    #ifdef APE_NATIVE
+    e = (SPEnt *)(uintptr_t)psx_scratchpad;
+    #else
     e = (SPEnt *)0x1F800000;
+    #endif
     t = D_801403A4_curOt + 0x401;
     j = 0;
     do {
@@ -250,10 +258,18 @@ void Ski_DrawTerrainLod2_8010AFD4(s16 x, s16 y, s16 left, s16 right, s16 top, s1
 
     if (top > 0 || bottom > 0) {
         if (top > 0) {
+            #ifdef APE_NATIVE
+            e = (SPEnt *)(uintptr_t)psx_scratchpad;
+            #else
             e = (SPEnt *)0x1F800000;
+            #endif
             row0 = D_801458C0_terrainShades[(y + 0x80) & 0xFF];
         } else {
+            #ifdef APE_NATIVE
+            e = (SPEnt *)(uintptr_t)psx_scratchpad + 20;
+            #else
             e = (SPEnt *)0x1F800000 + 20;
+            #endif
             row0 = D_801458C0_terrainShades[(y + 0x88) & 0xFF];
         }
 
@@ -292,10 +308,18 @@ void Ski_DrawTerrainLod2_8010AFD4(s16 x, s16 y, s16 left, s16 right, s16 top, s1
 
     if (left > 0 || right > 0) {
         if (left > 0) {
+            #ifdef APE_NATIVE
+            e = (SPEnt *)(uintptr_t)psx_scratchpad;
+            #else
             e = (SPEnt *)0x1F800000;
+            #endif
             row0 = &D_801458C0_terrainShades[0][(x + 0x80) & 0xFF];
         } else {
+            #ifdef APE_NATIVE
+            e = (SPEnt *)(uintptr_t)psx_scratchpad + 4;
+            #else
             e = (SPEnt *)0x1F800000 + 4;
+            #endif
             row0 = &D_801458C0_terrainShades[0][(x + 0x88) & 0xFF];
         }
 

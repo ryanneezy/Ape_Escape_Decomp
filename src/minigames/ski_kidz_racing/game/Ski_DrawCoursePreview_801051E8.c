@@ -46,7 +46,11 @@ PGT4 *Ski_DrawCoursePreview_801051E8(u32 *ot, SVECTOR *v, PGT4 *p, s16 tpage, s1
 
     w = v[0].vx;
     h = v[0].vy;
+    #ifdef APE_NATIVE
+    scr = (s32 *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (s32 *)0x1F800000;
+    #endif
     zp = z;
     vp = v + 1;
 
@@ -63,7 +67,11 @@ PGT4 *Ski_DrawCoursePreview_801051E8(u32 *ot, SVECTOR *v, PGT4 *p, s16 tpage, s1
         zp++;
     }
 
+    #ifdef APE_NATIVE
+    scr = (s32 *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (s32 *)0x1F800000;
+    #endif
     zp = z;
     pk = p;
     vp = v + 1;

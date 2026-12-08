@@ -233,7 +233,11 @@ void Effect_SpawnPuffSmall_8006D5E8(PuffBytes *pos) {
 
 // Ages and draws the D_800BAE60_puffs puffs as three screen-aligned textured FT4s each, modulated by a near-grey colour (red = c + 8, green = blue = c) and additively blended (5 texture frames: the texture sets the look; seen in the running game as soft pale yellow-white puffs, and in room 0x0C as an orange-white plume trailing a small creature); variants other than 1 jitter and rise, variant 2 is drawn smaller. Called by Effects_UpdatePools_8006AA58.
 void Effect_UpdatePuffs_8006D608(void) {
+    #ifdef APE_NATIVE
+    PuffScratch *scr = (PuffScratch *)(uintptr_t)psx_scratchpad;
+    #else
     PuffScratch *scr = (PuffScratch *)0x1F800000;
+    #endif
     Puff *e;
     PolyFT4Words *p;
     OtTag *ot;
@@ -345,7 +349,11 @@ void DashHoop_ClearRingGlow_8006DB28(void)
 
 // Dash Hoop ring glow: with gadget 4 held and the player in control, counts down and draws the 40 D_800F4F90_hoopRingGlow particles; while u.dashHoop.dashing == 1 it respawns expired ones on a circle of radius u.dashHoop.charge/6 + 0x5A around Spike. Seen in the running game as a white-cyan glow band on the hoop's ring. Called by Effects_UpdatePools_8006AA58.
 void DashHoop_UpdateRingGlow_8006DB58(void) {
+    #ifdef APE_NATIVE
+    HoopGlowScratch *scr = (HoopGlowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     HoopGlowScratch *scr = (HoopGlowScratch *)0x1F800000;
+    #endif
     HoopGlow *p;
     PolyFT4Words *prim;
     OtTag *ot;
@@ -522,7 +530,11 @@ void Effect_UpdateStreaks_8006E220(void) {
     SVECTOR pos;
     SVECTOR v;
     SVECTOR vel;
+    #ifdef APE_NATIVE
+    StreakScratch *scr = (StreakScratch *)(uintptr_t)psx_scratchpad;
+    #else
     StreakScratch *scr = (StreakScratch *)0x1F800000;
+    #endif
     Spark *e;
     PolyG3T *p;
     OtTag *ot;
@@ -603,7 +615,11 @@ void Effect_UpdateStreaks_8006E220(void) {
 // then (kind & 0x100 clear) a textured shell of FT4s at its depth and (kind & 0x200) a back-facing
 // shell between two GPU 0xE6 (mask-bit) command packets. kind & 0xFF indexes D_800B1C24_sphereTextures for the texture.
 void Effect_DrawTexturedSphere_8006E614(SVECTOR *pos, u32 scale, s32 kind, u32 color) {
+    #ifdef APE_NATIVE
+    SphereScratch *scr = (SphereScratch *)(uintptr_t)psx_scratchpad;
+    #else
     SphereScratch *scr = (SphereScratch *)0x1F800000;
+    #endif
     s32 *sxy;
     s32 i, j, n;
     s32 angle, cosA;
@@ -863,7 +879,11 @@ void Effect_DrawWaterGlows_8006EFE8(void) {
     s32 xy;
     s16 y;
 
+    #ifdef APE_NATIVE
+    scr = (WaterGlowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (WaterGlowScratch *)0x1F800000;
+    #endif
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = 7;
@@ -969,7 +989,11 @@ void Effect_DrawBolt_8006F2D4(SVECTOR *from, SVECTOR *to, u16 seed) {
 
 // Draws a textured ribbon through n (max 16) projected points, k * 164 / otz pixels to each side of the line. Callers include Effect_DrawBolt_8006F2D4, Effect_UpdateZigzags_80070DF4, Effects_Update_80069C4C, Projectiles_Move_80084D64, RCCar_DrawSignal_8006D0A4 and the Specter Land bosses' beams, zaps and missile trails.
 void Effect_DrawStrip_8006F430(SVECTOR *v, s32 n, TexInfo *tex, s32 k) {
+    #ifdef APE_NATIVE
+    StripScratch *scr = (StripScratch *)(uintptr_t)psx_scratchpad;
+    #else
     StripScratch *scr = (StripScratch *)0x1F800000;
+    #endif
     s32 prev;
     s32 i;
     s32 *pw;

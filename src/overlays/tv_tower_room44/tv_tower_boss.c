@@ -60,7 +60,11 @@ typedef struct Obj {
 } Obj;
 
 typedef struct Scratch {
+    #ifdef APE_NATIVE
+    u32 cols[240];                      // colours the prim emitters read (scratchpad (uintptr_t)psx_scratchpad): GTE-lit model colours, plus the tint when nonzero
+    #else
     u32 cols[240];                      // colours the prim emitters read (scratchpad 0x1F800000): GTE-lit model colours, plus the tint when nonzero
+    #endif
     s16 fogScale;                       // scratchpad draw block +0x3C0
     s16 fogStart;                       // scratchpad draw block +0x3C2
     s16 clutOffset;                     // scratchpad draw block +0x3C4 (0 here)
@@ -279,7 +283,11 @@ void TVTower_BindActorModel_8013D1F0(s32 idx, Obj *obj, void **animOut) {
 //   colourCount: colour count (Model_BindAuto Hdr.colourCount)
 //   colours: CVECTOR colour words after the header (+0xC), lit by the GTE
 void TVTower_EmitModelTinted_8013D290(s32 *ot, s32 *verts, BoundModel *actor, s32 tint) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PrimHead *temp = actor->prims;
     s32 i;
     u32 *src;
@@ -378,7 +386,11 @@ void TVTower_SpawnDebris_8013D554(Vec3u *src) {
 }
 
 void TVTower_UpdateDebris_8013D6BC(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     TVBossDebris *p;
     DebrisPacket prim;
     u32 *ot;
@@ -880,10 +892,22 @@ s32 TVTower_DrawActorModel_8013E9C8(TVBossActor *actor, void *scale, s32 tint, s
         Model_PoseBones_800157A0((SkinnedModel *)actor, 3);
     } else {
         TVBossActor *other = &D_80143D70_bossActors;
+        #ifdef APE_NATIVE
+        Matrix_Identity_8004639C((MATRIX *)((uintptr_t)psx_scratchpad + 0x18));
+        #else
         Matrix_Identity_8004639C((MATRIX *)0x1F800018);
+        #endif
+        #ifdef APE_NATIVE
+        RotMatrixZ(other->roll, (MATRIX *)((uintptr_t)psx_scratchpad + 0x18));
+        #else
         RotMatrixZ(other->roll, (MATRIX *)0x1F800018);
+        #endif
         Matrix_FromDir_8001486C(&actor->dir, actor->boneMats);
+        #ifdef APE_NATIVE
+        CompMatrix(actor->boneMats, (MATRIX *)((uintptr_t)psx_scratchpad + 0x18), actor->boneMats);
+        #else
         CompMatrix(actor->boneMats, (MATRIX *)0x1F800018, actor->boneMats);
+        #endif
         ScaleMatrix(actor->boneMats, scale);
         Model_PoseBones_800157A0((SkinnedModel *)other, 3);
         Matrix_RotateY_80014770(D_800EC410_game.frame * 773, &D_800E9F80_boneMat19[0]);
@@ -1521,7 +1545,11 @@ void TVTower_Boss_UpdateDrones_8013F8B8(void) {
 
 void TVTower_Boss_Camera_801402D8(void *cam) {
     SVECTOR v;
+    #ifdef APE_NATIVE
+    Cam *e = (Cam *)(uintptr_t)psx_scratchpad;
+    #else
     Cam *e = (Cam *)0x1F800000;
+    #endif
     TVBossActor *o = &D_80143D70_bossActors;
     TVBossBomb *p;
     TVBossCtl *st;
@@ -1628,7 +1656,11 @@ s32 TVTower_Boss_NearTarget_80140794(TVBossActor *self, s32 radius) {
 }
 
 void TVTower_Boss_StepToTarget_801407FC(TVBossActor *e, s32 sx, s32 sy, s32 sz) {
+    #ifdef APE_NATIVE
+    u16 *p = (u16 *)(uintptr_t)psx_scratchpad;
+    #else
     u16 *p = (u16 *)0x1F800000;
+    #endif
 
     if (e->target.vx - e->posX >= 0 ? e->target.vx - e->posX < sx : e->posX - e->target.vx < sx) {
         e->posX = e->target.vx;
@@ -1778,7 +1810,11 @@ void TVTower_Boss_Update_80140D60(void) {
     s32 tc;
     s32 u;
 
+    #ifdef APE_NATIVE
+    sc = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (SVECTOR *)0x1F800000;
+    #endif
     o = &D_80143D70_bossActors;
     if (o->dead == 1) {
         return;
@@ -1794,15 +1830,27 @@ void TVTower_Boss_Update_80140D60(void) {
     sc[0].vy = 0;
     sc[0].vx = D_800EC2A0_player.posX - o->posX;
     sc[0].vz = D_800EC2A0_player.posZ - o->posZ;
+    #ifdef APE_NATIVE
+    VectorNormalSS((SVECTOR *)(uintptr_t)psx_scratchpad, (SVECTOR *)(uintptr_t)psx_scratchpad);
+    #else
     VectorNormalSS((SVECTOR *)0x1F800000, (SVECTOR *)0x1F800000);
+    #endif
     sc[1].vy = 0;
     sc[1].vx = o->target.vx - o->posX;
     sc[1].vz = o->target.vz - o->posZ;
+    #ifdef APE_NATIVE
+    VectorNormalSS((SVECTOR *)((uintptr_t)psx_scratchpad + 0x8), (SVECTOR *)((uintptr_t)psx_scratchpad + 0x8));
+    #else
     VectorNormalSS((SVECTOR *)0x1F800008, (SVECTOR *)0x1F800008);
+    #endif
     sc[2].vx = 0;
     sc[2].vz = 0;
     sc[2].vy = o->target.vy - o->posY;
+    #ifdef APE_NATIVE
+    VectorNormalSS((SVECTOR *)((uintptr_t)psx_scratchpad + 0x10), (SVECTOR *)((uintptr_t)psx_scratchpad + 0x10));
+    #else
     VectorNormalSS((SVECTOR *)0x1F800010, (SVECTOR *)0x1F800010);
+    #endif
 
     if (o->hp != 0 && (o->contact >> 28) == CONTACT_HIT_BY_ATTACK && o->state < 0x14 && o->hitCooldown == 0) {
         h = Collision_GetShape_800721D0(*(u16 *)&o->contact & 0xFFF);

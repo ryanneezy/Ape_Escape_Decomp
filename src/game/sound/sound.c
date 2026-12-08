@@ -28,6 +28,9 @@
 #include "libetc.h"
 #include "libc.h"
 #include "libgte.h"
+#ifdef APE_NATIVE
+#include <stdio.h>
+#endif
 #include "camera.h"
 
 // Declared as returning s16 (the definition returns int): the shipped code in this file needs it.
@@ -693,6 +696,11 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
     s16 handle;
     SoundOverlay *ov;
 
+#ifdef APE_NATIVE
+    (void)handle; (void)ov;
+    return 0;
+#endif
+
     if (bank == 1) {
         handle = Snd_OpenBank_800A1B3C(0x80154000, (SndBankHdr *)PSX_RAM_PTR(0x80100000), 0x1010);
 
@@ -726,6 +734,12 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
     }
 
     if (bank == 2) {
+#ifdef APE_NATIVE
+        D_800BF730_sound.bank[1] = -1;
+        D_800BF730_sound.bank[2] = -1;
+        D_800BF730_sound.bgmSeq = -1;
+        D_800BF730_sound.startedBgmSeq = -1;
+#else
         Sound_StopAllSE_800A350C(1);
         VSync(0);
         ov = (SoundOverlay *)PSX_RAM_PTR(0x80146000);
@@ -765,6 +779,7 @@ s32 Sound_LoadBank_80086D84(s32 bank) {
         if (D_800E3974_cdLoadRoom != 0x35 && D_800E3974_cdLoadRoom != 0x18 && D_800E3974_cdLoadRoom != 0x48 && D_800E3974_cdLoadRoom != 0x57 && D_800E3974_cdLoadRoom != 0x4E) {
             Sound_StartBGM_80087534();
         }
+#endif
     }
 
     return 0;

@@ -75,7 +75,7 @@ Log:
   - Follow-up: on-device testing needed (ASK RY).
 
 ### T52 - Device performance pass and perf scenes
-Status: doing
+Status: review
 Depends: T50
 Context: TESTING section 5.
 Steps:

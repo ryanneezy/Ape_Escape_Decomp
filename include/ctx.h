@@ -46,10 +46,17 @@ typedef volatile s32 vs32;
 #include "tag24.h"
 
 /* PSY-Q libgte types (operands of the gte_* macros) */
+#ifdef APE_NATIVE
+typedef struct {
+    s32 vx, vy, vz;
+    s32 pad;
+} VECTOR;
+#else
 typedef struct {
     long vx, vy, vz;
     long pad;               // 0x0C Sony's libgte VECTOR layout; GTE stores and whole-VECTOR copies carry it
 } VECTOR;
+#endif
 
 typedef struct {
     short vx, vy, vz;
@@ -64,10 +71,17 @@ typedef struct {
     short vx, vy;
 } DVECTOR;
 
+#ifdef APE_NATIVE
+typedef struct {
+    short m[3][3];
+    s32 t[3];
+} MATRIX;
+#else
 typedef struct {
     short m[3][3];
     long t[3];
 } MATRIX;
+#endif
 
 // Small coordinate records (layout facts only): three or two consecutive halfwords / words, read as x, y, z.
 // Positions, offsets and directions that the code keeps without SVECTOR's / VECTOR's pad word use these.

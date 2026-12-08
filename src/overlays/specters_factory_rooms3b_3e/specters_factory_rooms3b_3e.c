@@ -41,7 +41,11 @@ void Sound_SetSEPosVolume_80087C0C(s32 unused, void *handle, s32 range, RoomObj 
 // s16): the shipped code in this file needs it.
 s32 Zako_AddHitSphereAttack800_8005838C(s32 obj, Vec3s *point, s32 radius, s32 collFlags);
 
+#ifdef APE_NATIVE
+#define SP ((ScratchPad *)(uintptr_t)psx_scratchpad)
+#else
 #define SP ((ScratchPad *)0x1F800000)
+#endif
 
 #define RAND0() (t = D_800AE9D0_rand1 * 5 + 1, D_800AE9D0_rand1 = t, t >> 8)
 

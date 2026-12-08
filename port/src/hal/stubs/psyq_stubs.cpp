@@ -21,6 +21,42 @@ extern "C" {
 #include "libapi.h"
 #include "native/psx_mem.h"
 
+/* tag24 pointer-reconstruction base (set once at startup). */
+uintptr_t _tag24_base = 0;
+uintptr_t _tag24_lo = 0;
+uintptr_t _tag24_hi = 0;
+
+int _ape_checked_addprim(void *p, void *ot, const char *file, int line) {
+    uintptr_t pa = (uintptr_t)p;
+    if (pa < _tag24_lo || pa >= _tag24_hi || (pa & 3)) {
+        static int _bad_count = 0;
+        if (++_bad_count <= 5) {
+            fprintf(stderr, "BAD_ADDPRIM[%d]: p=%p ot=%p at %s:%d (range 0x%lx-0x%lx)\n",
+                    _bad_count, p, ot, file, line,
+                    (unsigned long)_tag24_lo, (unsigned long)_tag24_hi);
+        }
+    }
+    return 0;
+}
+
+int _ape_checked_addprim24(void *p, void *ot, const char *file, int line) {
+    uintptr_t pa = (uintptr_t)p;
+    uintptr_t oa = (uintptr_t)ot;
+    if (pa != 0 && pa < (uintptr_t)0x100000000ULL)
+        pa |= _tag24_base;
+    if (oa != 0 && oa < (uintptr_t)0x100000000ULL)
+        oa |= _tag24_base;
+    if (pa < _tag24_lo || pa >= _tag24_hi || (pa & 3)) {
+        static int _bad24_count = 0;
+        if (++_bad24_count <= 10) {
+            fprintf(stderr, "BAD_ADDPRIM24[%d]: prim=%p(->0x%lx) ot=%p(->0x%lx) at %s:%d (range 0x%lx-0x%lx)\n",
+                    _bad24_count, p, (unsigned long)pa, ot, (unsigned long)oa, file, line,
+                    (unsigned long)_tag24_lo, (unsigned long)_tag24_hi);
+        }
+    }
+    return 0;
+}
+
 /* Forward declarations for VRAM operations (C linkage, defined in vram.c). */
 void vram_init(void);
 void vram_fill(int x, int y, int w, int h, uint16_t color);
@@ -43,7 +79,6 @@ int ClearImage2(RECT *rect, u8 r, u8 g, u8 b) {
 }
 
 int DrawSync(int mode) {
-    fprintf(stderr, "STUB: DrawSync() called\n");
     return 0;
 }
 
@@ -81,35 +116,31 @@ int StoreImage(RECT *rect, u32 *p) {
 }
 
 u16 GetClut(int x, int y) {
-    fprintf(stderr, "STUB: GetClut() called\n");
-    return 0;
+    return (u16)((y << 6) | ((x >> 4) & 0x3F));
 }
 
 u16 GetTPage(int tp, int abr, int x, int y) {
-    fprintf(stderr, "STUB: GetTPage() called\n");
-    return 0;
+    return (u16)(((tp & 0x3) << 7) | ((abr & 0x3) << 5) |
+                 ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2));
 }
 
 void AddPrim(void *ot, void *p) {
     u32 *otp = (u32 *)ot;
     u32 *pp  = (u32 *)p;
-    u32 p_addr = psx_from_host(p) & 0x00FFFFFF;
+    u32 p_addr = (u32)(uintptr_t)p & 0x00FFFFFF;
     u32 ot_link = *otp & 0x00FFFFFF;
-    /* Point p's tag at what ot currently points to */
     *pp = (*pp & 0xFF000000) | ot_link;
-    /* Point ot at p */
     *otp = (*otp & 0xFF000000) | p_addr;
+
 }
 
 void AddPrims(void *ot, void *p0, void *p1) {
     u32 *otp  = (u32 *)ot;
     u32 *pp0  = (u32 *)p0;
     u32 *pp1  = (u32 *)p1;
-    u32 p0_addr = psx_from_host(p0) & 0x00FFFFFF;
+    u32 p0_addr = (u32)(uintptr_t)p0 & 0x00FFFFFF;
     u32 ot_link = *otp & 0x00FFFFFF;
-    /* Point p1's tag at what ot currently points to */
     *pp1 = (*pp1 & 0xFF000000) | ot_link;
-    /* Point ot at p0 (head of the primitive chain) */
     *otp = (*otp & 0xFF000000) | p0_addr;
 }
 
@@ -117,12 +148,13 @@ u32 *ClearOTagR(u32 *ot, int n) {
     /* Build a reverse-linked ordering table: ot[0] is the tail (terminator),
      * ot[n-1] is the head. Each entry's low 24 bits point to the previous entry.
      * DrawOTag starts at ot[n-1] and walks to ot[0].
-     * On PS1 addresses are 0x80xxxxxx; psx_from_host gets the PS1 address. */
+     * Native: store low 24 bits of the native address. gpu_walk_ot reconstructs
+     * the full address using the upper bits of the starting pointer. */
     if (!ot || n <= 0) return ot;
     ot[0] = 0x00FFFFFF; /* terminator */
     for (int i = 1; i < n; i++) {
-        uint32_t prev_addr = psx_from_host(&ot[i - 1]);
-        ot[i] = prev_addr & 0x00FFFFFF; /* low 24 bits, len=0 (empty) */
+        uint32_t prev_addr = (uint32_t)(uintptr_t)&ot[i - 1];
+        ot[i] = prev_addr & 0x00FFFFFF;
     }
     return ot;
 }
@@ -130,13 +162,44 @@ u32 *ClearOTagR(u32 *ot, int n) {
 static DRAWENV g_drawenv;
 static DISPENV g_dispenv;
 
+static void (*g_drawenv_cb)(const DRAWENV *env) = NULL;
+static void (*g_dispenv_cb)(const DISPENV *env) = NULL;
+
+void hal_set_drawenv_callback(void (*cb)(const DRAWENV *)) { g_drawenv_cb = cb; }
+void hal_set_dispenv_callback(void (*cb)(const DISPENV *)) { g_dispenv_cb = cb; }
+
+void hal_get_drawenv_clear(int *isbg, int *r, int *g, int *b,
+                           int *cx, int *cy, int *cw, int *ch) {
+    if (isbg) *isbg = g_drawenv.isbg;
+    if (r) *r = g_drawenv.r0;
+    if (g) *g = g_drawenv.g0;
+    if (b) *b = g_drawenv.b0;
+    if (cx) *cx = g_drawenv.clip.x;
+    if (cy) *cy = g_drawenv.clip.y;
+    if (cw) *cw = g_drawenv.clip.w;
+    if (ch) *ch = g_drawenv.clip.h;
+}
+
+void hal_get_dispenv_rect(int *dx, int *dy, int *dw, int *dh) {
+    if (dx) *dx = g_dispenv.disp.x;
+    if (dy) *dy = g_dispenv.disp.y;
+    if (dw) *dw = g_dispenv.disp.w;
+    if (dh) *dh = g_dispenv.disp.h;
+}
+
 DRAWENV *PutDrawEnv(DRAWENV *env) {
-    if (env) g_drawenv = *env;
+    if (env) {
+        g_drawenv = *env;
+        if (g_drawenv_cb) g_drawenv_cb(env);
+    }
     return env;
 }
 
 DISPENV *PutDispEnv(DISPENV *env) {
-    if (env) g_dispenv = *env;
+    if (env) {
+        g_dispenv = *env;
+        if (g_dispenv_cb) g_dispenv_cb(env);
+    }
     return env;
 }
 
@@ -145,6 +208,7 @@ DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h) {
     memset(env, 0, sizeof(*env));
     env->clip.x = x; env->clip.y = y;
     env->clip.w = w; env->clip.h = h;
+    env->ofs[0] = x; env->ofs[1] = y;
     env->tw.x = 0; env->tw.y = 0;
     env->tw.w = 0; env->tw.h = 0;
     env->r0 = 0; env->g0 = 0; env->b0 = 0;
@@ -175,8 +239,8 @@ void hal_set_drawotag_callback(void (*cb)(u32 *ot)) {
 }
 
 void DrawOTag(u32 *p) {
-    if (g_drawotag_cb)
-        g_drawotag_cb(p);
+    if (!g_drawotag_cb || !p) return;
+    g_drawotag_cb(p);
 }
 
 void DrawPrim(void *p) {
@@ -350,8 +414,8 @@ void hal_pad_write_vpad(void) {
     u8 *buf = g_pad_buf[0];
     buf[0] = 0;        /* status: OK */
     buf[1] = 0x73;     /* id: DualShock analog */
-    buf[2] = (u8)(g_vpad_buttons & 0xFF);       /* btn lo (active-low) */
-    buf[3] = (u8)((g_vpad_buttons >> 8) & 0xFF); /* btn hi */
+    buf[2] = (u8)((g_vpad_buttons >> 8) & 0xFF); /* btn hi: D-pad, Start, Select */
+    buf[3] = (u8)(g_vpad_buttons & 0xFF);       /* btn lo: shoulders, face buttons */
     buf[4] = g_vpad_rx;
     buf[5] = g_vpad_ry;
     buf[6] = g_vpad_lx;

@@ -17,14 +17,23 @@
 
 // Declared as `Vec3s D_800F4670_cameraEye` (camera.h declares `SVECTOR D_800F4670_cameraEye[2]`): the shipped code in
 // this file needs it.
+#ifdef APE_NATIVE
+#undef D_800F4670_cameraEye
+#define D_800F4670_cameraEye  (*(Vec3s *)&D_800EC410_game.cameraEye)
+#else
 extern Vec3s D_800F4670_cameraEye;
+#endif
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
 u8 D_800AF211_scriptLookDown = 0;
+#ifndef APE_NATIVE
 extern s8 D_800E69AB_camScriptCam;
+#endif
 u8 D_800AF210_zoomBlurTimer = 0;
+#ifndef APE_NATIVE
 extern u8 D_800E699D_camZone;
+#endif
 char D_800A4DE4_strCameraScriptError[] = "camera script error!! ..(%d)\n";
 
 #include "libgpu.h"                     // setaddr / getaddr / addPrim / setlen / getTPage: Sony's P_TAG macros
@@ -106,7 +115,11 @@ void CameraScript_Event_8004BA2C(s32 event) {
 
 void Camera_SetScript_8004BAF8(s32 idx, s32 id, s8 mode, s32 fromData) {
     CameraActor *cam;
+#ifdef APE_NATIVE
+    uintptr_t addr;
+#else
     s32 addr;
+#endif
 
     cam = &D_800B4E00_cameras[idx];
     cam->zoneMode = mode;
@@ -398,7 +411,11 @@ void CameraScript_Run_8004C338(CameraActor *o) {
     s32 k;
 
     done = 0;
+    #ifdef APE_NATIVE
+    scr = (s16 *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (s16 *)0x1F800000;
+    #endif
 
     if (o->script == 0 || o->timer != 0) {
         return;

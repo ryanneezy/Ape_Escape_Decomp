@@ -90,8 +90,16 @@ typedef struct {
 } Cam;
 
 typedef struct {
+    #ifdef APE_NATIVE
+    s16 eyeTargetX, eyeTargetY, eyeTargetZ, pad0; // eye target (scratchpad (uintptr_t)psx_scratchpad, eased toward by Camera_EaseEye_80047484)
+    #else
     s16 eyeTargetX, eyeTargetY, eyeTargetZ, pad0; // eye target (scratchpad 0x1F800000, eased toward by Camera_EaseEye_80047484)
+    #endif
+    #ifdef APE_NATIVE
+    s16 atTargetX, atTargetY, atTargetZ, pad1; // look-at target (scratchpad ((uintptr_t)psx_scratchpad + 0x8), eased toward by Camera_EaseAt_80047578)
+    #else
     s16 atTargetX, atTargetY, atTargetZ, pad1; // look-at target (scratchpad 0x1F800008, eased toward by Camera_EaseAt_80047578)
+    #endif
 } Scr;
 
 typedef struct {
@@ -142,7 +150,11 @@ extern s32 D_800E7948_rideCarOffY;
 
 // Follow camera while riding (Game.playerMode == 2 in rooms 0x48-0x4C, Camera_IsSpecterLandRide_8004A960; called from Camera_UpdateFollow_800482E0): eases the look-at point toward d/4 ahead of the ride's current path node (0x12C up) and the eye toward d/3 behind it (0x226 up), d being the node's rotated direction; the roll eases with the turn, clamped +-0x2BC.
 void SpecterLand_RideCamFollow_8013D000(Cam *cam) {
+    #ifdef APE_NATIVE
+    Scr *sc = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     Scr *sc = (Scr *)0x1F800000;
+    #endif
     SVECTOR v;
     SVECTOR ang;
     SVECTOR d;

@@ -23,6 +23,9 @@
 #include "game.h"
 #include "cd.h"
 #include "libcd.h"
+#ifdef APE_NATIVE
+#include <stdio.h>
+#endif
 #include "card.h"
 #include "monkey.h"
 #include "player.h"
@@ -441,24 +444,44 @@ s32 Game_ResetActors_80010B50(s32 room) {
     m = D_800E55C0_monkeys;
 
     while (i < 8) {
+#ifdef APE_NATIVE
+        Mem_ZeroWords_80032728((int *)m, sizeof(Monkey) / 4);
+#else
         Mem_ZeroWords_80032728((int *)m, 0x94);
+#endif
         i++;
         m++;
     }
 
+#ifdef APE_NATIVE
+    Mem_ZeroWords_80032728((int *)&D_800EC2A0_player, sizeof(Player) / 4);
+#else
     Mem_ZeroWords_80032728((int *)&D_800EC2A0_player, 0x53);
+#endif
     i = 0;
     zako = D_800E6A20_zako;
 
     while (i < 0x10) {
+#ifdef APE_NATIVE
+        Mem_ZeroWords_80032728((int *)zako, sizeof(Zako) / 4);
+#else
         Mem_ZeroWords_80032728((int *)zako, 0x39);
+#endif
         i++;
         zako++;
     }
 
+#ifdef APE_NATIVE
+    Mem_ZeroWords_80032728((int *)&D_800E6990_cameraCtl, sizeof(CameraCtl) / 4);
+#else
     Mem_ZeroWords_80032728((int *)&D_800E6990_cameraCtl, 0x1F);
+#endif
     Mem_ZeroWords_80032728((int *)&D_800E6980_camZoneBox, 4);
+#ifdef APE_NATIVE
+    Mem_ZeroWords_80032728((int *)&D_800F51E0_gadgets, sizeof(Gadgets) / 4);
+#else
     Mem_ZeroWords_80032728((int *)&D_800F51E0_gadgets, 0x2A);
+#endif
     return 0;
 }
 
@@ -886,7 +909,11 @@ s32 Minigame_Run_80011A2C(s32 id) {
     s16 i;
 
     src = Save_MinigameData_800119F4(id);
+    #ifdef APE_NATIVE
+    buf = (u16 *)(uintptr_t)psx_scratchpad;
+    #else
     buf = (u16 *)0x1F800000;
+    #endif
     buf[0] = 0;
 
     if (D_800EC410_game.stereo != 0) {

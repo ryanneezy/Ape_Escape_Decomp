@@ -569,6 +569,9 @@ void Items_Update_80083D88(void) {
 }
 
 void Items_Draw_8008442C(void) {
+    #ifdef APE_NATIVE
+    return; // TEMP: skip items draw (crashes on 64-bit) until model overlay is fixed
+    #endif
     Vec3s pos;
     s32 sxy;
     s32 ignored;
@@ -686,7 +689,11 @@ void Items_DrawModel_800846B0(s32 model, Item *item) {
     CompMatrix(&D_800E7980_viewMatrix, &mtx, &mtx);
     entry = &D_800F4CF0_itemModels[model];
     if (entry->model->projToScratch != 0) {
+        #ifdef APE_NATIVE
+        verts = (s32 *)((uintptr_t)psx_scratchpad + 0x80);
+        #else
         verts = (s32 *)0x1F800080;
+        #endif
     } else {
         verts = D_800E7DC0_projVerts;
     }
@@ -709,14 +716,22 @@ void Items_DrawEnvModel_800847A8(s32 model, Item *item) {
     CompMatrix(&D_800E7980_viewMatrix, &mtx, &mtx);
     entry = &D_800F4CF0_itemModels[model];
     if (entry->model->projToScratch != 0) {
+        #ifdef APE_NATIVE
+        verts = (void *)((uintptr_t)psx_scratchpad + 0x80);
+        #else
         verts = (void *)0x1F800080;
+        #endif
     } else {
         verts = D_800E7DC0_projVerts;
     }
 
     Model_ProjectRigid_800161E0(entry, &mtx, verts);
     Model_EnvMapUVsRigid_80016D80(entry);
+#ifdef APE_NATIVE
+    *(u8 *)((uintptr_t)psx_scratchpad + 0x3F4) = 2;
+#else
     *(u8 *)0x1F8003F4 = 2;
+#endif
     Model_DrawEnvMap_8001CE74(D_800EC418_gameOt, verts, (BoundModel *)entry);
 }
 

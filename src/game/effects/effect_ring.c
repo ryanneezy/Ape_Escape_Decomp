@@ -72,7 +72,11 @@ typedef struct {
 // Draws a D_800BAFC0_rings ring: n textured quads between a radius-r1 circle centred on (cx, cy) at local z r1Z and a radius-r2 circle centred on the origin at z 0, rotated by angle about Z and by its matrix, at (x, y, z). Called by Effect_UpdateRings_8006FF48 and SpecterLand_Room53Boss_UpdateShockwave_8013D860 (Specter Land room 53).
 // A ring effect as Effect_DrawRing_8006FA70 reads it (RingEffectLocal's draw fields and its matrix).
 void Effect_DrawRing_8006FA70(RingEffect *t) {
+    #ifdef APE_NATIVE
+    RingScratch *scr = (RingScratch *)(uintptr_t)psx_scratchpad;
+    #else
     RingScratch *scr = (RingScratch *)0x1F800000;
+    #endif
     s16 cx, cy;
     s32 *oz;
     s32 *sxy;
@@ -418,7 +422,11 @@ ZigzagTemplate D_800B2134_zigzagTemplates[] = { { 3, 6, 64 }, { 3, 6, 64 } };
 static inline u32 mk(u32 a, u32 b) { return a | b; }
 
 void Effect_UpdateChunks_800705C0(void) {
+    #ifdef APE_NATIVE
+    ChunkScratch *scr = (ChunkScratch *)(uintptr_t)psx_scratchpad;
+    #else
     ChunkScratch *scr = (ChunkScratch *)0x1F800000;
+    #endif
     VECTOR sc;
     Chunk *e;
     PolyGT3 *p;

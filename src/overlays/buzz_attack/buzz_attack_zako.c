@@ -104,7 +104,11 @@ void ZakoAI_Type59to5E_Update_8013D770(Zako *obj) {
         v.vx = obj->posX + s;
         v.vy = obj->posY;
         v.vz = obj->posZ + c;
+        #ifdef APE_NATIVE
+        Shadow_Draw_8001F624((s32 *)&v, Ground_GetHeight_80043420(v.vx, v.vy, v.vz), 100, *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC));
+        #else
         Shadow_Draw_8001F624((s32 *)&v, Ground_GetHeight_80043420(v.vx, v.vy, v.vz), 100, *(s32 *)0x1F8003FC);
+        #endif
     }
 }
 

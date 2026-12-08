@@ -10,6 +10,10 @@
 #import <Metal/Metal.h>
 #import <MetalKit/MetalKit.h>
 #include <unistd.h>
+#include <string.h>
+#include <stdio.h>
+#include <signal.h>
+#include <execinfo.h>
 
 /* C API from the port. */
 #include "native/psx_mem.h"
@@ -28,6 +32,8 @@
 #include "native/mach_time_ns.h"
 #include "native/perf_signpost.h"
 #include "metal_renderer.h"
+#include "gpu_decode.h"
+#include "gpu_types.h"
 #include "vram.h"
 
 /* From generated dispatch.cpp */
@@ -53,7 +59,51 @@ extern void hal_pad_write_vpad(void);
 /* GameController integration (T41). */
 #include "input_gc.h"
 
+/* DrawOTag callback registration (psyq_stubs). */
+extern void hal_set_drawotag_callback(void (*cb)(uint32_t *ot));
+/* DrawEnv callback registration (psyq_stubs). */
+extern void hal_set_drawenv_callback(void (*cb)(const void *env));
+/* DrawEnv/DispEnv accessors (psyq_stubs). */
+extern void hal_get_drawenv_clear(int *isbg, int *r, int *g, int *b,
+                                  int *cx, int *cy, int *cw, int *ch);
+extern void hal_get_dispenv_rect(int *dx, int *dy, int *dw, int *dh);
+
+static void crash_handler(int sig) {
+    void *bt[32];
+    int n = backtrace(bt, 32);
+    fprintf(stderr, "\n=== CRASH: signal %d ===\n", sig);
+    backtrace_symbols_fd(bt, n, STDERR_FILENO);
+    _exit(128 + sig);
+}
+
+__attribute__((constructor)) static void install_crash_handler(void) {
+    signal(SIGSEGV, crash_handler);
+    signal(SIGBUS, crash_handler);
+    signal(SIGABRT, crash_handler);
+}
+
 static __weak GameViewController *s_activeVC = nil;
+static GpuDrawEnv s_drawEnv;
+
+static void mac_drawenv_callback(const void *env) {
+    const uint8_t *p = (const uint8_t *)env;
+    int16_t clip_x, clip_y, clip_w, clip_h;
+    memcpy(&clip_x, p + 0, 2);
+    memcpy(&clip_y, p + 2, 2);
+    memcpy(&clip_w, p + 4, 2);
+    memcpy(&clip_h, p + 6, 2);
+    s_drawEnv.draw_x1 = clip_x;
+    s_drawEnv.draw_y1 = clip_y;
+    s_drawEnv.draw_x2 = clip_x + clip_w;
+    s_drawEnv.draw_y2 = clip_y + clip_h;
+    memcpy(&s_drawEnv.ofs_x, p + 8, 2);
+    memcpy(&s_drawEnv.ofs_y, p + 10, 2);
+    uint8_t isbg = p[24];
+    s_drawEnv.clear = isbg;
+    s_drawEnv.clear_r = p[25];
+    s_drawEnv.clear_g = p[26];
+    s_drawEnv.clear_b = p[27];
+}
 
 @interface GameViewController ()
 - (void)vblankCallback;
@@ -61,12 +111,49 @@ static __weak GameViewController *s_activeVC = nil;
 
 static void mac_game_entry(void *arg) {
     (void)arg;
+    extern uintptr_t _tag24_base, _tag24_lo, _tag24_hi;
+    extern char D_800EC410_game;
+    extern char native_prim_buf;
+    _tag24_base = (uintptr_t)&D_800EC410_game & ~(uintptr_t)0xFFFFFFFF;
+    _tag24_lo = (uintptr_t)&D_800EC410_game;
+    _tag24_hi = (uintptr_t)&native_prim_buf + 2 * 0x30000;
     Game_Main_8005BDE0();
 }
 
 static void mac_vblank_callback(void) {
     GameViewController *vc = s_activeVC;
     if (vc) [vc vblankCallback];
+}
+
+static void mac_gpu_cmd_cb(const GpuCmd *cmd, void *user) {
+    MetalRenderer *r = (MetalRenderer *)user;
+    metal_renderer_submit(r, cmd, &s_drawEnv);
+}
+
+static MetalRenderer *s_renderer = NULL;
+
+static void mac_drawotag_callback(uint32_t *ot) {
+    if (!s_renderer) return;
+
+    /* If isbg is set, synthesize a FILL to clear the draw area before drawing. */
+    {
+        int isbg = 0, cr = 0, cg = 0, cb = 0, cx = 0, cy = 0, cw = 0, ch = 0;
+        hal_get_drawenv_clear(&isbg, &cr, &cg, &cb, &cx, &cy, &cw, &ch);
+        if (isbg && s_renderer) {
+            GpuCmd fill = {0};
+            fill.kind = GPU_CMD_FILL;
+            fill.v[0].r = cr;
+            fill.v[0].g = cg;
+            fill.v[0].b = cb;
+            fill.v[0].x = cx;
+            fill.v[0].y = cy;
+            fill.rect_w = cw;
+            fill.rect_h = ch;
+            metal_renderer_submit(s_renderer, &fill, &s_drawEnv);
+        }
+
+    }
+    gpu_walk_ot(ot, &s_drawEnv, mac_gpu_cmd_cb, s_renderer);
 }
 
 static void mac_rumble_cb(const InputRumble *rumble, void *user) {
@@ -80,6 +167,7 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     id<MTLCommandQueue> _queue;
     MetalRenderer *_renderer;
     BOOL _gameRunning;
+    NSTimer *_drawTimer;
 }
 
 - (void)loadView {
@@ -88,9 +176,21 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     _mtkView.delegate = self;
     _mtkView.preferredFramesPerSecond = 50; /* PAL */
     _mtkView.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
+    _mtkView.paused = YES;
+    _mtkView.enableSetNeedsDisplay = NO;
     self.view = _mtkView;
 
     _queue = [_device newCommandQueue];
+
+    _drawTimer = [NSTimer scheduledTimerWithTimeInterval:1.0/50.0
+                                                 target:self
+                                               selector:@selector(timerDraw:)
+                                               userInfo:nil
+                                                repeats:YES];
+}
+
+- (void)timerDraw:(NSTimer *)timer {
+    [self drawInMTKView:_mtkView];
 }
 
 - (void)loadDiscAtPath:(NSString *)path {
@@ -113,6 +213,7 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
         NSLog(@"ApeEscape: failed to init arena");
         return;
     }
+    psx_arena_fixup_scratchpad_globals();
 
     /* Load EXE from disc. */
     CdlFILE_h cdfile;
@@ -169,10 +270,15 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     perf_signpost_init();
     frame_pacer_init(50);
 
-    /* Create Metal renderer. */
+    /* Create Metal renderer and wire DrawOTag to feed it. */
     _renderer = metal_renderer_create(_device);
     if (_renderer) {
+        metal_renderer_set_queue(_renderer, _queue);
         metal_renderer_upload_vram_full(_renderer);
+        s_renderer = _renderer;
+        memset(&s_drawEnv, 0, sizeof(s_drawEnv));
+        hal_set_drawotag_callback(mac_drawotag_callback);
+        hal_set_drawenv_callback(mac_drawenv_callback);
     }
 
     _gameRunning = YES;
@@ -185,21 +291,31 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
 
     NSLog(@"ApeEscape: game thread started");
 
-    while (!rt_finished()) {
-        uint64_t now = mach_time_ns();
-        FramePacerResult r = frame_pacer_advance(now);
-        for (int i = 0; i < r.vblanks_to_step; i++) {
-            rt_step_vblank();
-            if (rt_finished()) break;
+    /* Run the frame pacer on a background queue so the main thread's
+     * run loop stays free for the NSTimer that drives drawInMTKView. */
+    __weak GameViewController *weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+        while (!rt_finished()) {
+            uint64_t now = mach_time_ns();
+            FramePacerResult r = frame_pacer_advance(now);
+            for (int i = 0; i < r.vblanks_to_step; i++) {
+                rt_step_vblank();
+                if (rt_finished()) break;
+            }
+            if (r.vblanks_to_step == 0) {
+                usleep(1000);
+            }
         }
-        if (r.vblanks_to_step == 0) {
-            usleep(1000);
-        }
-    }
 
-    NSLog(@"ApeEscape: game finished");
-    _gameRunning = NO;
-    s_activeVC = nil;
+        NSLog(@"ApeEscape: game finished");
+        dispatch_async(dispatch_get_main_queue(), ^{
+            GameViewController *vc = weakSelf;
+            if (vc) {
+                vc->_gameRunning = NO;
+            }
+            s_activeVC = nil;
+        });
+    });
 }
 
 - (void)vblankCallback {
@@ -215,6 +331,12 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
     /* Upload dirty VRAM regions to Metal texture. */
     if (_renderer) {
         metal_renderer_upload_vram_full(_renderer);
+
+        /* Sync display rect from DispEnv. */
+        int dx = 0, dy = 0, dw = 0, dh = 0;
+        hal_get_dispenv_rect(&dx, &dy, &dw, &dh);
+        if (dw > 0 && dh > 0)
+            metal_renderer_set_display_rect(_renderer, dx, dy, dw, dh);
     }
 
     hal_fire_vsync();
@@ -227,30 +349,28 @@ static void mac_rumble_cb(const InputRumble *rumble, void *user) {
 }
 
 - (void)drawInMTKView:(MTKView *)view {
-    if (!_renderer) return;
-
-    /* Flush any pending draws to the render target. */
-    metal_renderer_flush(_renderer);
-    metal_renderer_post_process(_renderer);
-
-    /* Present: blit the display texture to the drawable. */
     id<CAMetalDrawable> drawable = view.currentDrawable;
     if (!drawable) return;
 
     id<MTLCommandBuffer> cmdBuf = [_queue commandBuffer];
-    id<MTLTexture> rt = (__bridge id<MTLTexture>)metal_renderer_display_texture(_renderer);
 
-    /* Simple full-texture blit (TODO: crop to display area, aspect correct). */
-    id<MTLBlitCommandEncoder> blit = [cmdBuf blitCommandEncoder];
-    [blit copyFromTexture:rt
-              sourceSlice:0 sourceLevel:0
-             sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(MIN(rt.width, drawable.texture.width),
-                                      MIN(rt.height, drawable.texture.height), 1)
-                toTexture:drawable.texture
-         destinationSlice:0 destinationLevel:0
-        destinationOrigin:MTLOriginMake(0, 0, 0)];
-    [blit endEncoding];
+    /* Flush any pending game draws into the shared queue's command buffer. */
+    if (_renderer && metal_renderer_pending_batches(_renderer) > 0)
+        metal_renderer_flush_to_cmdbuf(_renderer, cmdBuf);
+
+    id<MTLTexture> rt = _renderer ? (__bridge id<MTLTexture>)metal_renderer_display_texture(_renderer) : nil;
+
+    if (rt) {
+        metal_renderer_present(_renderer, cmdBuf, drawable.texture);
+    } else {
+        MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+        rpd.colorAttachments[0].texture = drawable.texture;
+        rpd.colorAttachments[0].loadAction = MTLLoadActionClear;
+        rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+        rpd.colorAttachments[0].clearColor = MTLClearColorMake(0.1, 0.1, 0.4, 1.0);
+        id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
+        [enc endEncoding];
+    }
 
     [cmdBuf presentDrawable:drawable];
     [cmdBuf commit];

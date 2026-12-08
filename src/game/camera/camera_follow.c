@@ -38,18 +38,28 @@ s16 Ground_GetHeight_80043420(s32 x, s32 y, s32 z);
 // RotTransPers(SVECTOR *v0, s32 *sxy, s32 *p, s32 *flag)): the shipped code in this file needs it.
 extern s32 RotTransPers(SVECTOR *, void *, s32 *, s32 *);
 
+#ifdef APE_NATIVE
+#undef D_800E5538_padHeld
+#define D_800E5538_padHeld D_800E53E0_pad
+#else
 // Declared as `Pad D_800E5538_padHeld` (pad.h declares `s32 D_800E5538_padHeld`): the shipped code in this file needs
 // it.
 extern Pad D_800E5538_padHeld;
+#endif
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern u32 D_800E5560_padLeftMag;
+#endif
+#ifndef APE_NATIVE
 extern u16 D_800E6996_camCurType;
-// marker size counter: & 0x1F triangle wave in player states 0x82-0x84 / 0x86 (mode 2, either view), else reset to 0x13
+#endif
 u8 D_800B8D70_aimMarkerTimer;
+#ifndef APE_NATIVE
 extern struct CameraActor *D_800E6998_camCur;
 extern u8 D_800E69D2_camForceFollow;
+#endif
 extern VehicleCamFn D_80141390_specterFactoryTankCams[];
 extern VehicleCamFn D_8014440C_tvTowerTankCams[];
 
@@ -183,7 +193,11 @@ typedef struct FollowInitView {
 void Camera_TrackFocus_80048DF0(CameraActor *cam) {
     FollowScratch *sc;
 
+    #ifdef APE_NATIVE
+    sc = (FollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (FollowScratch *)0x1F800000;
+    #endif
     cam->behindYaw = Math_AngleXZ_80046360(-(s16)sc->focusDirX, -(s16)sc->focusDirZ);
     cam->yawDiff = (cam->yaw - cam->behindYaw + 0x1000) % 0x1000;
     if (cam->yawDiff > 0x800) {
@@ -216,7 +230,11 @@ void Camera_KeepEyeAboveGround_80048F8C(CameraActor *cam) {
     s32 ground;
     s32 top;
 
+    #ifdef APE_NATIVE
+    sc = (FollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (FollowScratch *)0x1F800000;
+    #endif
     dir.x = sc->posX - cam->eye.vx;
     dir.y = cam->eye.vy;
     dir.z = sc->posZ - cam->eye.vz;
@@ -242,7 +260,11 @@ void Camera_ProbeGroundBlock_8004908C(CameraActor *cam, s32 restoreYaw) {
     s16 h1;
     s16 h2;
 
+    #ifdef APE_NATIVE
+    sc = (EyeTargetScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (EyeTargetScratch *)0x1F800000;
+    #endif
     dir.vx = sc->eyeTargetX - cam->eye.vx;
     dir.vy = 0;
     dir.vz = sc->eyeTargetZ - cam->eye.vz;
@@ -288,7 +310,11 @@ void Camera_ReadDpad_8004925C(CameraActor *cam) {
     s16 limit;
     u16 *scratch;
 
+    #ifdef APE_NATIVE
+    scratch = (u16 *)(uintptr_t)psx_scratchpad;
+    #else
     scratch = (u16 *)0x1F800000;
+    #endif
     stickX = 0;
     stickY = 0;
 
@@ -385,7 +411,11 @@ void Camera_ResetFollowToEye_80049534(void) {
 }
 
 void Camera_FollowStep_80049614(CameraActor *cam, s32 mode) {
+    #ifdef APE_NATIVE
+    FollowScratch *sc = (FollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FollowScratch *sc = (FollowScratch *)0x1F800000;
+    #endif
     SVECTOR v;
     SVECTOR n;
     SVECTOR s;
@@ -839,7 +869,11 @@ void Camera_AimAtRCCar_8004AA44(void) {
 }
 
 void Camera_FollowAimRCCar_8004AA78(CameraActor *a) {
+    #ifdef APE_NATIVE
+    FollowScratch *sp = (FollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FollowScratch *sp = (FollowScratch *)0x1F800000;
+    #endif
     SVECTOR v;
     ScreenPos o;
     s16 x;
@@ -914,7 +948,11 @@ void Camera_FollowAimRCCar_8004AA78(CameraActor *a) {
 
 void Camera_FirstPerson_8004ACA4(CameraActor *actor) {
     MATRIX mat;
+    #ifdef APE_NATIVE
+    FollowScratch *sp = (FollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FollowScratch *sp = (FollowScratch *)0x1F800000;
+    #endif
     s32 yOfs;
     s32 angle;
     s32 rot;
@@ -1017,7 +1055,11 @@ void Camera_FirstPerson_8004ACA4(CameraActor *actor) {
 // scratchpad[1], and the sprite is drawn at half size at a point ahead of Spike and 0x80 above his feet, with
 // a short line at the ground below it.
 void Slingshot_AimMarker_8004AF98(CameraActor *o) {
+    #ifdef APE_NATIVE
+    s16 *scr = (s16 *)(uintptr_t)psx_scratchpad;
+    #else
     s16 *scr = (s16 *)0x1F800000;
+    #endif
     SVECTOR v;
     AimScreenPos out;
     s32 sx;
@@ -1242,7 +1284,11 @@ void Camera_CallVehicleHook_8004B5B0(int idx, int arg, VehicleCamFn *tbl) {
 
 // Follow camera while Spike rides the boat (playerMode 3, kind-2 vehicle): orbits him at dist -> 0x464, d-pad left/right or his facing turn it, up/down raise/lower; eases with Camera_EaseAt(8,8,8) / Camera_EaseEye(5,8,5)
 void Camera_FollowBoat_8004B61C(CameraActor *cam) {
+    #ifdef APE_NATIVE
+    BoatScratch *sp = (BoatScratch *)(uintptr_t)psx_scratchpad;
+    #else
     BoatScratch *sp = (BoatScratch *)0x1F800000;
+    #endif
 
     sp->focusX = D_800EC2A0_player.posX;
     sp->focusY = D_800EC2A0_player.posY - 0x80;

@@ -199,7 +199,9 @@ SVECTOR D_801426F0_leafQuadVert3 = { 22, 0, 22, 0 };
 s32 D_80143160_type4EPartHits;
 s32 D_80143164_type4EAttackSide;
 s32 D_80143168_type4EHitCooldown;
+#ifndef APE_NATIVE
 extern s32 D_800EC2D8_playerMoveZ;
+#endif
 VECTOR D_80143170_type52Collider;
 extern Type52FindFreeBoltEntry D_801431B0_type52Bolts[];
 ChunkParams D_801426F8_type2EChunks[1] = { { 20, 63, 31, 220, 0x3AF8, 14, 1077936352 } };
@@ -746,7 +748,11 @@ void ZakoAI_Type4E_SpawnLeafBurst_8013E068(SVECTOR *pos, s16 limit) {
 // reading active, clears active once an entry's y passes its limit, and draws each entry still above its limit that is on screen as a POLY_FT4.
 void ZakoAI_Type4E_DrawLeaves_8013E1E0(void) {
     MATRIX m;
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     Leaf *p;
     PolyFT4Words *prim;
     u32 *ot;
@@ -2206,8 +2212,16 @@ void JungleRiver_BoatRiddenUpdate_8014186C(void) {
     D_800EC2A0_player.stateFlags = PLAYER_SIGHT_RUN;
 
     if ((D_800EC2A0_player.area >> 12) == 1) {
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterBoxY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y;
+        #else
         D_800EC2A0_player.waterBoxY = ((HwBlk *)0x1F8003D4)->y;
+        #endif
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y - ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->sizeY;
+        #else
         D_800EC2A0_player.waterY = ((HwBlk *)0x1F8003D4)->y - ((HwBlk *)0x1F8003D4)->sizeY;
+        #endif
         if (D_800EC2A0_player.posY - D_800EC2A0_player.waterY > 0x20) {
             D_800EC2A0_player.accelY -= 0x3000;
         } else if (D_800EC2A0_player.moveY < 0) {
@@ -2443,7 +2457,11 @@ void JungleRiver_BoatIdleUpdate_801423AC(void) {
 
     if (((Room_AreaAt_80079858(p->posX, p->posY, p->posZ) & 0xFFFF) >> 12) == 1) {
         y = p->posY;
+        #ifdef APE_NATIVE
+        lim = (s16)((SpadCam *)((uintptr_t)psx_scratchpad + 0x3D4))->y - ((SpadCam *)((uintptr_t)psx_scratchpad + 0x3D4))->sizeY;
+        #else
         lim = (s16)((SpadCam *)0x1F8003D4)->y - ((SpadCam *)0x1F8003D4)->sizeY;
+        #endif
         p->posY = ((y - lim) < 0x21) ? (lim + 0x20) : (y - 0xC);
         p->savedX = p->posX;
         p->savedY = p->posY;

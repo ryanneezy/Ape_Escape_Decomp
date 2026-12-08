@@ -108,7 +108,11 @@ s32 GreatWall_CountGrowApply_801404B0(RoomObj *obj, Mechanism *ctl);
 
 // Camera motion hook through D_800AF220_camMotionHooks[1/4/5/6/10/12]; the same address is a different function in other overlays (e.g. PrimitiveBeach_CameraHook_8013D000).
 void GreatWall_CameraArcHook_8013D000(s32 cam) {
+    #ifdef APE_NATIVE
+    SPad *sp = (SPad *)(uintptr_t)psx_scratchpad;
+    #else
     SPad *sp = (SPad *)0x1F800000;
+    #endif
     u16 aim[3];
     s32 angle;
     s32 ofs;
@@ -143,7 +147,11 @@ void GreatWall_CameraArcHook_8013D000(s32 cam) {
 }
 
 void GreatWall_CameraSideHook_8013D20C(MyActor *cam) {
+    #ifdef APE_NATIVE
+    SVECTOR *sp = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     SVECTOR *sp = (SVECTOR *)0x1F800000;
+    #endif
     SVECTOR pos;
     SVECTOR dir;
     MATRIX mtx;

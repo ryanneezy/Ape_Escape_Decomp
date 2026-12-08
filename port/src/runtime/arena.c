@@ -11,6 +11,7 @@
 #endif
 
 uint8_t *psx_arena;
+uint8_t *psx_scratchpad;
 
 #ifndef NDEBUG
 static void *guard_alloc;
@@ -31,7 +32,6 @@ int psx_arena_init(void) {
     size_t arena_sz = (PSX_ARENA_SIZE + page - 1) & ~(page - 1);
 
 #ifndef NDEBUG
-    /* Guard pages before and after the arena to catch out-of-bounds access. */
     size_t total = page + arena_sz + page;
     void *base = mmap(NULL, total, PROT_READ | PROT_WRITE,
                       MAP_ANON | MAP_PRIVATE, -1, 0);
@@ -49,6 +49,8 @@ int psx_arena_init(void) {
     psx_arena = (uint8_t *)p;
 #endif
 
+    psx_scratchpad = psx_arena + PSX_ARENA_SCRATCH_OFF;
+
     return 0;
 }
 
@@ -62,11 +64,16 @@ void psx_arena_free(void) {
     free(psx_arena);
 #endif
     psx_arena = NULL;
+    psx_scratchpad = NULL;
 }
 
 void psx_bad_address(psx_addr_t a, const char *what) {
     fprintf(stderr, "PSX address fault: %s (address 0x%08X)\n", what, (unsigned)a);
     abort();
+}
+
+__attribute__((weak)) void psx_arena_fixup_scratchpad_globals(void) {
+    /* weak no-op; ape_core provides the real version that patches game globals */
 }
 
 /* Placeholder until T12 generates the real table. */

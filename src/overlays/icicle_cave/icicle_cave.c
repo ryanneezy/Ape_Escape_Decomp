@@ -1511,7 +1511,11 @@ s32 Mechanism_DripsUpdate_80140124(void) {
     s16 x0;
     s16 y0;
 
+    #ifdef APE_NATIVE
+    scr = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (Scr *)0x1F800000;
+    #endif
 
     if (D_801426E8_dripCount == 0) {
         return 0;
@@ -1803,8 +1807,16 @@ void IcicleCave_BoatRidden_80140AFC(void) {
     D_800EC2A0_player.stateFlags = PLAYER_SIGHT_RUN;
 
     if ((D_800EC2A0_player.area >> 12) == 1) {
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterBoxY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y;
+        #else
         D_800EC2A0_player.waterBoxY = ((HwBlk *)0x1F8003D4)->y;
+        #endif
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y - ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->sizeY;
+        #else
         D_800EC2A0_player.waterY = ((HwBlk *)0x1F8003D4)->y - ((HwBlk *)0x1F8003D4)->sizeY;
+        #endif
         if (D_800EC2A0_player.posY - D_800EC2A0_player.waterY > 0x20) {
             D_800EC2A0_player.accelY -= 0x3000;
         } else if (D_800EC2A0_player.moveY < 0) {
@@ -2039,7 +2051,11 @@ void IcicleCave_BoatIdle_8014163C(void) {
 
     if (((Room_AreaAt_80079858(obj->posX, obj->posY, obj->posZ) & 0xFFFF) >> 12) == 1) {
         y = obj->posY;
+        #ifdef APE_NATIVE
+        base = (s16) ((BoatIdleHwBlk *) ((uintptr_t)psx_scratchpad + 0x3D4))->y - ((BoatIdleHwBlk *) ((uintptr_t)psx_scratchpad + 0x3D4))->sizeY;
+        #else
         base = (s16) ((BoatIdleHwBlk *) 0x1F8003D4)->y - ((BoatIdleHwBlk *) 0x1F8003D4)->sizeY;
+        #endif
         if ((y - base) > 0x20) {
             obj->posY = y - 0xC;
         } else {

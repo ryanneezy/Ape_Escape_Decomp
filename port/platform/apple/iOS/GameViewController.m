@@ -12,6 +12,8 @@
 #import <MetalKit/MetalKit.h>
 #import <AVFoundation/AVFoundation.h>
 #include <unistd.h>
+#include <string.h>
+#include <stdio.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 /* C API from the port. */
@@ -31,6 +33,7 @@
 #include "native/perf_signpost.h"
 #include "native/mach_time_ns.h"
 #include "metal_renderer.h"
+#include "gpu_decode.h"
 #include "vram.h"
 
 extern void dispatch_set_overlay(int id);
@@ -50,7 +53,13 @@ extern void hal_pad_write_vpad(void);
 #include "input_gc.h"
 #import "TouchHUD.h"
 
+extern void hal_set_drawotag_callback(void (*cb)(uint32_t *ot));
+extern void hal_set_drawenv_callback(void (*cb)(const void *env));
+extern void hal_set_dispenv_callback(void (*cb)(const void *env));
+
 static __weak GameViewController *s_activeVC = nil;
+static GpuDrawEnv s_drawEnv;
+static int16_t s_dispX, s_dispY, s_dispW = 320, s_dispH = 240;
 
 @interface GameViewController () <UIDocumentPickerDelegate>
 - (void)vblankCallback;
@@ -66,15 +75,99 @@ static void ios_vblank_callback(void) {
     if (vc) [vc vblankCallback];
 }
 
+static void ios_gpu_cmd_cb(const GpuCmd *cmd, void *user) {
+    MetalRenderer *r = (MetalRenderer *)user;
+    metal_renderer_submit(r, cmd, &s_drawEnv);
+}
+
+static MetalRenderer *s_renderer = NULL;
+
+static void ios_drawotag_callback(uint32_t *ot) {
+    if (!s_renderer) return;
+    if (s_drawEnv.clear) {
+        GpuCmd clr;
+        memset(&clr, 0, sizeof(clr));
+        clr.kind = GPU_CMD_RECT;
+        clr.n_verts = 1;
+        clr.v[0].x = s_drawEnv.draw_x1;
+        clr.v[0].y = s_drawEnv.draw_y1;
+        clr.v[0].r = s_drawEnv.clear_r;
+        clr.v[0].g = s_drawEnv.clear_g;
+        clr.v[0].b = s_drawEnv.clear_b;
+        clr.rect_w = s_drawEnv.draw_x2 - s_drawEnv.draw_x1;
+        clr.rect_h = s_drawEnv.draw_y2 - s_drawEnv.draw_y1;
+        metal_renderer_submit(s_renderer, &clr, &s_drawEnv);
+    }
+    gpu_walk_ot(ot, &s_drawEnv, ios_gpu_cmd_cb, s_renderer);
+}
+
+/* Sync the game's DRAWENV to the Metal renderer's GpuDrawEnv.
+ * DRAWENV layout (from libgpu.h):
+ *   offset 0:  clip RECT (x,y,w,h as s16)  — 8 bytes
+ *   offset 8:  ofs[2] (s16)                 — 4 bytes
+ *   offset 12: tw RECT                      — 8 bytes
+ *   offset 20: tpage (u16)                  — 2 bytes
+ *   offset 22: dtd (u8), dfe (u8), isbg (u8), r0 (u8), g0 (u8), b0 (u8) */
+static void ios_drawenv_callback(const void *env) {
+    const uint8_t *p = (const uint8_t *)env;
+    int16_t clip_x, clip_y, clip_w, clip_h;
+    memcpy(&clip_x, p + 0, 2);
+    memcpy(&clip_y, p + 2, 2);
+    memcpy(&clip_w, p + 4, 2);
+    memcpy(&clip_h, p + 6, 2);
+    s_drawEnv.draw_x1 = clip_x;
+    s_drawEnv.draw_y1 = clip_y;
+    s_drawEnv.draw_x2 = clip_x + clip_w;
+    s_drawEnv.draw_y2 = clip_y + clip_h;
+    memcpy(&s_drawEnv.ofs_x, p + 8, 2);
+    memcpy(&s_drawEnv.ofs_y, p + 10, 2);
+    uint8_t isbg = p[24];
+    s_drawEnv.clear = isbg;
+    s_drawEnv.clear_r = p[25];
+    s_drawEnv.clear_g = p[26];
+    s_drawEnv.clear_b = p[27];
+}
+
+static void ios_dispenv_callback(const void *env) {
+    const uint8_t *p = (const uint8_t *)env;
+    int16_t disp_x, disp_y, disp_w, disp_h;
+    memcpy(&disp_x, p + 0, 2);
+    memcpy(&disp_y, p + 2, 2);
+    memcpy(&disp_w, p + 4, 2);
+    memcpy(&disp_h, p + 6, 2);
+    s_dispX = disp_x;
+    s_dispY = disp_y;
+    if (disp_w > 0) s_dispW = disp_w;
+    if (disp_h > 0) s_dispH = disp_h;
+}
+
 static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     (void)user;
     gc_input_set_rumble(rumble->small_motor, rumble->big_motor);
 }
 
+/* Inline blit shader: fullscreen triangle that samples the display texture, aspect-fitted. */
+static NSString *const kBlitShaderSrc = @""
+"#include <metal_stdlib>\n"
+"using namespace metal;\n"
+"struct V { float4 pos [[position]]; float2 uv; };\n"
+"vertex V blit_vs(uint vid [[vertex_id]], constant float4 &crop [[buffer(0)]]) {\n"
+"    float2 p = float2((vid == 1) ? 2.0 : 0.0, (vid == 2) ? 2.0 : 0.0);\n"
+"    V o;\n"
+"    o.pos = float4(p * 2.0 - 1.0, 0.0, 1.0);\n"
+"    o.uv = float2(crop.x + p.x * crop.z, crop.y + (1.0 - p.y) * crop.w);\n"
+"    return o;\n"
+"}\n"
+"fragment float4 blit_fs(V in [[stage_in]], texture2d<float> tex [[texture(0)]]) {\n"
+"    constexpr sampler s(filter::linear);\n"
+"    return tex.sample(s, in.uv);\n"
+"}\n";
+
 @implementation GameViewController {
     MTKView *_mtkView;
     id<MTLDevice> _device;
     id<MTLCommandQueue> _queue;
+    id<MTLRenderPipelineState> _blitPipeline;
     MetalRenderer *_renderer;
     BOOL _gameRunning;
     BOOL _paused;
@@ -94,6 +187,19 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     [self.view addSubview:_mtkView];
 
     _queue = [_device newCommandQueue];
+
+    /* Build blit pipeline for scaled display. */
+    {
+        NSError *err = nil;
+        id<MTLLibrary> lib = [_device newLibraryWithSource:kBlitShaderSrc options:nil error:&err];
+        if (!lib) NSLog(@"ApeEscape: blit shader error: %@", err);
+        MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
+        pd.vertexFunction = [lib newFunctionWithName:@"blit_vs"];
+        pd.fragmentFunction = [lib newFunctionWithName:@"blit_fs"];
+        pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+        _blitPipeline = [_device newRenderPipelineStateWithDescriptor:pd error:&err];
+        if (!_blitPipeline) NSLog(@"ApeEscape: blit pipeline error: %@", err);
+    }
 
     /* ProMotion: request up to 120 Hz if available. */
     if (@available(iOS 15.0, *)) {
@@ -120,7 +226,40 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     _touchHUD = [[TouchHUD alloc] initWithFrame:self.view.bounds];
     _touchHUD.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:_touchHUD];
-    [_touchHUD updateVisibilityForController:gc_input_has_controller()];
+    _touchHUD.hidden = YES; /* Hidden until game starts; button needs taps. */
+
+    /* Auto-detect disc image: search Documents, then app container root. */
+    {
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSString *docsDir = [NSSearchPathForDirectoriesInDomains(
+            NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
+        /* Ensure Documents directory exists. */
+        [fm createDirectoryAtPath:docsDir withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *containerRoot = [docsDir stringByDeletingLastPathComponent];
+
+        NSString *tmpDir = NSTemporaryDirectory();
+        NSString *libDir = [containerRoot stringByAppendingPathComponent:@"Library"];
+        NSArray *searchDirs = @[docsDir, tmpDir, libDir, containerRoot];
+        NSString *foundDisc = nil;
+        for (NSString *dir in searchDirs) {
+            NSArray *files = [fm contentsOfDirectoryAtPath:dir error:nil];
+            NSLog(@"ApeEscape: searching %@ (%lu items)", dir, (unsigned long)files.count);
+            for (NSString *f in files) {
+                if ([[f pathExtension] caseInsensitiveCompare:@"cue"] == NSOrderedSame) {
+                    foundDisc = [dir stringByAppendingPathComponent:f];
+                    break;
+                }
+            }
+            if (foundDisc) break;
+        }
+        if (foundDisc) {
+            NSLog(@"ApeEscape: auto-detected disc: %@", foundDisc);
+            _loadButton.hidden = YES;
+            [self loadDiscAtPath:foundDisc];
+        } else {
+            NSLog(@"ApeEscape: no disc found, showing picker");
+        }
+    }
 
     /* Lifecycle notifications. */
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(didPause)
@@ -203,8 +342,12 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
 
 /* ---- Game startup ---- */
 
+static BOOL s_gameStartedGlobally = NO;
+
 - (void)loadDiscAtPath:(NSString *)path {
     if (_gameRunning) return;
+    if (s_gameStartedGlobally) return;
+    s_gameStartedGlobally = YES;
 
     _loadButton.hidden = YES;
 
@@ -225,6 +368,7 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
         NSLog(@"ApeEscape: failed to init arena");
         return;
     }
+    psx_arena_fixup_scratchpad_globals();
 
     CdlFILE_h cdfile;
     memset(&cdfile, 0, sizeof(cdfile));
@@ -281,11 +425,42 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
 
     _renderer = metal_renderer_create(_device);
     if (_renderer) {
+        metal_renderer_set_queue(_renderer, _queue);
         metal_renderer_upload_vram_full(_renderer);
+
+        /* Clear the render target to black so the first blit frames aren't
+           undefined/pink before the game thread starts drawing. */
+        {
+            id<MTLTexture> initRT = (__bridge id<MTLTexture>)metal_renderer_display_texture(_renderer);
+            if (initRT) {
+                id<MTLCommandBuffer> initCB = [_queue commandBuffer];
+                MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+                rpd.colorAttachments[0].texture = initRT;
+                rpd.colorAttachments[0].loadAction = MTLLoadActionClear;
+                rpd.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+                rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                id<MTLRenderCommandEncoder> enc = [initCB renderCommandEncoderWithDescriptor:rpd];
+                [enc endEncoding];
+                [initCB commit];
+                [initCB waitUntilCompleted];
+            }
+        }
+
+        s_renderer = _renderer;
+        memset(&s_drawEnv, 0, sizeof(s_drawEnv));
+        hal_set_drawotag_callback(ios_drawotag_callback);
+        hal_set_drawenv_callback(ios_drawenv_callback);
+        hal_set_dispenv_callback(ios_dispenv_callback);
     }
 
     _gameRunning = YES;
     s_activeVC = self;
+
+    /* Show touch controls now that game is starting. */
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self->_touchHUD.hidden = NO;
+        [self->_touchHUD updateVisibilityForController:gc_input_has_controller()];
+    });
 
     rt_set_vblank_callback(ios_vblank_callback);
     rt_start(ios_game_entry, NULL);
@@ -372,28 +547,63 @@ static void ios_rumble_cb(const InputRumble *rumble, void *user) {
     (void)size;
 }
 
+static void submit_test_rect_ios(MetalRenderer *r, GpuDrawEnv *env,
+                                 int16_t x, int16_t y, int16_t w, int16_t h,
+                                 uint8_t cr, uint8_t cg, uint8_t cb) {
+    GpuCmd cmd;
+    memset(&cmd, 0, sizeof(cmd));
+    cmd.kind = GPU_CMD_RECT;
+    cmd.n_verts = 1;
+    cmd.v[0].x = x;
+    cmd.v[0].y = y;
+    cmd.v[0].r = cr;
+    cmd.v[0].g = cg;
+    cmd.v[0].b = cb;
+    cmd.rect_w = w;
+    cmd.rect_h = h;
+    metal_renderer_submit(r, &cmd, env);
+}
+
 - (void)drawInMTKView:(MTKView *)view {
     if (!_renderer) return;
 
-    metal_renderer_flush(_renderer);
-    metal_renderer_post_process(_renderer);
-
     id<CAMetalDrawable> drawable = view.currentDrawable;
-    if (!drawable) return;
+    if (!drawable || !_blitPipeline) return;
+
+    id<MTLTexture> rt = (__bridge id<MTLTexture>)metal_renderer_display_texture(_renderer);
+    if (!rt) return;
 
     id<MTLCommandBuffer> cmdBuf = [_queue commandBuffer];
-    id<MTLTexture> rt = (__bridge id<MTLTexture>)metal_renderer_display_texture(_renderer);
 
-    id<MTLBlitCommandEncoder> blit = [cmdBuf blitCommandEncoder];
-    [blit copyFromTexture:rt
-              sourceSlice:0 sourceLevel:0
-             sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(MIN(rt.width, drawable.texture.width),
-                                      MIN(rt.height, drawable.texture.height), 1)
-                toTexture:drawable.texture
-         destinationSlice:0 destinationLevel:0
-        destinationOrigin:MTLOriginMake(0, 0, 0)];
-    [blit endEncoding];
+    /* Flush any pending game-thread vertices into the render target.
+       Doing this on the main thread in the same CB ensures the render
+       completes before the blit reads the texture. */
+    /* Flush game-thread vertices (clear rect + primitives) into the render
+       target.  Uses MTLLoadActionLoad to preserve the other double-buffer
+       half that the blit is about to read. */
+    metal_renderer_flush_to_cmdbuf(_renderer, cmdBuf);
+
+    /* Blit the render target to the drawable with UV crop. */
+    float dispW = (float)s_dispW;
+    float dispH = (float)s_dispH;
+    float uvX = (float)s_dispX / (float)rt.width;
+    float uvY = (float)s_dispY / (float)rt.height;
+    float uvW = dispW / (float)rt.width;
+    float uvH = dispH / (float)rt.height;
+    simd_float4 crop = {uvX, uvY, uvW, uvH};
+
+    MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+    rpd.colorAttachments[0].texture = drawable.texture;
+    rpd.colorAttachments[0].loadAction = MTLLoadActionClear;
+    rpd.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+    id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
+    [enc setRenderPipelineState:_blitPipeline];
+    [enc setVertexBytes:&crop length:sizeof(crop) atIndex:0];
+    [enc setFragmentTexture:rt atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
 
     [cmdBuf presentDrawable:drawable];
     [cmdBuf commit];

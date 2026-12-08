@@ -19,6 +19,11 @@ typedef struct MetalRenderer MetalRenderer;
 #ifdef __OBJC__
 @protocol MTLDevice;
 MetalRenderer *metal_renderer_create(id<MTLDevice> device);
+@protocol MTLCommandQueue;
+void metal_renderer_set_queue(MetalRenderer *r, id<MTLCommandQueue> queue);
+@protocol MTLCommandBuffer;
+void metal_renderer_flush_to_cmdbuf(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf);
+int metal_renderer_pending_batches(MetalRenderer *r);
 #endif
 void metal_renderer_destroy(MetalRenderer *r);
 
@@ -44,6 +49,16 @@ void metal_renderer_post_process(MetalRenderer *r);
 
 /* Get the display texture for presentation (post-processed if CRT is on). */
 void *metal_renderer_display_texture(MetalRenderer *r);
+
+/* Get/set the display area rectangle (from PutDispEnv). */
+void metal_renderer_get_display_rect(MetalRenderer *r, int *x, int *y, int *w, int *h);
+void metal_renderer_set_display_rect(MetalRenderer *r, int x, int y, int w, int h);
+
+/* Present: render the display area scaled to dst texture (the drawable). */
+#ifdef __OBJC__
+void metal_renderer_present(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf,
+                            id<MTLTexture> dst);
+#endif
 
 #ifdef __cplusplus
 }

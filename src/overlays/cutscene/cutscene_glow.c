@@ -68,7 +68,11 @@ void Cutscene_CmdDrawGlow_8013B400(Arg0 *cmd, s16 *args) {
     SetTransMatrix(&m);
     fp = ReadGeomScreen();
     ang = (D_800EC410_game.frame & 0xF) << 8;
+    #ifdef APE_NATIVE
+    sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     sp = (Scratch *)0x1F800000;
+    #endif
     sp->c8 = (rcos(ang) * 48) >> 12;
     sp->cC = (rsin(ang) * 48) >> 12;
     ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot;

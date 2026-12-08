@@ -10,12 +10,25 @@ struct IdleAnim;
 // also reached through absolute aliases (D_800EC2C4_playerPosX = posX, D_800EC2FE_playerState,
 // D_800EC388_playerCookies = cookies, D_800EC392_heldGadget...).
 typedef struct Player {
+#ifdef APE_NATIVE
+    /* Match SkinnedModel layout on 64-bit: 7 pointer fields instead of
+       {s32 model; pad[0xC]; ptr; ptr; uintptr_t}. The struct is cast to
+       SkinnedModel* by Model_GetRootTrans, Model_BuildBoneMats, etc. */
+    void *model;                // 0x00  (SkinnedModel.model)
+    void *colours;              // (SkinnedModel.colours)
+    void *prims;                // (SkinnedModel.prims)
+    void *bones;                // (SkinnedModel.bones)
+    SVECTOR *verts;             // (SkinnedModel.verts)
+    MATRIX *boneMats;           // (SkinnedModel.boneMats)
+    uintptr_t animData;         // (SkinnedModel.anim)
+#else
     s32 model;              // 0x00 model header
     u8 pad04[0xC];          // 0x04 same bytes as the model slots SkinnedModel.bones/colours/prims
                             //      (Model_BindWide_80015B50, Model_DrawEnvMap_8001CE74 get this object as its model)
     SVECTOR *verts;         // 0x10 vertex array
     MATRIX *boneMats;           // 0x14 MATRIX * per bone
     s32 animData;           // 0x18 animation data (per held gadget)
+#endif
     s16 rootTrans[3];       // 0x1C root-bone translation
     u16 pad22;              // 0x22 copied with rootTrans as one 8-byte value by Model_GetRootTrans_800154FC (Spike is
                             //      passed as a SkinnedModel)
@@ -52,7 +65,11 @@ typedef struct Player {
     u16 animFrac;               // 0x8A sub-frame position 0..0xFFF: animSpeed accumulates here and carries into animFrame; also the blend weight toward blendFrame
     u16 blendTimer;             // 0x8C state-change blend: 5 on Player_SetState, counts down, weight blendTimer * 819 from blendPose; 0xFFFF = interpolate animFrame->animFrame+1, 0xFFFE = animFrame->blendFrame (by animFrac)
     u16 animSpeed;          // 0x8E 0x1000 = normal
+#ifdef APE_NATIVE
+    uintptr_t blendPose;        // 0x90 frame pointer (widened: holds a host pointer on native)
+#else
     s32 blendPose;              // 0x90 frame pointer of the pose at the last Player_SetState, blended out over blendTimer
+#endif
     MATRIX rootMat;         // 0x94 root matrix override, used while flags & 1
     s16 climbX;                 // 0xB4 climb pole centre x (flags & 2, Player_SetClimb from the cylinder shape x/y/z)
     s16 climbY;                 // 0xB6 climb pole base y: Spike drops off below it (posY > climbY)
@@ -150,10 +167,17 @@ typedef struct PlayerAnimState {
 // entries 0..9 from the player file at 0x80103000. Aliases: D_800F4EA4_playerStateTable = [0].states,
 // D_800F4EA8_playerTransitions = [0].transitions.
 typedef struct PlayerAnimSet {
+#ifdef APE_NATIVE
+    uintptr_t frames;              // 0x00 animation frame data (widened for 64-bit)
+    PlayerAnimState *states;    // 0x04 state table, indexed by state & 0x7F
+    uintptr_t transitions;         // 0x08 transition table (widened for 64-bit)
+    uintptr_t script;              // 0x0C state script table (widened for 64-bit)
+#else
     s32 frames;                 // 0x00 animation frame data (copied to Player.animData)
     PlayerAnimState *states;    // 0x04 state table, indexed by state & 0x7F
     s32 transitions;            // 0x08 transition table (Player_CheckTransitions_80064A38)
     s32 script;                 // 0x0C state script table (Player_RunStateScript_800644B4)
+#endif
 } PlayerAnimSet;
 
 // Spike's movement tuning: D_800EC0D0_kakeruParams, 18 words, 0x48 bytes. The field names are
@@ -504,7 +528,49 @@ extern SVECTOR D_800B4E40_playerFootPoint;
 extern u8 D_800B4E48_playerBodyPoint[];
 #endif
 extern KakeruParams D_800EC0D0_kakeruParams;
+#ifdef APE_NATIVE
+#define D_800EC0D4_gravt  D_800EC0D0_kakeruParams.gravt
+#define D_800EC0DC_jump2  D_800EC0D0_kakeruParams.jump2
+#define D_800EC0E0_jump3  D_800EC0D0_kakeruParams.jump3
+#define D_800EC0E4_jump4  D_800EC0D0_kakeruParams.jump4
+#define D_800EC0EC_tobim  D_800EC0D0_kakeruParams.tobim
+#define D_800EC0F4_runsp  D_800EC0D0_kakeruParams.runsp
+#else
 extern s32 D_800EC0D4_gravt;
+#endif
+#ifdef APE_NATIVE
+/* On PS1 these globals alias into D_800EC2A0_player at fixed byte offsets.
+   On native 64-bit the struct layout differs, so redirect them to fields. */
+#define D_800EC2C4_playerPosX    D_800EC2A0_player.posX
+#define D_800EC2C8_playerPosY    D_800EC2A0_player.posY
+#define D_800EC2CC_playerPosZ    D_800EC2A0_player.posZ
+#define D_800EC2D0_playerMoveX   D_800EC2A0_player.moveX
+#define D_800EC2D4_playerMoveY   D_800EC2A0_player.moveY
+#define D_800EC2D8_playerMoveZ   D_800EC2A0_player.moveZ
+#define D_800EC2F0_playerContact D_800EC2A0_player.contact
+#define D_800EC2F8_playerFloorObj D_800EC2A0_player.floorObj
+#define D_800EC2FC_playerAnimFrame D_800EC2A0_player.animFrame
+#define D_800EC2FE_playerState   D_800EC2A0_player.state
+#define D_800EC300_playerDir     (*(u8 (*)[8])&D_800EC2A0_player.dir)
+#define D_800EC310_playerStateFlags D_800EC2A0_player.stateFlags
+#define D_800EC32C_playerBlendTimer D_800EC2A0_player.blendTimer
+#define D_800EC388_playerCookies D_800EC2A0_player.cookies
+#define D_800EC38A_playerHurtTimer D_800EC2A0_player.hurtTimer
+#define D_800EC38F_playerKnockbackHits D_800EC2A0_player.knockbackHits
+#define D_800EC392_heldGadget    D_800EC2A0_player.heldGadget
+#define D_800EC3A0_playerFlyTimer D_800EC2A0_player.flyWarpTimer
+#define D_800EC2BC_playerRootTrans D_800EC2A0_player.rootTrans
+#define D_800EC2F3_playerContactByte3 ((u8*)&D_800EC2A0_player.contact)[3]
+#define D_800EC304_playerDirZ    D_800EC2A0_player.dir.vz
+#define D_800EC314_playerTargetDir (*(s32*)&D_800EC2A0_player.targetDir)
+#define D_800EC32E_playerAnimSpeed D_800EC2A0_player.animSpeed
+#define D_800EC334_playerRootMat (*(MatrixRot*)&D_800EC2A0_player.rootMat)
+#define D_800EC378_playerPushDir (*(s32*)&D_800EC2A0_player.pushDir)
+#define D_800EC38E_playerVelSettled D_800EC2A0_player.velSettled
+#define D_800EC390_playerHurtLatch D_800EC2A0_player.hurtLatch
+#define D_800EC398_playerColourTarget (*(u32*)D_800EC2A0_player.colourTarget)
+#define D_800EC3D8_playerArea    D_800EC2A0_player.area
+#else
 #ifndef DECLARES_D_800EC2C4_playerPosX
 extern s32 D_800EC2C4_playerPosX;
 #endif
@@ -527,6 +593,7 @@ extern s16 D_800EC388_playerCookies;
 extern s16 D_800EC38A_playerHurtTimer;
 extern s8 D_800EC392_heldGadget;
 extern s16 D_800EC3A0_playerFlyTimer;
+#endif
 extern PlayerAnimSet D_800F4EA0_playerAnimSets[11];
 extern SwimState D_800F5290_swim;
 extern s32 D_800F52A0_swimShotTimer;

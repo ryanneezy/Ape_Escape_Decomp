@@ -4,6 +4,9 @@
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
-        return UIApplicationMain(argc, argv, nil, NSStringFromClass([AppDelegate class]));
+        NSLog(@"ApeEscape: main() entered");
+        int r = UIApplicationMain(argc, argv, nil, NSStringFromClass([AppDelegate class]));
+        NSLog(@"ApeEscape: UIApplicationMain returned %d", r);
+        return r;
     }
 }

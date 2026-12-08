@@ -26,28 +26,46 @@
 #include "monkey.h"
 #include "sound.h"
 #include "collision.h"
+#ifdef APE_NATIVE
+#include <stdio.h>
+#endif
 #include "mem.h"
 #include "roommodel.h"
 #include "libgte.h"
 #include "room.h"
 #include "matrix.h"
 
+#ifdef APE_NATIVE
+void Camera_FollowBoat_8004B61C(CameraActor *cam);
+#else
 // Declared as taking 2 arguments (the definition takes 3): the shipped code in this file needs it.
 void Camera_CallVehicleHook_8004B5B0(int idx, int arg);
-
 // Declared as taking no arguments (the definition takes 1): the shipped code in this file needs it.
 void Camera_FollowBoat_8004B61C(void);
+#endif
 
+#ifdef APE_NATIVE
+struct FollowInitView;
+void Camera_InitFollow_800493F4(struct FollowInitView *cam);
+void Camera_InitScripted_8004C304(CameraActor *cam);
+#else
 // Declared as taking no arguments (the definition takes 1): the shipped code in this file needs it.
 void Camera_InitFollow_800493F4(void);
-
-// Declared as taking no arguments (the definition takes 1): the shipped code in this file needs it.
 void Camera_InitScripted_8004C304(void);
+#endif
 
+#ifdef APE_NATIVE
+s32 Ground_GetHeight_80043420(s32 x, s32 y, s32 z);
+#else
 // Declared as returning s16 (the definition returns s32): the shipped code in this file needs it.
 s16 Ground_GetHeight_80043420(s32 x, s32 y, s32 z);
+#endif
 
+#ifdef APE_NATIVE
+#define SCRATCH ((FacingScratch *)(uintptr_t)psx_scratchpad)
+#else
 #define SCRATCH ((FacingScratch *)0x1F800000)
+#endif
 
 // A flat rectangle packet (Screen_Darken_800469B0).
 typedef struct {
@@ -171,7 +189,9 @@ HudIconSprite D_800AF1C0_hudIconSprites[] = {
 };
 CameraFileHeader D_800AF200_defaultCameraData = { 0x4143, 77, 46, 0, 0, 0, 0, 0, 0 };
 char D_800A4DA0_strCameraNameError[] = "CameraName Error %s\n";
+#ifndef APE_NATIVE
 extern SVECTOR D_800E69A0_camShift;
+#endif
 CameraShake D_800E6A10_camShake;
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
@@ -196,7 +216,6 @@ void Camera_LookAt_80046690(SVECTOR *eye, SVECTOR *at, MATRIX *m, MATRIX *m2, s1
     s32 r;
     s16 s;
     s16 c;
-
     m->t[0] = -eye->vx;
     m->t[1] = -eye->vy;
     m->t[2] = -eye->vz;
@@ -525,15 +544,22 @@ void Camera_InitActor_80047124(CameraActor *cam, s32 kind) {
     cam->dist = 0x460;
     cam->roll = 0;
     cam->inputEyeY = 0;
-
     switch (kind) {
     case 1:
     case 3:
+#ifdef APE_NATIVE
+        Camera_InitFollow_800493F4((struct FollowInitView *)cam);
+#else
         Camera_InitFollow_800493F4();
+#endif
         break;
     case 4:
     case 5:
+#ifdef APE_NATIVE
+        Camera_InitScripted_8004C304(cam);
+#else
         Camera_InitScripted_8004C304();
+#endif
         break;
     }
 }
@@ -541,7 +567,6 @@ void Camera_InitActor_80047124(CameraActor *cam, s32 kind) {
 s32 Camera_Create_80047204(s32 kind, SVECTOR *pos) {
     CameraActor *cams;
     s32 i;
-
     cams = D_800B4E00_cameras;
 
     for (i = 0; i < 12; i++) {
@@ -607,7 +632,11 @@ s32 Camera_FocusFacing_80047380(CameraActor *cam) {
 }
 
 void Camera_EaseEye_80047484(CameraActor *cam, s32 nx, s32 ny, s32 nz) {
+    #ifdef APE_NATIVE
+    EaseScratch *sp = (EaseScratch *)(uintptr_t)psx_scratchpad;
+    #else
     EaseScratch *sp = (EaseScratch *)0x1F800000;
+    #endif
 
     cam->eye.vx = ((cam->eye.vx * (nx - 1)) + sp->eyeTargetX) / nx;
     cam->eye.vy = ((cam->eye.vy * (ny - 1)) + (s16)sp->eyeTargetY) / ny;
@@ -615,7 +644,11 @@ void Camera_EaseEye_80047484(CameraActor *cam, s32 nx, s32 ny, s32 nz) {
 }
 
 void Camera_EaseAt_80047578(CameraActor *cam, s32 nx, s32 ny, s32 nz) {
+    #ifdef APE_NATIVE
+    EaseScratch *p = (EaseScratch *)(uintptr_t)psx_scratchpad;
+    #else
     EaseScratch *p = (EaseScratch *)0x1F800000;
+    #endif
 
     cam->at.vx = ((cam->at.vx * (nx - 1)) + p->atTargetX) / nx;
     cam->at.vy = ((cam->at.vy * (ny - 1)) + p->atTargetY) / ny;
@@ -667,7 +700,6 @@ void Camera_InitRoom_80047774(void) {
     s32 *ek;
     s32 *lk;
     s32 r;
-
     q = (u8 *)&D_800E6990_cameraCtl;
 
     for (k = 0; k < sizeof(D_800E6990_cameraCtl); k++) {
@@ -815,7 +847,6 @@ void Camera_Update_80047BF0(void) {
     SVECTOR *p0;
     s16 t;
     SVECTOR *p1;
-
     Camera_FocusSpike_80047DC4();
 
     if (D_800E6990_cameraCtl.locked == 0) {
@@ -878,16 +909,32 @@ void Camera_Update_80047BF0(void) {
     p1->vz += dz;
     // the current camera through the CameraCtl that holds camShift (D_800E6990_cameraCtl.cur): the load reuses
     // camShift's address register; needed for the byte match
+#ifdef APE_NATIVE
+    Camera_LookAt_80046690(p0, p1, &D_800E7980_viewMatrix, &D_800EC3F0_cameraRot, D_800E6990_cameraCtl.cur->roll);
+#else
     Camera_LookAt_80046690(p0, p1, &D_800E7980_viewMatrix, &D_800EC3F0_cameraRot, ((CameraCtl *)((u8 *)&D_800E69A0_camShift - offsetof(CameraCtl, shift)))->cur->roll);
+#endif
     Camera_UpdateDarkenFade_80046A98();
 }
 
 void Camera_FocusSpike_80047DC4(void) {
     FocusScratch *sp;
 
+    #ifdef APE_NATIVE
+    Model_GetRootTrans_800154FC((SkinnedModel *)&D_800EC2A0_player, (Bytes8 *)((uintptr_t)psx_scratchpad + 0x10));
+    #else
     Model_GetRootTrans_800154FC((SkinnedModel *)&D_800EC2A0_player, (Bytes8 *)0x1F800010);
+    #endif
+    #ifdef APE_NATIVE
+    *(SVECTOR *)((uintptr_t)psx_scratchpad + 0x40) = D_800EC2A0_player.dir;
+    #else
     *(SVECTOR *)0x1F800040 = D_800EC2A0_player.dir;
+    #endif
+    #ifdef APE_NATIVE
+    sp = (FocusScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sp = (FocusScratch *)0x1F800000;
+    #endif
     sp->target.vx = D_800EC2A0_player.posX;
     sp->target.vy = D_800EC2A0_player.posY;
     sp->target.vz = D_800EC2A0_player.posZ;
@@ -895,8 +942,16 @@ void Camera_FocusSpike_80047DC4(void) {
     sp->moveY = D_800EC2A0_player.moveY;
     sp->moveZ = D_800EC2A0_player.moveZ;
     sp->groundY = D_800EC2A0_player.groundY;
+    #ifdef APE_NATIVE
+    D_800E6990_cameraCtl.focus = *(SVECTOR *)((uintptr_t)psx_scratchpad + 0x10);
+    #else
     D_800E6990_cameraCtl.focus = *(SVECTOR *)0x1F800010;
+    #endif
+    #ifdef APE_NATIVE
+    D_800E6990_cameraCtl.focusDir = *(SVECTOR *)((uintptr_t)psx_scratchpad + 0x40);
+    #else
     D_800E6990_cameraCtl.focusDir = *(SVECTOR *)0x1F800040;
+    #endif
 }
 
 void Camera_SetRadarTarget_80047EAC(void) {
@@ -909,7 +964,11 @@ void Camera_SetRadarTarget_80047EAC(void) {
 }
 
 void Camera_FocusRadarTarget_80047F00(void) {
+    #ifdef APE_NATIVE
+    FocusScratch *sp = (FocusScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FocusScratch *sp = (FocusScratch *)0x1F800000;
+    #endif
     Monkey *o = (Monkey *)D_800B4E04_radarTarget;
 
     if (o != 0) {
@@ -950,6 +1009,10 @@ void Camera_Blend_80048010(void) {
     if (D_800E6990_cameraCtl.blend == 0) {
         D_800EC410_game.cameraEye = th->eye;
         D_800EC410_game.cameraAt = th->at;
+#ifdef APE_NATIVE
+        D_800F4670_cameraEye[0] = D_800EC410_game.cameraEye;
+        D_800F4670_cameraEye[1] = D_800EC410_game.cameraAt;
+#endif
         return;
     }
 
@@ -987,11 +1050,19 @@ void Camera_Blend_80048010(void) {
     D_800EC410_game.cameraAt.vx = (D_800E6990_cameraCtl.fromAt.vx * t + b.vx * inv) / 128;
     D_800EC410_game.cameraAt.vy = (D_800E6990_cameraCtl.fromAt.vy * t + b.vy * inv) / 128;
     D_800EC410_game.cameraAt.vz = (D_800E6990_cameraCtl.fromAt.vz * t + b.vz * inv) / 128;
+#ifdef APE_NATIVE
+    D_800F4670_cameraEye[0] = D_800EC410_game.cameraEye;
+    D_800F4670_cameraEye[1] = D_800EC410_game.cameraAt;
+#endif
 }
 
 void Camera_UpdateFollow_800482E0(CameraActor *cam) {
     if (D_800EC410_game.playerMode == PLAYER_MODE_BOAT) {
+#ifdef APE_NATIVE
+        Camera_FollowBoat_8004B61C(cam);
+#else
         Camera_FollowBoat_8004B61C();
+#endif
         return;
     }
 
@@ -1120,7 +1191,11 @@ void Camera_EndRadarView_80048768(void) {
 }
 
 void Camera_UpdateRadar_8004877C(CameraActor *cam) {
+    #ifdef APE_NATIVE
+    FocusScratch *sp = (FocusScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FocusScratch *sp = (FocusScratch *)0x1F800000;
+    #endif
 
     if (D_800E69C8_camRadarView == 1) {
         if ((Radar_CloseUpAvailable_8004690C() == 0) || (Radar_CanTrackMonkey_8009A25C(D_800B4E04_radarTarget) == 0)) {

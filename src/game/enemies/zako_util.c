@@ -662,7 +662,11 @@ Zako *Zako_SpawnType_80056BE4(s16 type, s32 pos, s16 parent) {
 s16 Zako_GetGroundY_80056C78(Zako *z, s16 dx, s16 dy, s16 dz) {
     if (!((z->flags.w >> 8) & 1)) {
         z->groundY = Ground_GetHeight_80043420(z->posX + dx, z->posY + dy, z->posZ + dz);
+        #ifdef APE_NATIVE
+        z->groundTilt = *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC);
+        #else
         z->groundTilt = *(s32 *)0x1F8003FC;
+        #endif
         z->flags.w |= ZAKO_FLAG_GROUND_VALID;
     }
 

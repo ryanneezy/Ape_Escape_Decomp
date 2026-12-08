@@ -180,11 +180,21 @@ typedef struct MechanismHandler {
 // (include/rccar.h). MessageObjs.models[0] = D_800BBD14_messageModel (room section 16, types 0/1),
 // models[1] = D_800BBD84_messageModel2 (room section 17, type 2).
 typedef struct MessageObjModel {
+#ifdef APE_NATIVE
+    void *model;                // 0x00  (SkinnedModel.model)
+    void *colours;              // (SkinnedModel.colours)
+    void *prims;                // (SkinnedModel.prims)
+    void *bones;                // (SkinnedModel.bones)
+    void *verts;                // (SkinnedModel.verts)
+    MATRIX *boneMats;           // (SkinnedModel.boneMats)
+    uintptr_t animData;         // (SkinnedModel.anim)
+#else
     s32 model;              // 0x00 model header
     u8 pad04[0x10];         // 0x04 same bytes as the model slots SkinnedModel.bones/colours/prims/verts
                             //      (Model_Bind_80015AE0, Model_DrawWithClut_80017DB4 get this object as its model)
     MATRIX *boneMats;           // 0x14 per-bone matrices (Matrix_FromDirXZ_80014824 writes the facing into it)
     s32 animData;           // 0x18 animation data (MessageObj_BindModel_8007169C)
+#endif
     u8 pad1C[8];            // 0x1C the shared object layout's SkinnedModel slot (rootTrans); no access in retail or the
                             //      prototype
     s32 posX;               // 0x24 position (Shadow_Draw_8001F624 takes &posX)

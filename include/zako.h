@@ -23,6 +23,15 @@ typedef struct ZakoAnimBlock {
 // bytes are the object header shared with the player and the monkeys
 // (include/player.h, include/monkey.h).
 typedef struct Zako {
+#ifdef APE_NATIVE
+    void *model;                // 0x00  (SkinnedModel.model)
+    void *colours;              // (SkinnedModel.colours)
+    void *prims;                // (SkinnedModel.prims)
+    void *bones;                // (SkinnedModel.bones)
+    u8 *verts;                  // (SkinnedModel.verts)
+    MATRIX *boneMats;           // (SkinnedModel.boneMats)
+    uintptr_t animData;         // (SkinnedModel.anim)
+#else
     s32 model;              // 0x00 model header
     u8 pad04[0xC];          // 0x04 same bytes as the model slots SkinnedModel.bones/colours/prims
                             //      (Model_BindAuto_80015BC0, ZakoAI_Type26_LoadModelAtZako_8013DF78 get this object as
@@ -30,6 +39,7 @@ typedef struct Zako {
     u8 *verts;              // 0x10 vertex array
     MATRIX *boneMats;           // 0x14 MATRIX * per bone
     s32 animData;           // 0x18 animation data (Zako_GetAnimTable_800520C8)
+#endif
     s16 rootTrans[3];       // 0x1C root-bone translation
     s32 posX;               // 0x24 position
     s32 posY;               // 0x28
@@ -344,7 +354,11 @@ extern s32 Zako_FollowPath_800585F0(Zako *z, s16 speed, s8 pingPong, s8 use3D);
 extern void Zako_WarpToPathPoint_80058658(int z, int point);
 
 // src/game/enemies/enemy_shot.c
+#ifdef APE_NATIVE
+extern s32 EnemyShot_Spawn_80059324(SVECTOR *pos, void *owner, s32 type, uintptr_t param);
+#else
 extern s32 EnemyShot_Spawn_80059324(SVECTOR *pos, void *owner, s32 type, s32 param);
+#endif
 extern void EnemyShots_Init_80059300(void);
 extern void EnemyShots_UpdateAndDraw_80059B28(void);
 
@@ -357,7 +371,11 @@ extern void Zako_EnableCollision_80051DEC(Zako *z);
 #endif
 extern void Zako_Kill_80051EB8(Zako *z, s32 countKill);
 extern void Zako_SetTypeModel_80052058(Zako *z, s32 type);
+#ifdef APE_NATIVE
+extern uintptr_t Zako_GetAnimTable_800520C8(Zako *obj, s32 type);
+#else
 extern s32 Zako_GetAnimTable_800520C8(Zako *obj, s32 type);
+#endif
 extern void Zako_DropItems_8005218C(Zako *z);
 extern void Zako_ApplyKnockback_8005242C(Zako *z, struct CollisionShape *shape);
 extern s32 Zako_TakeDamage_800525C0(Zako *z, struct CollisionShape *hit);

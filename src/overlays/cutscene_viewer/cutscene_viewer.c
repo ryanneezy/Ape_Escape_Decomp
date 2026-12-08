@@ -256,11 +256,17 @@ s32 CutsceneViewer_Play_80146500(void) {
 
         Cd_Manage_800125B8();
         DrawSync(0);
+#ifdef APE_NATIVE
+        { s32 bi = D_800EC410_game.bufIdx;
+          Gfx_QueueFlip_8005DF10(&D_800EC410_game.db[bi].draw, &D_800EC410_game.db[bi].disp,
+                                 &D_800EC410_game.ot[0xFFF], &D_800EC410_game.db[bi].otTerm); }
+#else
         t = D_800EC410_game.bufIdx * sizeof(DrawBuffer);
         p1 = (u8 *)&D_800EC410_game + offsetof(Game, db);
         p2 = (u8 *)&D_800EC410_game + offsetof(Game, db[0].disp);
         p3 = (u8 *)&D_800EC410_game + offsetof(Game, db[0].otTerm);
         Gfx_QueueFlip_8005DF10((void *)(t + p1), (void *)(t + p2), &D_800EC410_game.ot[0xFFF], (void *)(t + p3));
+#endif
     }
 
     D_80146770_state = 0;

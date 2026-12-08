@@ -466,12 +466,14 @@ MATRIX *ScaleMatrixL(MATRIX *m, VECTOR *v) {
 
 MATRIX *CompMatrix(MATRIX *m0, MATRIX *m1, MATRIX *m2) {
     MulMatrix0(m0, m1, m2);
-    /* Translation: T2 = R0 * T1 + T0 */
+    /* Translation: T2 = R0 * T1 + T0
+       R0 elements are 1.3.12 fixed-point; T0 and T1 are plain integers.
+       Only the R0*T1 product needs >>12 to convert back to integer. */
     for (int i = 0; i < 3; i++) {
-        int64_t sum = (int64_t)m0->t[i];
+        int64_t rotated = 0;
         for (int j = 0; j < 3; j++)
-            sum += (int64_t)m0->m[i][j] * m1->t[j];
-        m2->t[i] = (long)((sum + 2048) >> 12);
+            rotated += (int64_t)m0->m[i][j] * m1->t[j];
+        m2->t[i] = m0->t[i] + (long)((rotated + 2048) >> 12);
     }
     return m2;
 }
@@ -552,15 +554,15 @@ s32 AverageZ3(s32 sz0, s32 sz1, s32 sz2) {
 
 s32 SquareRoot0(s32 a) {
     if (a <= 0) return 0;
-    /* Sony's SquareRoot0 uses a Newton-Raphson integer square root. */
     uint32_t val = (uint32_t)a;
-    uint32_t x = val;
-    uint32_t y = (x + 1) >> 1;
-    while (y < x) {
-        x = y;
-        y = (x + val / x) >> 1;
+    uint32_t root = 0, bit = 1u << 30;
+    while (bit > val) bit >>= 2;
+    while (bit) {
+        if (val >= root + bit) { val -= root + bit; root = (root >> 1) + bit; }
+        else { root >>= 1; }
+        bit >>= 2;
     }
-    return (s32)x;
+    return (s32)root;
 }
 
 VECTOR *Square0(VECTOR *v0, VECTOR *v1) {

@@ -18,9 +18,20 @@ extern void RotTransSV(SVECTOR *, SVECTOR *, SVECTOR *);
 
 // The Time Net's model (D_800E0890_timeNetModel, 0x100 bytes; Model_Bind_80015AE0).
 typedef struct TimeNetModel {
+#ifdef APE_NATIVE
+    void *model;                        // (SkinnedModel.model)
+    void *colours;                      // (SkinnedModel.colours)
+    void *prims;                        // (SkinnedModel.prims)
+    void *bones;                        // (SkinnedModel.bones)
+    void *verts;                        // (SkinnedModel.verts)
+    MATRIX *boneMats;                   // (SkinnedModel.boneMats)
+    uintptr_t animData;                 // (SkinnedModel.anim)
+    u8 pad_rest[0xC8];
+#else
     u8 pad0[0x14];
     MATRIX *boneMats;                   // per-bone MATRIX array (D_800E9D20_boneMats)
     u8 pad18[0xE8];
+#endif
 } TimeNetModel;
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
@@ -30,7 +41,11 @@ SVECTOR D_800A6910_timeNetHeadOffset = { 0, 192, 0, 0 };
 SVECTOR D_800A6918_timeNetModelRot = { 0, 0, 2048, 0 };
 extern s16 D_800F5240_netPosX;
 
+#ifdef APE_NATIVE
+void TimeNet_InitModel_80099090(uintptr_t model) {
+#else
 void TimeNet_InitModel_80099090(s32 model) {
+#endif
     Model_Bind_80015AE0((SkinnedModel *)&D_800E0890_timeNetModel, (u8 *)model);
     D_800E0890_timeNetModel.boneMats = D_800E9D20_boneMats;
 }

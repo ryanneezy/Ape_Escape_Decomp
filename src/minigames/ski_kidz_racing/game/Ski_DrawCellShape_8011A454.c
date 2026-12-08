@@ -117,7 +117,11 @@ typedef union {
 } PrimCursor;
 
 // The screen-space vertex cache on the scratchpad.
+#ifdef APE_NATIVE
+#define SP ((SPEnt *)(uintptr_t)psx_scratchpad)
+#else
 #define SP ((SPEnt *)0x1F800000)
+#endif
 
 // OTZ read with the destination named as an INPUT, not an output: the target
 // reloads the (never-set) variable's stack slot into a spill register, overwrites

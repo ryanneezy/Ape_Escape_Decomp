@@ -12,10 +12,10 @@ uint32_t D_800B0160_debugMenuMonColValue[64] __attribute__((weak));
 uint32_t D_800B0184_debugMenuZakoValue[64] __attribute__((weak));
 uint32_t D_800B01A8_debugMenuSoundValue[64] __attribute__((weak));
 uint32_t D_800B01CC_debugMenuColTestValue[64] __attribute__((weak));
-uint32_t D_800B035C_playerScriptCallbacks[64] __attribute__((weak));
-uint32_t D_800B0378_playerConditions[64] __attribute__((weak));
-uint32_t D_800B03DC_playerCond25[64] __attribute__((weak));
-uint32_t D_800B048C_playerActions[64] __attribute__((weak));
+/* D_800B035C_playerScriptCallbacks — real definition in port/src/game/player_tables.c */
+/* D_800B0378_playerConditions       — real definition in port/src/game/player_tables.c */
+/* D_800B03DC_playerCond25           — real definition in port/src/game/player_tables.c */
+/* D_800B048C_playerActions          — real definition in port/src/game/player_tables.c */
 uint32_t D_800B1A70_warpOutColumn[64] __attribute__((weak));
 uint32_t D_800B1D08_ringTemplate1[64] __attribute__((weak));
 uint32_t D_800B1D5C_ringTemplate2[64] __attribute__((weak));
@@ -85,23 +85,8 @@ uint32_t D_800E3960_cdSeekSector[64] __attribute__((weak));
 uint32_t D_800E3974_cdLoadRoom[64] __attribute__((weak));
 uint32_t D_800E3994_cdResult[64] __attribute__((weak));
 uint32_t D_800E39A4_cdLoadEnd[64] __attribute__((weak));
-uint32_t D_800E53B2_padBufPort2[64] __attribute__((weak));
-uint32_t D_800E5480_padStick[64] __attribute__((weak));
-uint32_t D_800E5483_padStickLeftY[64] __attribute__((weak));
-uint32_t D_800E5528_padMotor0[64] __attribute__((weak));
-uint32_t D_800E5529_padMotor1[64] __attribute__((weak));
-uint32_t D_800E5538_padHeld[64] __attribute__((weak));
-uint32_t D_800E5548_padRepeat[64] __attribute__((weak));
-uint32_t D_800E5554_padFlags[64] __attribute__((weak));
-uint32_t D_800E5558_padLeftState[64] __attribute__((weak));
-uint32_t D_800E555A_padRightState[64] __attribute__((weak));
-uint32_t D_800E555E_padRightFlick[64] __attribute__((weak));
-uint32_t D_800E5560_padLeftMag[64] __attribute__((weak));
-uint32_t D_800E5562_padRightMag[64] __attribute__((weak));
-uint32_t D_800E5584_padRightTurn[64] __attribute__((weak));
-uint32_t D_800E5588_padLeftTurn[64] __attribute__((weak));
-uint32_t D_800E5594_padRightSpin[64] __attribute__((weak));
-uint32_t D_800E55A0_padActionStickMode[64] __attribute__((weak));
+/* D_800E53B2_padBufPort2 — aliased to D_800E5390_padBufs[1] in pad.c */
+/* D_800E5480..D_800E55A0 pad aliases — aliased via #define in pad.h */
 uint32_t D_800E698A_camZoneHalfY[64] __attribute__((weak));
 uint32_t D_800E6996_camCurType[64] __attribute__((weak));
 uint32_t D_800E6998_camCur[64] __attribute__((weak));
@@ -145,61 +130,38 @@ uint32_t D_800EA120_vertWork[64] __attribute__((weak));
 uint32_t D_800EA126_vertWorkUV[64] __attribute__((weak));
 uint32_t D_800EC084_fogScale[64] __attribute__((weak));
 uint32_t D_800EC088_fogStart[64] __attribute__((weak));
-uint32_t D_800EC0D4_gravt[64] __attribute__((weak));
-uint32_t D_800EC0DC_jump2[64] __attribute__((weak));
-uint32_t D_800EC0E0_jump3[64] __attribute__((weak));
-uint32_t D_800EC0E4_jump4[64] __attribute__((weak));
-uint32_t D_800EC0EC_tobim[64] __attribute__((weak));
-uint32_t D_800EC0F4_runsp[64] __attribute__((weak));
-uint32_t D_800EC130_timeNetModel[64] __attribute__((weak));
-uint32_t D_800EC13C_timeNetVerts[64] __attribute__((weak));
-uint32_t D_800EC140_radarModel[64] __attribute__((weak));
-uint32_t D_800EC150_slingshotModel[64] __attribute__((weak));
-uint32_t D_800EC160_dashHoopModel[64] __attribute__((weak));
-uint32_t D_800EC170_magicPunchArmModel[64] __attribute__((weak));
-uint32_t D_800EC180_propellerModel[64] __attribute__((weak));
-uint32_t D_800EC190_rcRemoteModel[64] __attribute__((weak));
-uint32_t D_800EC19C_rcRemoteVerts[64] __attribute__((weak));
-uint32_t D_800EC1A0_waterNetModel[64] __attribute__((weak));
-uint32_t D_800EC1C0_magicPunchFistModel[64] __attribute__((weak));
-uint32_t D_800EC1D0_rcCarModel[64] __attribute__((weak));
-uint32_t D_800EC1F0_waterNetShotModel[64] __attribute__((weak));
-uint32_t D_800EC200_captureNetSwimModel[64] __attribute__((weak));
-uint32_t D_800EC230_radarSignalModel[64] __attribute__((weak));
-uint32_t D_800EC240_propellerFlyModel[64] __attribute__((weak));
-uint32_t D_800EC2BC_playerRootTrans[64] __attribute__((weak));
+/* D_800EC0D4_gravt through D_800EC0F4_runsp — aliased to D_800EC0D0_kakeruParams fields in player.h */
+/* D_800EC130 through D_800EC240 — aliased to D_800EC120_gadgetModels[] elements by macros in gadget.h */
+/* D_800EC2BC_playerRootTrans — aliased via #define in player.h */
 uint32_t D_800EC2C4_playerPosX[64] __attribute__((weak));
 uint32_t D_800EC2C8_playerPosY[64] __attribute__((weak));
 uint32_t D_800EC2CC_playerPosZ[64] __attribute__((weak));
 uint32_t D_800EC2D4_playerMoveY[64] __attribute__((weak));
 uint32_t D_800EC2D8_playerMoveZ[64] __attribute__((weak));
 uint32_t D_800EC2F0_playerContact[64] __attribute__((weak));
-uint32_t D_800EC2F3_playerContactByte3[64] __attribute__((weak));
+/* D_800EC2F3_playerContactByte3 — aliased via #define in player.h */
 uint32_t D_800EC2F8_playerFloorObj[64] __attribute__((weak));
 uint32_t D_800EC2FE_playerState[64] __attribute__((weak));
 uint32_t D_800EC300_playerDir[64] __attribute__((weak));
-uint32_t D_800EC304_playerDirZ[64] __attribute__((weak));
+/* D_800EC304_playerDirZ — aliased via #define in player.h */
 uint32_t D_800EC310_playerStateFlags[64] __attribute__((weak));
-uint32_t D_800EC314_playerTargetDir[64] __attribute__((weak));
+/* D_800EC314_playerTargetDir — aliased via #define in player.h */
 uint32_t D_800EC32C_playerBlendTimer[64] __attribute__((weak));
-uint32_t D_800EC32E_playerAnimSpeed[64] __attribute__((weak));
-uint32_t D_800EC334_playerRootMat[64] __attribute__((weak));
-uint32_t D_800EC378_playerPushDir[64] __attribute__((weak));
+/* D_800EC32E_playerAnimSpeed — aliased via #define in player.h */
+/* D_800EC334_playerRootMat — aliased via #define in player.h */
+/* D_800EC378_playerPushDir — aliased via #define in player.h */
 uint32_t D_800EC388_playerCookies[64] __attribute__((weak));
 uint32_t D_800EC38A_playerHurtTimer[64] __attribute__((weak));
-uint32_t D_800EC38E_playerVelSettled[64] __attribute__((weak));
+/* D_800EC38E_playerVelSettled — aliased via #define in player.h */
 uint32_t D_800EC38F_playerKnockbackHits[64] __attribute__((weak));
-uint32_t D_800EC390_playerHurtLatch[64] __attribute__((weak));
+/* D_800EC390_playerHurtLatch — aliased via #define in player.h */
 uint32_t D_800EC392_heldGadget[64] __attribute__((weak));
-uint32_t D_800EC398_playerColourTarget[64] __attribute__((weak));
+/* D_800EC398_playerColourTarget — aliased via #define in player.h */
 uint32_t D_800EC3A0_playerFlyTimer[64] __attribute__((weak));
 uint32_t D_800EC3D8_playerArea[64] __attribute__((weak));
 uint32_t D_800EC414_gamePrim[64] __attribute__((weak));
-uint32_t D_800EC418_gameOt[64] __attribute__((weak));
-uint32_t D_800EC41C_gameBufIdx[64] __attribute__((weak));
-uint32_t D_800EC420_gameDb[64] __attribute__((weak));
-uint32_t D_800EC490_gameDbOt[64] __attribute__((weak));
-uint32_t D_800F4410_gameHi[64] __attribute__((weak));
+/* D_800EC418_gameOt, D_800EC41C_gameBufIdx, D_800EC420_gameDb, D_800EC490_gameDbOt,
+   D_800F4410_gameHi: aliased to D_800EC410_game fields by macros in game.h */
 uint32_t D_800F4518_stageName[64] __attribute__((weak));
 uint32_t D_800F459C_totalMonkeys[64] __attribute__((weak));
 uint32_t D_800F4638_mechanisms[64] __attribute__((weak));
@@ -217,11 +179,7 @@ uint32_t D_800F4D10_itemModel2[64] __attribute__((weak));
 uint32_t D_800F4D60_itemModel7[64] __attribute__((weak));
 uint32_t D_800F4DC0_itemModel13[64] __attribute__((weak));
 uint32_t D_800F4DE0_itemModel15[64] __attribute__((weak));
-uint32_t D_800F4E72_hudChipPending[64] __attribute__((weak));
-uint32_t D_800F4E84_hudLastDamage[64] __attribute__((weak));
-uint32_t D_800F4E88_hudOxygen[64] __attribute__((weak));
-uint32_t D_800F4E8E_playerBlink[64] __attribute__((weak));
-uint32_t D_800F4E90_hudPanelFlags[64] __attribute__((weak));
+/* D_800F4E72..D_800F4E90 — aliased via #define in hud.h */
 uint32_t D_800F4EA4_playerStateTable[64] __attribute__((weak));
 uint32_t D_800F4EA8_playerTransitions[64] __attribute__((weak));
 uint32_t D_800F5194_captureModelPos[64] __attribute__((weak));
@@ -500,7 +458,6 @@ __attribute__((weak)) void SetDefDispEnv(void) { fprintf(stderr, "STUB: %s calle
 __attribute__((weak)) void SetDefDrawEnv(void) { fprintf(stderr, "STUB: %s called\n", "SetDefDrawEnv"); }
 __attribute__((weak)) void Snd_LerpU8_800A0BEC(void) { fprintf(stderr, "STUB: %s called\n", "Snd_LerpU8_800A0BEC"); }
 __attribute__((weak)) void Transition_LeaveStageEndInit_80095668(void) { fprintf(stderr, "STUB: %s called\n", "Transition_LeaveStageEndInit_80095668"); }
-__attribute__((weak)) void Vec_Length_80046638(void) { fprintf(stderr, "STUB: %s called\n", "Vec_Length_80046638"); }
 __attribute__((weak)) void avsz2_cpu(void) { fprintf(stderr, "STUB: %s called\n", "avsz2_cpu"); }
 __attribute__((weak)) void avsz3_cpu(void) { fprintf(stderr, "STUB: %s called\n", "avsz3_cpu"); }
 __attribute__((weak)) void avsz4_cpu(void) { fprintf(stderr, "STUB: %s called\n", "avsz4_cpu"); }

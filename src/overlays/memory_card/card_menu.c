@@ -2469,12 +2469,20 @@ s32 CardMenu_DrawFade_8013A724(void) {
 void CardMenu_DrawModel_8013A81C(SVECTOR *pos, void *rot, DrawModelModel *model, s32 light) {
     MATRIX m;
     VECTOR scale;
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
 
     void *data = model->data;
     s32 count, i;
     CVECTOR *colors;
+    #ifdef APE_NATIVE
+    CVECTOR *dst = (CVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     CVECTOR *dst = (CVECTOR *)0x1F800000;
+    #endif
 
     sp->emitFlags = 0;
     sp->uvOffset = 0;

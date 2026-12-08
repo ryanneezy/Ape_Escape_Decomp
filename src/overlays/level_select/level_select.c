@@ -125,10 +125,22 @@ typedef struct {
 
 typedef struct {
     u8  pad_00[0x3C4];
+    #ifdef APE_NATIVE
+    s16 clutOffset;                     // scratchpad draw block ((uintptr_t)psx_scratchpad + 0x3C4)
+    #else
     s16 clutOffset;                     // scratchpad draw block 0x1F8003C4
+    #endif
+    #ifdef APE_NATIVE
+    s16 uvOffset;                       // scratchpad draw block ((uintptr_t)psx_scratchpad + 0x3C6)
+    #else
     s16 uvOffset;                       // scratchpad draw block 0x1F8003C6
+    #endif
     u8  pad_3C8[0x2C];
+    #ifdef APE_NATIVE
+    u8  emitFlags;                      // scratchpad draw block ((uintptr_t)psx_scratchpad + 0x3F4)
+    #else
     u8  emitFlags;                      // scratchpad draw block 0x1F8003F4
+    #endif
 } Scratch;
 
 typedef struct { u8 pad[0xE]; u16 count; } Header;
@@ -809,8 +821,16 @@ s32 LevelSelect_Main_8013606C(void) {
             sprt++;
             D_800EC410_game.prim = sprt;
             res = Room_Stage_80010CC0(D_80138A00_eraTable[D_80139BA4_selEra].roomIds[D_801398F4_eraStages[D_80139BA4_selEra].pairs[D_80139BAC_selStage].firstRoom]);
+            #ifdef APE_NATIVE
+            Stage_GetInfo_80097DEC(res, (void *)(uintptr_t)psx_scratchpad);
+            #else
             Stage_GetInfo_80097DEC(res, (void *)0x1F800000);
+            #endif
+            #ifdef APE_NATIVE
+            D_800F4410_gameHi.bestTime = *(s32 *)(uintptr_t)psx_scratchpad;
+            #else
             D_800F4410_gameHi.bestTime = *(s32 *)0x1F800000;
+            #endif
 
             if (((s32 (*)(s32, s32))LevelSelect_ClearStatus_801383C8)(D_80139BA4_selEra, D_80139BAC_selStage) == 2 && res != STAGE_FINAL_GET) {
                 if (((*(u32 *)&D_80139BC0_statusBlinkTimer)++ >> 6) & 1) {
@@ -944,12 +964,20 @@ s32 LevelSelect_Main_8013606C(void) {
 // (0 vs 1), the model emitters' flags byte (bit 1 is tested by every Model_Emit*).
 void LevelSelect_DrawStageModel_8013759C(SVECTOR *pos, void *rot, Model *model, s32 shade) {
     MATRIX m;
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
 
     void *data = model->data;
     s32 count, i;
     CVECTOR *colors;
+    #ifdef APE_NATIVE
+    CVECTOR *dst = (CVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     CVECTOR *dst = (CVECTOR *)0x1F800000;
+    #endif
 
     sp->emitFlags = 0;
     sp->uvOffset = 0;
@@ -981,12 +1009,20 @@ void LevelSelect_DrawStageModel_8013759C(SVECTOR *pos, void *rot, Model *model, 
 // (0 vs 1), the model emitters' flags byte (bit 1 is tested by every Model_Emit*).
 void LevelSelect_DrawModel_801376F0(SVECTOR *pos, void *rot, Model *model, s32 shade) {
     MATRIX m;
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
 
     void *data = model->data;
     s32 count, i;
     CVECTOR *colors;
+    #ifdef APE_NATIVE
+    CVECTOR *dst = (CVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     CVECTOR *dst = (CVECTOR *)0x1F800000;
+    #endif
 
     sp->emitFlags = 1;
     sp->uvOffset = 0;
@@ -1015,7 +1051,11 @@ void LevelSelect_DrawModel_801376F0(SVECTOR *pos, void *rot, Model *model, s32 s
 // (Model_ProjectRigid_800161E0 / Model_DrawEnvMap_8001CE74); LevelSelect_Main draws models[2] with it.
 void LevelSelect_DrawEnvMapModel_80137848(SVECTOR *pos, void *rot, void *model) {
     MATRIX m;
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
 
     sp->emitFlags = 1;
     sp->uvOffset = 0;
@@ -1350,7 +1390,11 @@ s32 LevelSelect_AllCoins_80138444(s32 era, s32 level) {
     s32 id;
 
     id = Room_Stage_80010CC0(D_80138A00_eraTable[era].roomIds[D_801398F4_eraStages[era].pairs[level].firstRoom]);
+    #ifdef APE_NATIVE
+    Stage_GetInfo_80097DEC(id, (struct StageInfo *)(uintptr_t)psx_scratchpad);
+    #else
     Stage_GetInfo_80097DEC(id, (struct StageInfo *)0x1F800000);
+    #endif
 
     switch (id) {
     case STAGE_BUZZ_ATTACK_1:
@@ -1360,7 +1404,11 @@ s32 LevelSelect_AllCoins_80138444(s32 era, s32 level) {
     case STAGE_FINAL_GET:
         return 0;
     default:
+        #ifdef APE_NATIVE
+        return Save_StageCoins_80098090(id) == (s16)((AllCoinsPad *)(uintptr_t)psx_scratchpad)->coinTotal;
+        #else
         return Save_StageCoins_80098090(id) == (s16)((AllCoinsPad *)0x1F800000)->coinTotal;
+        #endif
     }
 }
 

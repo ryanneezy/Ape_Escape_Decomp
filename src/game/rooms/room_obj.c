@@ -30,7 +30,11 @@
 // lives in the image's disassembly.
 s32 D_800B3444_kind13Obj = 0;
 s32 D_800B3448_pushBlockSeTimer = 0;
+#ifdef APE_NATIVE
+RoomObj *D_800B3400_roomObjScratch = NULL;
+#else
 RoomObj *D_800B3400_roomObjScratch = (RoomObj *)0x1F800000;
+#endif
 s32 D_800B3440_roomObjIdx = 0;
 extern void (*D_800B3404_roomObjHandlers[])(RoomObj *, s16);
 
@@ -87,49 +91,58 @@ s32 RoomObjs_Init_80088750(void) {
     o8 = 0x8000;
 
     for (i = D_800EC410_game.roomObjCount - 1; i >= 0; i--) {
+#ifdef APE_NATIVE
+        struct RoomObj *_ro = D_800EC410_game.roomObjs;
+#else
         GameHi *g = (GameHi *)(b + o8);
-        if (g->roomObjs[i].flags & ROOMOBJ_FLAG_NO_COLLISION) {
+        struct RoomObj *_ro = g->roomObjs;
+#endif
+        if (_ro[i].flags & ROOMOBJ_FLAG_NO_COLLISION) {
             res = 0;
-        } else if (*(u8 *)&g->roomObjs[i].kind != 0 && *(u8 *)&g->roomObjs[i].kind != 9) {
+        } else if (*(u8 *)&_ro[i].kind != 0 && *(u8 *)&_ro[i].kind != 9) {
             res = 0x1111;
         } else {
-            res = RoomObj_AreaMask_80088ACC(&g->roomObjs[i]);
+            res = RoomObj_AreaMask_80088ACC(&_ro[i]);
         }
 
-        g->roomObjs[i].areaMask = res;
+        _ro[i].areaMask = res;
         // do/while(0): stops the constant 3 being hoisted into a saved register for the loop; needed for the byte match
         // (goto next = continue; a plain continue would bind to the do/while)
-        do { if ((g->roomObjs[i].flags & ROOMOBJ_MODE_MASK) == ROOMOBJ_MODE_OFF) goto next; } while (0);
+        do { if ((_ro[i].flags & ROOMOBJ_MODE_MASK) == ROOMOBJ_MODE_OFF) goto next; } while (0);
 
-        if (g->roomObjs[i].model >= 0) {
-            { s32 b = PTOI(s32, D_800B4E24_roomModels); n = (RoomModel *)(g->roomObjs[i].model * 32 + b); }
-            n->posX = g->roomObjs[i].x;
-            n->posY = g->roomObjs[i].y;
-            n->posZ = g->roomObjs[i].z;
+        if (_ro[i].model >= 0) {
+#ifdef APE_NATIVE
+            { uintptr_t b = (uintptr_t)D_800B4E24_roomModels; n = (RoomModel *)(_ro[i].model * 32 + b); }
+#else
+            { s32 b = PTOI(s32, D_800B4E24_roomModels); n = (RoomModel *)(_ro[i].model * 32 + b); }
+#endif
+            n->posX = _ro[i].x;
+            n->posY = _ro[i].y;
+            n->posZ = _ro[i].z;
         }
 
-        k = *(u8 *)&g->roomObjs[i].kind;
+        k = *(u8 *)&_ro[i].kind;
         if (k >= 3 && k < 7) {
-            r = g->roomObjs[i].unk1C;
-            c = g->roomObjs[i].phase * r / 180;
-            g->roomObjs[i].phase = c;
+            r = _ro[i].unk1C;
+            c = _ro[i].phase * r / 180;
+            _ro[i].phase = c;
             d = r * 2;
-            g->roomObjs[i].unk1C = d;
+            _ro[i].unk1C = d;
 
             if (k == 5) {
-                g->roomObjs[i].unk32 = c / 5;
-                g->roomObjs[i].unk34 = d / 5;
+                _ro[i].unk32 = c / 5;
+                _ro[i].unk34 = d / 5;
             } else if (3 == k) {
-                g->roomObjs[i].unk2A *= 2;
-                g->roomObjs[i].unk2C *= 2;
-                g->roomObjs[i].unk2E *= 2;
-                g->roomObjs[i].unk36 = 0;
+                _ro[i].unk2A *= 2;
+                _ro[i].unk2C *= 2;
+                _ro[i].unk2E *= 2;
+                _ro[i].unk36 = 0;
             }
         } else if (k == 8 || k == 12 || k == 14) {
-            g->roomObjs[i].unk32 = g->roomObjs[i].phase;
+            _ro[i].unk32 = _ro[i].phase;
 
             if (k == 12) {
-                { RoomObj *t = g->roomObjs;
+                { RoomObj *t = _ro;
                 v.vx = 0;
                 v.vy = 0;
                 v.vz = 0;
@@ -139,10 +152,10 @@ s32 RoomObjs_Init_80088750(void) {
             func_8013FC00(i);
             D_800B3444_kind13Obj = i;
         } else if (k == 2) {
-            g->roomObjs[i].unk2A *= 2;
-            g->roomObjs[i].unk2C *= 2;
-            g->roomObjs[i].unk2E *= 2;
-            g->roomObjs[i].unk36 = 0;
+            _ro[i].unk2A *= 2;
+            _ro[i].unk2C *= 2;
+            _ro[i].unk2E *= 2;
+            _ro[i].unk36 = 0;
         }
 
     next:;
@@ -224,7 +237,13 @@ s32 RoomObjs_Update_80088B98(void) {
             D_800EC410_game.floorIgnoreObj = i;
         }
 
+#ifdef APE_NATIVE
+        if (D_800B3404_roomObjHandlers[k]) {
+            D_800B3404_roomObjHandlers[k](D_800B3400_roomObjScratch, i);
+        }
+#else
         D_800B3404_roomObjHandlers[k](D_800B3400_roomObjScratch, i);
+#endif
         RoomObj_RunLinks_8008B8D8(D_800B3400_roomObjScratch, i);
         D_800EC410_game.roomObjs[i] = *D_800B3400_roomObjScratch;
     }
@@ -235,7 +254,11 @@ s32 RoomObjs_Update_80088B98(void) {
 // ---- Kind handlers -------------------------------------------------------
 
 s32 RoomObjKind00_Fall_80088E58(RoomObj *obj) {
+    #ifdef APE_NATIVE
+    GroundHitS *regs = (GroundHitS *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     GroundHitS *regs = (GroundHitS *)0x1F8003F0;
+    #endif
     SVECTOR probe;
     s16 h;
     s16 d;
@@ -1153,8 +1176,16 @@ s32 RoomObj_ProbeGround_8008B484(RoomObj *box, s16 offX, s16 offZ, u16 *outY) {
     s16 va0;
     u16 tmp;
 
+    #ifdef APE_NATIVE
+    hw = (GroundHitU *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     hw = (GroundHitU *)0x1F8003F0;
+    #endif
+    #ifdef APE_NATIVE
+    scr = (s16 *)((uintptr_t)psx_scratchpad + 0x3C);
+    #else
     scr = (s16 *)0x1F80003C;
+    #endif
 
     dx = box->sizeX - 2;
     dz = box->sizeZ - 2;

@@ -91,12 +91,24 @@ typedef struct ScriptCtl {
 // *_UpdateModels advances the animation and runs the facing / position lerps the script ops start.
 typedef struct ScriptModel {
     struct ModelHdr *model; // 0x00 model header
+#ifdef APE_NATIVE
+    void *colours;          // SkinnedModel.colours
+    void *prims;            // SkinnedModel.prims
+    void *bones;            // SkinnedModel.bones
+    void *verts;            // SkinnedModel.verts
+#else
     u8 pad04[0x10];         // 0x04 same bytes as the model slots SkinnedModel.bones/colours/prims/verts
                             //      (Model_Bind_80015AE0, Model_DrawWireframe_8001C938 get this object as its model)
+#endif
     MATRIX *boneMats;           // 0x14 MATRIX * per bone
     u32 *animData;          // 0x18 animation data (after the anim table)
+#ifdef APE_NATIVE
+    s16 rootTrans[3];       // SkinnedModel.rootTrans
+    u16 rootPad;
+#else
     u8 pad1C[8];            // 0x1C the shared object layout's SkinnedModel slot (rootTrans); no access in retail or the
                             //      prototype
+#endif
     s32 posX;               // 0x24 position
     s32 posY;               // 0x28
     s32 posZ;               // 0x2C

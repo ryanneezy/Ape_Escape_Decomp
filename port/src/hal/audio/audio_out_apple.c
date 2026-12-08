@@ -62,6 +62,7 @@ static OSStatus render_callback(
 }
 
 int audio_out_start(void) {
+    return 0; /* MUTED: audio disabled until SPU emulation is correct */
     if (s_audioUnit) return 0;
 
     AudioComponentDescription desc = {

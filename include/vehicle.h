@@ -44,12 +44,22 @@ typedef union VehicleExtra {
 } VehicleExtra;
 
 typedef struct Vehicle {
+#ifdef APE_NATIVE
+    void *model;                // 0x00  (SkinnedModel.model)
+    void *colours;              // (SkinnedModel.colours)
+    void *prims;                // (SkinnedModel.prims)
+    void *bones;                // (SkinnedModel.bones)
+    u8 *verts;                  // (SkinnedModel.verts)
+    MATRIX *boneMats;           // (SkinnedModel.boneMats)
+    uintptr_t animData;         // (SkinnedModel.anim)
+#else
     s32 model;              // 0x00 model header (Model_Bind_80015AE0)
     u8 pad04[0xC];          // 0x04 same bytes as the model slots SkinnedModel.bones/colours/prims (Model_Bind_80015AE0,
                             //      Model_Draw_80017CF4 get this object as its model)
     u8 *verts;              // 0x10 vertex array
     MATRIX *boneMats;           // 0x14 MATRIX * per bone (D_800E9D20_boneMats; Matrix_FromDirXZ_80014824(dir, boneMats))
     s32 animData;           // 0x18 animation data; the boat swaps it into the player's to pose Spike
+#endif
     s16 rootTrans[3];       // 0x1C root-bone translation (pos, y - 0x80)
     s32 posX;               // 0x24 position
     s32 posY;               // 0x28

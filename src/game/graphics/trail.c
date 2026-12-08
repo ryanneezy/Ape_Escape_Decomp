@@ -100,9 +100,21 @@ typedef struct ScreenVert {
 // The scratchpad as Vec_ClampPointsToCircle_8001F4F4 uses it.
 typedef struct {
     u8 unk0[0x10];
+    #ifdef APE_NATIVE
+    u16 vx;                             // SVECTOR at ((uintptr_t)psx_scratchpad + 0x10) (VectorNormalSS)
+    #else
     u16 vx;                             // SVECTOR at 0x1F800010 (VectorNormalSS)
+    #endif
+    #ifdef APE_NATIVE
+    u16 vy;                             // SVECTOR at ((uintptr_t)psx_scratchpad + 0x10) (VectorNormalSS)
+    #else
     u16 vy;                             // SVECTOR at 0x1F800010 (VectorNormalSS)
+    #endif
+    #ifdef APE_NATIVE
+    u16 vz;                             // SVECTOR at ((uintptr_t)psx_scratchpad + 0x10) (VectorNormalSS)
+    #else
     u16 vz;                             // SVECTOR at 0x1F800010 (VectorNormalSS)
+    #endif
 } ClampScratch;
 
 // Shadow_Draw_8001F624's work area.
@@ -319,7 +331,11 @@ void Vec_ClampPointsToCircle_8001F4F4(u16 *pts, s32 count, s32 center, s32 radiu
     s32 x;
     s32 y;
 
+    #ifdef APE_NATIVE
+    sp = (ClampScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sp = (ClampScratch *)0x1F800000;
+    #endif
     x = (s16)center;
     y = center >> 16;
     sp->vz = 0;
@@ -347,7 +363,11 @@ void Shadow_Draw_8001F624(s32 *pos, s32 floorY, s32 size, s32 rot) {
     s32 n;
     s32 otz;
 
+    #ifdef APE_NATIVE
+    w = (ShadowWork *)((uintptr_t)psx_scratchpad + 0x280);
+    #else
     w = (ShadowWork *)0x1F800280;
+    #endif
 
     if (floorY < pos[1]) {
         return;
@@ -814,7 +834,11 @@ void Model_DrawScreen_800207D4(GadgetModel *m, SVECTOR *pos, SVECTOR *rot, VECTO
     mt.t[2] = pos->vz;
     RotMatrixZYX(rot, &mt);
     ScaleMatrix(&mt, scale);
+    #ifdef APE_NATIVE
+    s = (ScreenDrawScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (ScreenDrawScratch *)0x1F800000;
+    #endif
     gte_ReadGeomScreen_r(h);
     gte_SetGeomScreen(0x148);
     Model_ProjectRigid_800161E0(m, &mt, (s32 *)&D_800E7DC0_projVerts);
@@ -857,7 +881,11 @@ void Model_DrawScreen_800207D4(GadgetModel *m, SVECTOR *pos, SVECTOR *rot, VECTO
 // ModelHdr fields as Model_SetFlatColour_80020A40 uses them:
 //   colourCount: colour count
 void Model_SetFlatColour_80020A40(ModelHdr **mdl, u16 uvOffset, u16 clut, u8 flags, u32 colour) {
+    #ifdef APE_NATIVE
+    FlatColourScratch *s = (FlatColourScratch *)(uintptr_t)psx_scratchpad;
+    #else
     FlatColourScratch *s = (FlatColourScratch *)0x1F800000;
+    #endif
     s32 i;
 
     for (i = 0; i < (*mdl)->colourCount; i++) {

@@ -92,7 +92,11 @@ void PlayerShots_Clear_80085300(void) {
     } while (i >= 0);
 }
 
+#ifdef APE_NATIVE
+s32 PlayerShot_Spawn_80085324(SVECTOR *pos, void *dir, s32 kind, uintptr_t lockOn) {
+#else
 s32 PlayerShot_Spawn_80085324(SVECTOR *pos, void *dir, s32 kind, s32 lockOn) {
+#endif
     SVECTOR v;
     PlayerShot *e;
     ShotProjectile *o;

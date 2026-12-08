@@ -1713,7 +1713,11 @@ void DinosaurValley_CameraFaceZone_80140B0C(CameraActor *cam) {
     SVECTOR dir;
     SVECTOR delta;
     SVECTOR diff;
+    #ifdef APE_NATIVE
+    SVECTOR *sc = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     SVECTOR *sc = (SVECTOR *)0x1F800000;
+    #endif
     s32 dist;
     s32 scale;
     s32 len;

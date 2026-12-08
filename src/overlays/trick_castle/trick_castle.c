@@ -3081,9 +3081,13 @@ s32 Mechanism_OpenPairInit_801439C8(Object *obj) {
 //   unkA (index2): second spawn entry opened (state 4 -> 5)
 //   unk14 (startRunning): 1 = start in object mode 2 (running) with state 1; else mode 1 (links only), state 0 until Spike stands on it
 s32 Mechanism_OpenPairUpdate_80143A64(Mechanism *self) {
+#ifdef APE_NATIVE
+    Game *g = &D_800EC410_game;
+#else
     u8 *base = ((u8 *)&D_800EC410_game);
     u32 off = 0x8000;
     GameHi *g = (GameHi *)(base + off);
+#endif
     Mechanism *e;
 
     if (self->state == 1) {

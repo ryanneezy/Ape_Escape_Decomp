@@ -364,7 +364,12 @@ void Effect_SpawnOne_8006968C(s32 id, EffectPosBytes *pos, s32 *scripts) {
 
     p = (SpawnedParticle *)Effect_Alloc_800695A8();
     p->type = id;
+#ifdef APE_NATIVE
+    memset(&p->pos, 0, sizeof(p->pos));
+    memcpy(&p->pos, pos, 6);
+#else
     p->pos = *pos;
+#endif
 
     if (id < 200) {
         p->pc = scripts[id];
@@ -398,7 +403,14 @@ void Effect_SpawnFrom_8006974C(s32 id, Vec3s *pos, void *scripts, s16 **table) {
     s32 c;
 
     if (id < 0x100) {
+#ifdef APE_NATIVE
+        { EffectPosBytes epb = {0};
+          memcpy(&epb, pos, 6);
+          Effect_SpawnOne_8006968C(id, &epb, scripts);
+        }
+#else
         Effect_SpawnOne_8006968C(id, (EffectPosBytes *)pos, scripts);
+#endif
         return;
     }
 
@@ -421,7 +433,14 @@ void Effect_SpawnFrom_8006974C(s32 id, Vec3s *pos, void *scripts, s16 **table) {
             D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1;
             count += ((D_800AE9D0_rand1 >> 8) * *p++) >> 8;
             while (count > 0) {
+#ifdef APE_NATIVE
+                { EffectPosBytes epb2 = {0};
+                  memcpy(&epb2, &pt, 6);
+                  Effect_SpawnOne_8006968C(cmd, &epb2, scripts);
+                }
+#else
                 Effect_SpawnOne_8006968C(cmd, (EffectPosBytes *)&pt, scripts);
+#endif
                 count--;
             }
             break;
@@ -459,7 +478,11 @@ void Effect_SpawnXYZ_80069944(int id, s16 x, s16 y, s16 z) {
 #define scr (sp.p)
 
 void Effects_Draw_80069980(void) {
+    #ifdef APE_NATIVE
+    ProjectedXYPtr sp = { (ProjectedXY *)(uintptr_t)psx_scratchpad };
+    #else
     ProjectedXYPtr sp = { (ProjectedXY *)0x1F800000 };
+    #endif
     EffectParticle *e;
     PolyFT4Words *p;
     OtTag *ot;

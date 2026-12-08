@@ -148,7 +148,11 @@ extern ShotModel D_80144190_type28ShotModel[];
 extern ZakoType28Shot D_801440F0_type28Shots[];
 
 void DextersIsland_CameraHook_8013D000(s32 actor) {
+    #ifdef APE_NATIVE
+    Scratch* s = (Scratch*)(uintptr_t)psx_scratchpad;
+    #else
     Scratch* s = (Scratch*)0x1F800000;
+    #endif
     s32 height;
     s->x3 = D_800EC2A0_player.posX;
     s->y3 = D_800EC2A0_player.posY;
@@ -192,9 +196,21 @@ void DextersIsland_CameraFixedXZ_8013D0C8(CameraActor *cam) {
 
     p = &D_800E6E94_zako5;
 
+    #ifdef APE_NATIVE
+    ((ScratchVec *)(uintptr_t)psx_scratchpad)->vx = D_800EC2A0_player.posX;
+    #else
     ((ScratchVec *)0x1F800000)->vx = D_800EC2A0_player.posX;
+    #endif
+    #ifdef APE_NATIVE
+    ((ScratchVec *)(uintptr_t)psx_scratchpad)->vy = D_800EC2A0_player.posY;
+    #else
     ((ScratchVec *)0x1F800000)->vy = D_800EC2A0_player.posY;
+    #endif
+    #ifdef APE_NATIVE
+    ((ScratchVec *)(uintptr_t)psx_scratchpad)->vz = D_800EC2A0_player.posZ;
+    #else
     ((ScratchVec *)0x1F800000)->vz = D_800EC2A0_player.posZ;
+    #endif
     rel[0] = D_800EC2A0_player.posX - 0x4C4;
     rel[1] = D_800EC2A0_player.posY + 0x10D6;
     rel[2] = D_800EC2A0_player.posZ - 0xA4F;
@@ -848,7 +864,11 @@ void DextersIsland_DrawShadow_8013EC9C(Vec3i *pos, s32 size) {
     s16 groundY;
     groundY = Ground_GetHeight_80043420(pos->x, pos->y, pos->z);
     // Called through a cast where the bytes need it: calls that pass s32 where it takes s16.
+    #ifdef APE_NATIVE
+    ((void (*)(Vec3i *, s32, s32, s32))Shadow_Draw_8001F624)(pos, groundY, size, *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC));
+    #else
     ((void (*)(Vec3i *, s32, s32, s32))Shadow_Draw_8001F624)(pos, groundY, size, *(s32 *)0x1F8003FC);
+    #endif
 }
 
 // ---- Zako types 0x2C, 0x70 ------------------------------------------------

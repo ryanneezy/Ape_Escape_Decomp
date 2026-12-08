@@ -42,8 +42,10 @@ extern MATRIX D_800F49D0_gadgetPoseMat[];
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern GadgetModel D_800EC230_radarSignalModel; // D_800EC120_gadgetModels[17]
 extern GadgetModel D_800EC140_radarModel[];
+#endif
 
 typedef struct {
     s32 a;

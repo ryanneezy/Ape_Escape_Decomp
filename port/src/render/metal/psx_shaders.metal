@@ -189,10 +189,17 @@ struct FragOut {
     half4 color [[color(0)]];
 };
 
+#if PSX_NO_FB_FETCH
+fragment FragOut psx_fragment(VertexOut in [[stage_in]],
+                             constant PsxUniforms &u [[buffer(1)]],
+                             texture2d<uint, access::read> vram [[texture(0)]]) {
+    half4 fb_color = half4(0);
+#else
 fragment FragOut psx_fragment(VertexOut in [[stage_in]],
                              constant PsxUniforms &u [[buffer(1)]],
                              texture2d<uint, access::read> vram [[texture(0)]],
                              half4 fb_color [[color(0)]]) {
+#endif
     FragOut out;
     bool textured    = (u.flags & 1u) != 0u;
     bool semi_trans  = (u.flags & 2u) != 0u;
@@ -247,6 +254,33 @@ fragment FragOut psx_fragment(VertexOut in [[stage_in]],
         color.rgb = c31 / 31.0h;
     }
 
-    out.color = color;
+    out.color = half4(color.rgb, 1.0h);
     return out;
+}
+
+/* ---- Fullscreen blit shader (scales render target to drawable) ---- */
+
+struct BlitUniforms {
+    float2 uv_origin;  /* top-left UV of source rect */
+    float2 uv_size;    /* UV extent of source rect */
+};
+
+struct BlitOut {
+    float4 pos [[position]];
+    float2 uv;
+};
+
+vertex BlitOut blit_vertex(uint vid [[vertex_id]],
+                           constant BlitUniforms &u [[buffer(0)]]) {
+    float2 corner = float2((vid & 1) * 2.0, (vid >> 1) * 2.0);
+    BlitOut out;
+    out.pos = float4(corner * float2(2, -2) + float2(-1, 1), 0, 1);
+    out.uv  = u.uv_origin + corner * u.uv_size;
+    return out;
+}
+
+fragment half4 blit_fragment(BlitOut in [[stage_in]],
+                             texture2d<half> tex [[texture(0)]]) {
+    constexpr sampler s(mag_filter::nearest, min_filter::nearest);
+    return tex.sample(s, in.uv);
 }

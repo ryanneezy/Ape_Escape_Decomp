@@ -462,7 +462,7 @@ s32 NewGadget_Update_80136954(void) {
         D_800EC410_game.modelTable = ((u8 *)base + base->ent[4].off * 4);
         D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)base + base->ent[5].off + 1);
         D_800EC410_game.modelCount = ((s32 *)base)[base->ent[5].off];
-        *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount << 5);
+        *pp = (RoomModel *)Mem_Smalloc_8008C17C(D_800EC410_game.modelCount * ROOMMODEL_STRIDE);
 
         for (i = 0; i < D_800EC410_game.modelCount; i++) {
             D_800B4E24_roomModels[i].posX = D_800EC410_game.modelPlacements[i].x;

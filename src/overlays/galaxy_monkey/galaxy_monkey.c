@@ -801,7 +801,11 @@ void GalaxyMonkey_JoinScreen_80136744(void) {
         VSync(0);
         PutDispEnv(&D_800EC410_game.db[D_800EC410_game.bufIdx].disp);
         PutDrawEnv(&D_800EC410_game.db[D_800EC410_game.bufIdx].draw);
+#ifdef APE_NATIVE
+        DrawOTag(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0xFFF]);
+#else
         DrawOTag((u32 *)(D_800EC410_game.bufIdx * 0x4078 + PTOI(u32, b)+ 0x3FFC));
+#endif
         Cd_Manage_800125B8();
 
         if ((D_8013FC38_players.held1 & D_8013FC38_players.changed1) & 0x860) {
@@ -1422,7 +1426,11 @@ void GalaxyMonkey_ShowMessage_80138120(s16 x, s16 y, u8 *text, s16 time) {
 }
 
 void GalaxyMonkey_UpdateMessage_80138150(void) {
+    #ifdef APE_NATIVE
+    u8 *dst = (u8 *)(uintptr_t)psx_scratchpad, *src;
+    #else
     u8 *dst = (u8 *)0x1F800000, *src;
+    #endif
     s32 play, i, n;
     u8 c;
 
@@ -1456,7 +1464,11 @@ void GalaxyMonkey_UpdateMessage_80138150(void) {
         }
 
         GalaxyMonkey_DrawText_801383A8(D_8013FCC0_text.x, D_8013FCC0_text.y,
+                      #ifdef APE_NATIVE
+                      (u8 *)(uintptr_t)psx_scratchpad, 0x808080);
+                      #else
                       (u8 *)0x1F800000, 0x808080);
+                      #endif
 
         if (D_8013FCC0_text.state > 0) {
             D_8013FCC0_text.frame++;
@@ -2063,7 +2075,11 @@ void GalaxyMonkey_SpawnEnemyShot3Way_801395F8(void *pos, SVECTOR *dir, void *kin
     s32 i;
     s32 x, y, z;
 
+    #ifdef APE_NATIVE
+    s = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (Scratch *)0x1F800000;
+    #endif
     ((void (*)(void *, SVECTOR *, void *))GalaxyMonkey_SpawnEnemyShot_80139508)(pos, dir, kind);
 
     for (i = 1; i >= 0; i--) {
@@ -2113,7 +2129,11 @@ void GalaxyMonkey_SpawnPlayerShotTwin_80139734(Vec2i *pos, Vec3s *dir, void *pla
     s32 x;
     s32 y;
 
+    #ifdef APE_NATIVE
+    scr = (SpawnPlayerShotTwinScratch *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (SpawnPlayerShotTwinScratch *)0x1F800000;
+    #endif
     h = ((u16)dir->y << 16) >> 22;
     x = pos->x;
     scr->aX = x - h;
@@ -2133,7 +2153,11 @@ void GalaxyMonkey_SpawnPlayerShot3Way_801397CC(s32 *pos, SVECTOR *dir, void *pla
     s32 i;
     s32 x, y, z;
 
+    #ifdef APE_NATIVE
+    s = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (Scratch *)0x1F800000;
+    #endif
     ((void (*)(void *, SVECTOR *, void *))GalaxyMonkey_SpawnPlayerShot_801396AC)(pos, dir, player);
 
     for (i = 1; i >= 0; i--) {
@@ -2343,7 +2367,11 @@ void GalaxyMonkey_UpdateShips_80139C38(void) {
     }
 
     if (D_8013FC38_players.pl[0].state >= 3 && D_8013FC38_players.pl[1].state >= 3) {
+        #ifdef APE_NATIVE
+        v = (VECTOR *)(uintptr_t)psx_scratchpad;
+        #else
         v = (VECTOR *)0x1F800000;
+        #endif
         x0 = D_8013FDB0_ships[0].posX;
         y0 = D_8013FDB0_ships[0].posY;
         x1 = D_8013FDB0_ships[1].posX;
@@ -2460,7 +2488,11 @@ void GalaxyMonkey_CheckShipHits_80139FC0(s32 idx) {
         gte_stmacv(dx, dy, r);
 
         if (dx + dy < r) {
+            #ifdef APE_NATIVE
+            v = (SVECTOR *)(uintptr_t)psx_scratchpad;
+            #else
             v = (SVECTOR *)0x1F800000;
+            #endif
             v->vx = x >> 1;
             v->vy = y >> 1;
             v->vz = 0x520;
@@ -2687,7 +2719,11 @@ void GalaxyMonkey_DrawModelFlash_8013A900(u32 *ot, Vert *v, DrawModelFlashModel 
     s32 t;
     s32 tq;
 
+    #ifdef APE_NATIVE
+    s = (DrawModelFlashScratch *)(uintptr_t)psx_scratchpad;
+    #else
     s = (DrawModelFlashScratch *)0x1F800000;
+    #endif
     prim = (PolyF4 *)D_800EC414_gamePrim;
     p.b = m->prims;
     s->flags = 2;
@@ -2934,7 +2970,11 @@ void GalaxyMonkey_ShipFlyIn_8013B000(s32 player) {
 }
 
 void GalaxyMonkey_DrawHud_8013B18C(void) {
+    #ifdef APE_NATIVE
+    u8 *buf = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     u8 *buf = (u8 *)0x1F800000;
+    #endif
     u32 t;
     s32 st;
     s32 i;
@@ -3059,7 +3099,11 @@ s32 GalaxyMonkey_CountEnemies_8013B538(void) {
 // Commands are 4 bytes {op, a, b, c}: 1 spawn type a at (b*19, c*12), 2 wait for no enemies, 3 direction given to new enemies (spawnDirX/Y = b<<6, c<<6), 4 wait b*c frames, 5 edge warning a for b frames, 6 level +1, 7 show "LEVEL nnn", 0xFF restart (pc = D_8013F1C0_waveScriptLoop, which is D_8013F1C4_waveScript - 4, so the pc++ after the switch lands on the first command).
 void GalaxyMonkey_RunWaveScript_8013B570(void) {
     GalaxyWaveCmd *pc = D_8013F420_playState.pc;
+    #ifdef APE_NATIVE
+    s16 *v = (s16 *)(uintptr_t)psx_scratchpad;
+    #else
     s16 *v = (s16 *)0x1F800000;
+    #endif
 
     if (D_8013FC38_players.pl[0].state + D_8013FC38_players.pl[1].state == 0) {
         return;
@@ -3080,7 +3124,11 @@ void GalaxyMonkey_RunWaveScript_8013B570(void) {
         v[0] = pc->b * 19;
         v[1] = pc->c * 12;
 
+        #ifdef APE_NATIVE
+        if (GalaxyMonkey_SpawnEnemy_8013A7D4(pc->a, (s16 *)(uintptr_t)psx_scratchpad) == 0) {
+        #else
         if (GalaxyMonkey_SpawnEnemy_8013A7D4(pc->a, (s16 *)0x1F800000) == 0) {
+        #endif
             if (pc->b == 0x7F) {
                 GalaxyMonkey_SetEdgeWarning_8013C83C(3, 0x1E);
             } else if (pc->b == -0x7F) {
@@ -3168,7 +3216,11 @@ void GalaxyMonkey_SpawnPowerUp_8013B8F8(s16 kind, s16 *pos, s16 *vel) {
 }
 
 void GalaxyMonkey_UpdatePowerUps_8013B96C(void) {
+    #ifdef APE_NATIVE
+    SVECTOR *sp = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     SVECTOR *sp = (SVECTOR *)0x1F800000;
+    #endif
     UpdateEnemyShotsPacket *p = (UpdateEnemyShotsPacket *)D_800EC410_game.prim;
     u32 *ot = D_800EC410_game.ot;
     s32 i;
@@ -3457,7 +3509,11 @@ void GalaxyMonkey_UpdateEnemy3_8013C124(GalaxyBody *it) {
 }
 
 void GalaxyMonkey_UpdateEnemy4_8013C3A8(GalaxyBody *e) {
+    #ifdef APE_NATIVE
+    UpdateEnemy4Scratch *sc = (UpdateEnemy4Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     UpdateEnemy4Scratch *sc = (UpdateEnemy4Scratch *)0x1F800000;
+    #endif
 
     e->posZ = 0xA40;
 
@@ -3500,7 +3556,11 @@ void GalaxyMonkey_TurnToward_8013C514(SVECTOR *a, SVECTOR *b, s32 c) {
     s32 ang;
 
     if ((((a->vx * b->vx) + (a->vy * b->vy)) >> 12) < rcos(c)) {
+        #ifdef APE_NATIVE
+        Matrix_Identity_8004639C((void *)(uintptr_t)psx_scratchpad);
+        #else
         Matrix_Identity_8004639C((void *)0x1F800000);
+        #endif
         cross = ((a->vx * b->vy) - (a->vy * b->vx)) / 4096;
         ang = -c;
 
@@ -3508,8 +3568,16 @@ void GalaxyMonkey_TurnToward_8013C514(SVECTOR *a, SVECTOR *b, s32 c) {
             ang = c;
         }
 
+        #ifdef APE_NATIVE
+        RotMatrixZ(ang, (void *)(uintptr_t)psx_scratchpad);
+        #else
         RotMatrixZ(ang, (void *)0x1F800000);
+        #endif
+        #ifdef APE_NATIVE
+        ApplyMatrixSV((void *)(uintptr_t)psx_scratchpad, b, b);
+        #else
         ApplyMatrixSV((void *)0x1F800000, b, b);
+        #endif
     } else {
         *b = *a;
     }
@@ -3520,7 +3588,11 @@ void GalaxyMonkey_TurnToward_8013C514(SVECTOR *a, SVECTOR *b, s32 c) {
 void GalaxyMonkey_UpdateEnemy5_8013C630(GalaxyBody *actor) {
     UpdateEnemy5Scratch *sp;
 
+    #ifdef APE_NATIVE
+    sp = (UpdateEnemy5Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     sp = (UpdateEnemy5Scratch *)0x1F800000;
+    #endif
     actor->posZ = 0xA40;
 
     if (D_8013F442_playMode != GALAXY_MODE_HOWTO) {
@@ -3828,7 +3900,11 @@ void GalaxyMonkey_HowToMovePointer_8013D07C(s32 state) {
 
         SetRotMatrix(&D_800E7980_viewMatrix);
         SetTransMatrix(&D_800E7980_viewMatrix);
+        #ifdef APE_NATIVE
+        sp = (SVECTOR *)(uintptr_t)psx_scratchpad;
+        #else
         sp = (SVECTOR *)0x1F800000;
+        #endif
         sp[4].vz = 0xA40;
         sp[4].vx = D_8013FD30_powerUps[0].x;
         sp[4].vy = D_8013FD30_powerUps[0].y;
@@ -3957,7 +4033,11 @@ void GalaxyMonkey_HowToScriptSticks_8013D5B0(void) {
     s32 e;
     s8 va, vb, vc, vd;
     s32 t;
+    #ifdef APE_NATIVE
+    ScrD5 *scr = (ScrD5 *)(uintptr_t)psx_scratchpad;
+    #else
     ScrD5 *scr = (ScrD5 *)0x1F800000;
+    #endif
 
     lx = 0;
     ly = 0;
@@ -4251,7 +4331,11 @@ s32 GalaxyMonkey_BonusTally_8013DFC0(void) {
     s32 n;
 
     done = 1;
+    #ifdef APE_NATIVE
+    txt = (BonusText *)(uintptr_t)psx_scratchpad;
+    #else
     txt = (BonusText *)0x1F800000;
+    #endif
     pad = (D_8013FC38_players.held1 & D_8013FC38_players.changed1) | (D_8013FC38_players.held2 & D_8013FC38_players.changed2);
 
     if (D_8013FD80_bonusTally.step == 0) {

@@ -68,7 +68,9 @@ extern s32 StGetNext(s32 arg0, s32 arg1);
 
 // Declared as `u8 D_800EC420_gameDb[]` (game.h declares `DRAWENV D_800EC420_gameDb`): the shipped code in this file
 // needs it.
+#ifndef APE_NATIVE
 extern u8 D_800EC420_gameDb[];
+#endif
 
 typedef struct {
     u8 draw[0x5C];
@@ -292,7 +294,11 @@ old = VSync(-1); n = tp; t = old; cnt += t - n;
             flag = 1;
         }
 
+#ifdef APE_NATIVE
+        DrawOTag(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0xFFF]);
+#else
         DrawOTag(&((DrawBuf *)((u8 *)&D_800EC410_game + D_800EC410_game.bufIdx * sizeof(DrawBuf)))->ot[0xFFF + 4]);
+#endif
         DrawOTag(&D_800EC410_game.db[D_800EC410_game.bufIdx].otTerm);
         Pad_Update_80013254(0);
         prev = pad;
@@ -499,8 +505,16 @@ void Cutscene_EndScene_80136A38(s32 reason) {
     D_8013C218_ringBuf = 0;
     VSyncCallback(D_8013C4F8_savedVSyncCallback);
     SetGeomScreen(D_8013C4FC_savedGeomScreen);
-    D_800EC410_game.db[0].primBase = (void *)PSX_RAM_PTR(0x801A8000); // DrawBuffer.primBase, each buffer's packet-area base (Cutscene_InitDisplay set 0x801C6000 / 0x801DF000; main's Gfx_InitBuffers uses 0x801A8000 / 0x801D0000)
+#ifdef APE_NATIVE
+    {
+        extern u8 native_prim_buf[2][0x30000];
+        D_800EC410_game.db[0].primBase = native_prim_buf[0];
+        D_800EC410_game.db[1].primBase = native_prim_buf[1];
+    }
+#else
+    D_800EC410_game.db[0].primBase = (void *)PSX_RAM_PTR(0x801A8000);
     D_800EC410_game.db[1].primBase = (void *)PSX_RAM_PTR(0x801C1000);
+#endif
     p = &D_800EC060_roomGrid;
     p->fogScale = D_8013C500_savedDepthCue24;
     p->fogStart = D_8013C504_savedDepthCue28;
@@ -521,7 +535,11 @@ void Cutscene_InitDisplay_80136C2C(void) {
     DRAWENV *draw1;
     DB *db;
     u32 bg;
+    #ifdef APE_NATIVE
+    Scratch *sc = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sc = (Scratch *)0x1F800000;
+    #endif
 
     q = D_8013C0C0_doubleBufferRect; // copied, never used; the original performs the copy, needed for the byte match
     memset(buf, 0, 0x20);
@@ -536,11 +554,15 @@ void Cutscene_InitDisplay_80136C2C(void) {
         m.y = 0;
     }
 
+#ifdef APE_NATIVE
+    draw0 = &D_800EC410_game.db[0].draw;
+#else
     draw0 = ((DRAWENV *)&D_800EC420_gameDb);
-    SetDefDrawEnv(&D_800EC420_gameDb, 0, m.y, 0x180, 0x100 - m.h);
+#endif
+    db = (DB *)((u8 *)draw0 - offsetof(DB, draw));
+    SetDefDrawEnv(draw0, 0, m.y, 0x180, 0x100 - m.h);
     SetDefDispEnv((DISPENV *)(draw0 + 1), 0, 0x100, 0x180, 0x100);
     draw1 = (DRAWENV *)((u8 *)draw0 + sizeof(DB));
-    db = (DB *)((u8 *)draw0 - offsetof(DB, draw));
     db[0].draw.ofs[1] = 0;
     db[0].draw.ofs[0] = 0;
     SetDefDrawEnv(draw1, 0, m.y + 0x100, 0x180, 0x100 - m.h);
@@ -551,8 +573,16 @@ void Cutscene_InitDisplay_80136C2C(void) {
     db[1].draw.ofs[1] = 0x100;
     db[1].disp.screen.h = 0x100;
     db[0].disp.screen.h = 0x100;
+#ifdef APE_NATIVE
+    {
+        extern u8 native_prim_buf[2][0x30000];
+        db[1].ptr = native_prim_buf[0];
+        db[2].ptr = native_prim_buf[1];
+    }
+#else
     db[1].ptr = (void *)PSX_RAM_PTR(0x801C6000);
     db[2].ptr = (void *)PSX_RAM_PTR(0x801DF000);
+#endif
     db[1].draw.dtd = 1;
     db[0].draw.dtd = 1;
     db[1].draw.dfe = 0;
@@ -864,7 +894,11 @@ fail:
     VSync(D_8013C524_vsyncRate);
     PutDispEnv(&D_800EC410_game.db[D_800EC410_game.bufIdx].disp);
     PutDrawEnv(&D_800EC410_game.db[D_800EC410_game.bufIdx].draw);
+#ifdef APE_NATIVE
+    DrawOTag(&D_800EC410_game.db[D_800EC410_game.bufIdx].ot[0xFFF]);
+#else
     DrawOTag(&((DrawBuf *)((u8 *)&D_800EC410_game + D_800EC410_game.bufIdx * sizeof(DrawBuf)))->ot[0xFFF + 4]);
+#endif
     D_800EC410_game.bufIdx ^= 1;
     Cutscene_EndInGame_80137950(x, buf);
     Gfx_SwapBuffers_8005DF78();
@@ -872,6 +906,15 @@ fail:
 }
 
 void Cutscene_SetLetterboxClip_801378D8(void) {
+#ifdef APE_NATIVE
+    DrawBuffer *db = D_800EC410_game.db;
+    SetDefDrawEnv(&db[0].draw, 0, 0x1E, 0x180, 0xC4);
+    SetDefDrawEnv(&db[1].draw, 0, 0x11E, 0x180, 0xC4);
+    db[0].draw.ofs[1] = 0;
+    db[0].draw.ofs[0] = 0;
+    db[1].draw.ofs[0] = 0;
+    db[1].draw.ofs[1] = 0x100;
+#else
     DB *p;
 
     SetDefDrawEnv(D_800EC420_gameDb, 0, 0x1E, 0x180, 0xC4);
@@ -881,6 +924,7 @@ void Cutscene_SetLetterboxClip_801378D8(void) {
     p[0].draw.ofs[0] = 0;
     p[1].draw.ofs[0] = 0;
     p[1].draw.ofs[1] = 0x100;
+#endif
 }
 
 void Cutscene_EndInGame_80137950(s32 unused, u8 *savedFlags) {

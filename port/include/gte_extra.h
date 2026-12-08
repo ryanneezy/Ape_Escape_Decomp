@@ -6,47 +6,49 @@
 
 #include "gte.h"
 
-/* Read individual control registers. */
-#define gte_ReadGeomScreen_r(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_ctrl(26); } while(0)
-#define gte_ReadLzcr(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(31); } while(0)
-#define gte_ReadMac1(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(25); } while(0)
-#define gte_ReadMac2(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(26); } while(0)
-#define gte_ReadMac3(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(27); } while(0)
-#define gte_ReadOrgb(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(29); } while(0)
-#define gte_ReadOtz(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(7); } while(0)
-#define gte_ReadSXY2(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(14); } while(0)
-#define gte_ReadSZ1(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(17); } while(0)
-#define gte_ReadSZ2(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(18); } while(0)
-#define gte_ReadSZ3(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(19); } while(0)
+/* Read individual control/data registers into plain integer variables.
+ * On PS1 these were mfc2 (move-from-coprocessor-2) which writes a CPU
+ * register directly; the argument is the destination lvalue. */
+#define gte_ReadGeomScreen_r(r0) do { (r0) = (int32_t)gte_read_ctrl(26); } while(0)
+#define gte_ReadLzcr(r0) do { (r0) = (int32_t)gte_read_data(31); } while(0)
+#define gte_ReadMac1(r0) do { (r0) = (int32_t)gte_read_data(25); } while(0)
+#define gte_ReadMac2(r0) do { (r0) = (int32_t)gte_read_data(26); } while(0)
+#define gte_ReadMac3(r0) do { (r0) = (int32_t)gte_read_data(27); } while(0)
+#define gte_ReadOrgb(r0) do { (r0) = (int32_t)gte_read_data(29); } while(0)
+#define gte_ReadOtz(r0) do { (r0) = (int32_t)gte_read_data(7); } while(0)
+#define gte_ReadSXY2(r0) do { (r0) = (int32_t)gte_read_data(14); } while(0)
+#define gte_ReadSZ1(r0) do { (r0) = (int32_t)gte_read_data(17); } while(0)
+#define gte_ReadSZ2(r0) do { (r0) = (int32_t)gte_read_data(18); } while(0)
+#define gte_ReadSZ3(r0) do { (r0) = (int32_t)gte_read_data(19); } while(0)
 #define gte_ReadSZ3_io(r0) gte_ReadSZ3(r0)
 #define gte_ReadSZ3r(r0) gte_ReadSZ3(r0)
-#define gte_ReadIR1(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(9); } while(0)
-#define gte_ReadIR2(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(10); } while(0)
-#define gte_ReadIR3(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(11); } while(0)
-#define gte_ReadH(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_ctrl(26); } while(0)
+#define gte_ReadIR1(r0) do { (r0) = (int32_t)gte_read_data(9); } while(0)
+#define gte_ReadIR2(r0) do { (r0) = (int32_t)gte_read_data(10); } while(0)
+#define gte_ReadIR3(r0) do { (r0) = (int32_t)gte_read_data(11); } while(0)
+#define gte_ReadH(r0) do { (r0) = (int32_t)gte_read_ctrl(26); } while(0)
 
 #define gte_ReadSZ123(r0, r1, r2) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(17); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(18); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(19); \
+    (r0) = (int32_t)gte_read_data(17); \
+    (r1) = (int32_t)gte_read_data(18); \
+    (r2) = (int32_t)gte_read_data(19); \
 } while(0)
 
 #define gte_ReadSZ3SXY2(r0, r1) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(19); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(14); \
+    (r0) = (int32_t)gte_read_data(19); \
+    (r1) = (int32_t)gte_read_data(14); \
 } while(0)
 
 #define gte_ReadSZ4r(r0, r1, r2, r3) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(16); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(17); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(18); \
-    *(int32_t *)(r3) = (int32_t)gte_read_data(19); \
+    (r0) = (int32_t)gte_read_data(16); \
+    (r1) = (int32_t)gte_read_data(17); \
+    (r2) = (int32_t)gte_read_data(18); \
+    (r3) = (int32_t)gte_read_data(19); \
 } while(0)
 
 #define gte_ReadMac0SZ3SXY2(r0, r1, r2) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(24); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(19); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(14); \
+    (r0) = (int32_t)gte_read_data(24); \
+    (r1) = (int32_t)gte_read_data(19); \
+    (r2) = (int32_t)gte_read_data(14); \
 } while(0)
 
 /* Load individual control register values. */
@@ -84,19 +86,19 @@
 } while(0)
 
 #define gte_ldVZ012r(r0) do { \
-    const uint16_t *_p = (const uint16_t *)(r0); \
-    gte_write_data(1, (uint32_t)_p[0]); \
-    gte_write_data(3, (uint32_t)_p[1]); \
-    gte_write_data(5, (uint32_t)_p[2]); \
+    const uint32_t *_p = (const uint32_t *)(r0); \
+    gte_write_data(1, _p[1]); \
+    gte_write_data(3, _p[3]); \
+    gte_write_data(5, _p[5]); \
 } while(0)
 
-/* Load depth parameter as negative IR0. */
-#define gte_lddp_n(r0) do { gte_write_data(8, (uint32_t)(-(int32_t)(r0))); } while(0)
+/* Load depth parameter into IR0 (the _n suffix is "with nop", not "negate"). */
+#define gte_lddp_n(r0) do { gte_write_data(8, (uint32_t)(int32_t)(r0)); } while(0)
 
-/* Load far color from single VECTOR. */
+/* Load far color — same scalar written to all three FC components. */
 #define gte_ldfc1(r0) do { \
-    const uint32_t *_p = (const uint32_t *)(r0); \
-    gte_write_ctrl(21, _p[0]); gte_write_ctrl(22, _p[1]); gte_write_ctrl(23, _p[2]); \
+    uint32_t _v = (uint32_t)(int32_t)(r0); \
+    gte_write_ctrl(21, _v); gte_write_ctrl(22, _v); gte_write_ctrl(23, _v); \
 } while(0)
 
 /* Load individual IR registers. */
@@ -105,11 +107,15 @@
 #define gte_ldir3(r0) do { gte_write_data(11, (uint32_t)(int32_t)(r0)); } while(0)
 #define gte_ldir12(r0, r1) do { gte_write_data(9, (uint32_t)(int32_t)(r0)); gte_write_data(10, (uint32_t)(int32_t)(r1)); } while(0)
 #define gte_ldir312(r0, r1, r2) do { \
+    gte_write_data(11, (uint32_t)(int32_t)(r0)); \
+    gte_write_data(9, (uint32_t)(int32_t)(r1)); \
+    gte_write_data(10, (uint32_t)(int32_t)(r2)); \
+} while(0)
+#define gte_ldirv(r0, r1, r2) do { \
     gte_write_data(9, (uint32_t)(int32_t)(r0)); \
     gte_write_data(10, (uint32_t)(int32_t)(r1)); \
     gte_write_data(11, (uint32_t)(int32_t)(r2)); \
 } while(0)
-#define gte_ldirv(r0, r1, r2) gte_ldir312(r0, r1, r2)
 
 /* Load RGB into individual FIFO entries. */
 #define gte_ldrgb_m(r0) do { uint32_t _w; memcpy(&_w, (r0), 4); gte_write_data(6, _w); } while(0)
@@ -134,7 +140,7 @@
 #define gte_ldsxy3_nr(r0, r1, r2) gte_ldsxy012(r0, r1, r2)
 #define gte_ldsxy3_s8(r0) do { \
     const uint32_t *_p = (const uint32_t *)(r0); \
-    gte_write_data(12, _p[0]); gte_write_data(13, _p[1]); gte_write_data(14, _p[2]); \
+    gte_write_data(12, _p[0]); gte_write_data(13, _p[2]); gte_write_data(14, _p[4]); \
 } while(0)
 
 /* SZ load with memory variants. */
@@ -145,7 +151,7 @@
 #define gte_ldsz2r(r0) do { gte_write_data(18, (uint32_t)(r0)); } while(0)
 #define gte_ldsz3_m(r0) do { uint32_t _w; memcpy(&_w, (r0), 4); gte_write_data(19, _w); } while(0)
 #define gte_ldsz3r(r0) do { gte_write_data(19, (uint32_t)(r0)); } while(0)
-#define gte_ldszn_r(n, r0) do { gte_write_data(16 + (n), (uint32_t)(r0)); } while(0)
+#define gte_ldszn_r(n, r0) do { gte_write_data((n), (uint32_t)(r0)); } while(0)
 
 /* NCLIP with branch-merged variant. */
 #define gte_nclip_bm() gte_cmd_nclip()
@@ -153,39 +159,42 @@
 /* RTPS variants. */
 #define gte_rtps_nn() gte_cmd_rtps(1, 0)
 #define gte_rtps_nr() gte_cmd_rtps(1, 0)
+/* rtps_zst: read previous SZ3, add bias, clamp to [0,0xFFB] and store as u16,
+   then fire RTPS for the next vertex. r0 = u16 *dest, r1 = s32 bias. */
 #define gte_rtps_zst(r0, r1) do { \
+    int32_t _z = (int32_t)gte_read_data(19) + (int32_t)(r1); \
+    *(uint16_t *)(r0) = ((uint32_t)_z < 0xFFCu) ? (uint16_t)_z : 0; \
     gte_cmd_rtps(1, 0); \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(19); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(14); \
 } while(0)
 
-/* Store IR vector. */
+/* Store IR vector (mfc2 to registers). */
 #define gte_stirv(r0, r1, r2) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(9); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(10); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(11); \
+    (r0) = (int32_t)gte_read_data(9); \
+    (r1) = (int32_t)gte_read_data(10); \
+    (r2) = (int32_t)gte_read_data(11); \
 } while(0)
 
 #define gte_stmac12(r0, r1) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(25); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(26); \
+    (r0) = (int32_t)gte_read_data(25); \
+    (r1) = (int32_t)gte_read_data(26); \
 } while(0)
 
 #define gte_stmacv(r0, r1, r2) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(25); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(26); \
-    *(int32_t *)(r2) = (int32_t)gte_read_data(27); \
+    (r0) = (int32_t)gte_read_data(25); \
+    (r1) = (int32_t)gte_read_data(26); \
+    (r2) = (int32_t)gte_read_data(27); \
 } while(0)
 
-/* Store OPZ variants. */
-#define gte_stopz_io(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(24); } while(0)
-#define gte_stopz_m(r0) gte_stopz_io(r0)
+/* Store OPZ variants — stopz_io/stopz_m are mfc2 (register output). */
+#define gte_stopz_io(r0) do { (r0) = (int32_t)gte_read_data(24); } while(0)
+#define gte_stopz_m(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(24); } while(0)
+/* stotz_m is swc2 (memory store) — argument is a pointer. */
 #define gte_stotz_m(r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(7); } while(0)
 
 /* Store RGB variants. */
 #define gte_strgb_m(r0) do { uint32_t _w = gte_read_data(22); memcpy((r0), &_w, 4); } while(0)
 #define gte_strgb_r(r0) do { *(uint32_t *)(r0) = gte_read_data(22); } while(0)
-#define gte_strgbn_mm(n, r0) do { uint32_t _w = gte_read_data(20 + (n)); memcpy((r0), &_w, 4); } while(0)
+#define gte_strgbn_mm(n, r0) do { uint32_t _w = gte_read_data(n); memcpy((r0), &_w, 4); } while(0)
 #define gte_strgbn_nmm(n, r0) gte_strgbn_mm(n, r0)
 
 /* Store SXY with memory variants. */
@@ -199,7 +208,7 @@
 #define gte_stsxy2_mm(r0) do { uint32_t _w = gte_read_data(14); memcpy((r0), &_w, 4); } while(0)
 #define gte_stsxy3_f4x(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[1] = gte_read_data(12); _p[2] = gte_read_data(13); _p[3] = gte_read_data(14); \
+    _p[5] = gte_read_data(12); _p[3] = gte_read_data(13); _p[4] = gte_read_data(14); \
 } while(0)
 #define gte_stsxy3_m(r0, r1, r2) do { \
     uint32_t _w; \
@@ -211,29 +220,34 @@
 #define gte_stsxy3_nmm(r0, r1, r2) gte_stsxy3_m(r0, r1, r2)
 #define gte_stsxy3_s8(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(12); _p[1] = gte_read_data(13); _p[2] = gte_read_data(14); \
+    _p[0] = gte_read_data(12); _p[2] = gte_read_data(13); _p[4] = gte_read_data(14); \
 } while(0)
 #define gte_stsxy3_sz3(r0, r1) do { \
-    *(int32_t *)(r0) = (int32_t)gte_read_data(14); \
-    *(int32_t *)(r1) = (int32_t)gte_read_data(19); \
+    uint32_t *_a = (uint32_t *)(r0); \
+    uint32_t *_b = (uint32_t *)(r1); \
+    _a[0] = gte_read_data(12); _a[2] = gte_read_data(13); _a[4] = gte_read_data(14); \
+    _b[0] = gte_read_data(17); _b[1] = gte_read_data(18); _b[2] = gte_read_data(19); \
 } while(0)
 #define gte_stsxy3sz3_s8(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(12); _p[1] = gte_read_data(13); \
-    _p[2] = gte_read_data(14); _p[3] = gte_read_data(19); \
+    _p[0] = gte_read_data(12); _p[2] = gte_read_data(13); \
+    _p[4] = gte_read_data(14); _p[1] = gte_read_data(17); \
+    _p[3] = gte_read_data(18); _p[5] = gte_read_data(19); \
 } while(0)
 #define gte_stsxy_m(r0) do { uint32_t _w = gte_read_data(14); memcpy((r0), &_w, 4); } while(0)
-#define gte_stsxy_mm(n, r0) do { uint32_t _w = gte_read_data(12 + (n)); memcpy((r0), &_w, 4); } while(0)
+#define gte_stsxy_mm(n, r0) do { uint32_t _w = gte_read_data(n); memcpy((r0), &_w, 4); } while(0)
 #define gte_stsxysz3c(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(12); _p[1] = gte_read_data(13); \
-    _p[2] = gte_read_data(14); _p[3] = gte_read_data(19); \
+    _p[0] = gte_read_data(12); _p[1] = gte_read_data(17); \
+    _p[2] = gte_read_data(13); _p[3] = gte_read_data(18); \
+    _p[4] = gte_read_data(14); _p[5] = gte_read_data(19); \
 } while(0)
 #define gte_stsz3_s8(r0) do { \
     uint32_t *_p = (uint32_t *)(r0); \
-    _p[0] = gte_read_data(17); _p[1] = gte_read_data(18); _p[2] = gte_read_data(19); \
+    _p[0] = gte_read_data(17); _p[2] = gte_read_data(18); _p[4] = gte_read_data(19); \
 } while(0)
-#define gte_stszn_r(n, r0) do { *(int32_t *)(r0) = (int32_t)gte_read_data(16 + (n)); } while(0)
+/* mfc2 — n is the GTE data register number directly (16=SZ0, 17=SZ1, etc.) */
+#define gte_stszn_r(n, r0) do { (r0) = (int32_t)gte_read_data(n); } while(0)
 
 /* Specialized SXY stores for line primitives. */
 #define gte_stsxy3_lf4(r0) gte_stsxy3_f3(r0)

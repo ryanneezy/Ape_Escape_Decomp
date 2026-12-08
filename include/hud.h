@@ -136,9 +136,17 @@ extern s32 Pause_OptionsScreen_80082E3C(void);
 
 // Globals other files use too. One defined in C is defined in the file that owns it; the rest live in the image's disassembly.
 extern HudPanels D_800F4E70_hudPanels;
+#ifdef APE_NATIVE
+#define D_800F4E72_hudChipPending  D_800F4E70_hudPanels.chipPending
+#define D_800F4E84_hudLastDamage   D_800F4E70_hudPanels.lastDamage
+#define D_800F4E88_hudOxygen       D_800F4E70_hudPanels.oxygen
+#define D_800F4E8E_playerBlink     D_800F4E70_hudPanels.playerBlink
+#define D_800F4E90_hudPanelFlags   D_800F4E70_hudPanels.flags
+#else
 extern s16 D_800F4E88_hudOxygen;
 #ifndef DECLARES_D_800F4E90_hudPanelFlags
 extern s32 D_800F4E90_hudPanelFlags;
+#endif
 #endif
 
 // Pause menu states (PauseState.state in pause.c, Pause_Open_8007F5CC's argument), seen in game after each press.

@@ -17,7 +17,9 @@
 EventCam D_800B8D80_eventCam;
 extern short D_800B8DA0_eventCamFramesLeft;
 u8 D_800A4E90_strIllegalEventCam[] = "Illegal EventCam ID.\n";
+#ifndef APE_NATIVE
 extern u8 *D_800E69F4_camSeqCams;
+#endif
 
 // What EventCam_GetStatus_8004D134 reports.
 typedef struct {
@@ -40,6 +42,9 @@ void EventCam_GetStatus_8004D134(EventCamStatus *out) {
 }
 
 void EventCam_Load_8004D154(EventCamEntry *src) {
+#ifdef APE_NATIVE
+    if (!src) return;
+#endif
     SVECTOR dir;
     MATRIX mat;
     SVECTOR *p0;

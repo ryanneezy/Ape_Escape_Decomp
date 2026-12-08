@@ -60,6 +60,7 @@ struct MetalRenderer {
     id<MTLCommandQueue>        queue;
     id<MTLRenderPipelineState> pipeline;
     id<MTLRenderPipelineState> post_pipeline;  /* T84: CRT/scanline */
+    id<MTLRenderPipelineState> blit_pipeline;  /* fullscreen blit to drawable */
     id<MTLTexture>             vram_tex;      /* 1024x512 R16Uint */
     id<MTLTexture>             render_target;  /* BGRA8 for display */
     id<MTLTexture>             post_target;    /* T84: post-process output */
@@ -154,6 +155,19 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
         }
     }
 
+    /* Blit pipeline (fullscreen triangle, samples render target). */
+    id<MTLFunction> blitVert = [lib newFunctionWithName:@"blit_vertex"];
+    id<MTLFunction> blitFrag = [lib newFunctionWithName:@"blit_fragment"];
+    if (blitVert && blitFrag) {
+        MTLRenderPipelineDescriptor *blitDesc = [[MTLRenderPipelineDescriptor alloc] init];
+        blitDesc.vertexFunction = blitVert;
+        blitDesc.fragmentFunction = blitFrag;
+        blitDesc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+        r->blit_pipeline = [device newRenderPipelineStateWithDescriptor:blitDesc error:&err];
+        if (!r->blit_pipeline)
+            NSLog(@"metal_renderer: blit pipeline failed: %@", err);
+    }
+
     /* VRAM texture: 1024x512, R16Uint. */
     MTLTextureDescriptor *tdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Uint
                                                                                     width:1024
@@ -193,7 +207,26 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
     r->disp_x = 0; r->disp_y = 0;
     r->disp_w = 320; r->disp_h = 240;
 
+    /* Clear render target to black so the first frames don't show garbage. */
+    {
+        id<MTLCommandQueue> initQ = [device newCommandQueue];
+        id<MTLCommandBuffer> initCB = [initQ commandBuffer];
+        MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+        rpd.colorAttachments[0].texture = r->render_target;
+        rpd.colorAttachments[0].loadAction = MTLLoadActionClear;
+        rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+        rpd.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+        id<MTLRenderCommandEncoder> enc = [initCB renderCommandEncoderWithDescriptor:rpd];
+        [enc endEncoding];
+        [initCB commit];
+        [initCB waitUntilCompleted];
+    }
+
     return r;
+}
+
+void metal_renderer_set_queue(MetalRenderer *r, id<MTLCommandQueue> queue) {
+    if (r && queue) r->queue = queue;
 }
 
 void metal_renderer_destroy(MetalRenderer *r) {
@@ -242,7 +275,8 @@ static uint32_t make_flags(const GpuCmd *cmd, const GpuDrawEnv *env) {
     if (cmd->semi_trans)  f |= 2;
     if (cmd->shade_tex)   f |= 4; /* raw texture = no vertex color modulation */
     if (env->dither)      f |= 8;
-    f |= ((uint32_t)(env->tpage >> 5) & 3) << 4; /* STP mode from tpage bits 5-6 */
+    uint16_t tp = (cmd->textured && cmd->n_verts > 1) ? cmd->v[1].tpage : env->tpage;
+    f |= ((uint32_t)(tp >> 5) & 3) << 4; /* STP mode from tpage bits 5-6 */
     return f;
 }
 
@@ -250,7 +284,7 @@ static MetalPsxUniforms make_uniforms(const GpuCmd *cmd, const GpuDrawEnv *env, 
     MetalPsxUniforms u;
     u.viewport_size = (simd_float2){1024.0f, 512.0f};
     u.draw_offset = (simd_float2){(float)env->ofs_x, (float)env->ofs_y};
-    u.texpage = env->tpage;
+    u.texpage = (cmd->textured && cmd->n_verts > 1) ? cmd->v[1].tpage : env->tpage;
     u.clut = (cmd->n_verts > 0) ? cmd->v[0].clut : 0;
     u.tex_window = pack_tex_window(env);
     u.flags = make_flags(cmd, env);
@@ -340,6 +374,24 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
         emit_vertex(r, x1, y0, cr, cg, cb, u1, v0_, 0, 0, 0, 0);
         emit_vertex(r, x1, y1, cr, cg, cb, u1, v1,  0, 0, 0, 0);
         emit_vertex(r, x0, y1, cr, cg, cb, u0, v1,  0, 0, 0, 0);
+    } else if (cmd->kind == GPU_CMD_FILL) {
+        /* VRAM fill: draw an untextured, non-transparent rectangle directly. */
+        float x0 = v[0].x, y0 = v[0].y;
+        float x1 = x0 + cmd->rect_w, y1 = y0 + cmd->rect_h;
+        uint8_t cr = v[0].r, cg = v[0].g, cb = v[0].b;
+
+        MetalPsxUniforms fill_u = {0};
+        fill_u.viewport_size = (simd_float2){1024.0f, 512.0f};
+        fill_u.resolution_scale = (uint32_t)r->res_scale;
+        if (r->batch_count > 0) end_batch_vertices(r);
+        start_batch(r, &fill_u);
+
+        emit_vertex(r, x0, y0, cr, cg, cb, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, x1, y0, cr, cg, cb, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, x0, y1, cr, cg, cb, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, x1, y0, cr, cg, cb, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, x1, y1, cr, cg, cb, 0, 0, 0, 0, 0, 0);
+        emit_vertex(r, x0, y1, cr, cg, cb, 0, 0, 0, 0, 0, 0);
     } else if (is_line) {
         float dx = v[1].x - v[0].x;
         float dy = v[1].y - v[0].y;
@@ -362,22 +414,8 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
 
 /* ---- Flush: encode and submit the render pass ---- */
 
-void metal_renderer_flush(MetalRenderer *r) {
-    if (!r || r->batch_count == 0) return;
-
-    /* Check for dynamic resolution scale change. */
-    int wanted = ae_vanilla_mode() ? 1 : ae_resolution_scale();
-    if (wanted < 1) wanted = 1;
-    if (wanted != r->res_scale) {
-        metal_renderer_set_resolution_scale(r, wanted);
-    }
-
-    perf_signpost_begin(PERF_GPU_ENCODE);
-
-    /* Close the last batch. */
+static void metal_renderer_encode_render(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf) {
     end_batch_vertices(r);
-
-    id<MTLCommandBuffer> cmdBuf = [r->queue commandBuffer];
 
     MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
     rpd.colorAttachments[0].texture = r->render_target;
@@ -401,12 +439,28 @@ void metal_renderer_flush(MetalRenderer *r) {
     }
 
     [enc endEncoding];
-    [cmdBuf commit];
-    perf_signpost_end(PERF_GPU_ENCODE);
 
-    /* Reset for next frame. */
+
+
     r->vertex_count = 0;
     r->batch_count = 0;
+}
+
+void metal_renderer_flush(MetalRenderer *r) {
+    if (!r || r->batch_count == 0) return;
+
+    id<MTLCommandBuffer> cmdBuf = [r->queue commandBuffer];
+    metal_renderer_encode_render(r, cmdBuf);
+    [cmdBuf commit];
+}
+
+void metal_renderer_flush_to_cmdbuf(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf) {
+    if (!r || r->batch_count == 0 || !cmdBuf) return;
+    metal_renderer_encode_render(r, cmdBuf);
+}
+
+int metal_renderer_pending_batches(MetalRenderer *r) {
+    return r ? (int)r->batch_count : 0;
 }
 
 /* ---- VRAM texture upload ---- */
@@ -461,4 +515,64 @@ void *metal_renderer_display_texture(MetalRenderer *r) {
     if (crt != AE_CRT_OFF && r->post_target)
         return (__bridge void *)r->post_target;
     return (__bridge void *)r->render_target;
+}
+
+void metal_renderer_get_display_rect(MetalRenderer *r, int *x, int *y, int *w, int *h) {
+    if (x) *x = r->disp_x;
+    if (y) *y = r->disp_y;
+    if (w) *w = r->disp_w ? r->disp_w : 320;
+    if (h) *h = r->disp_h ? r->disp_h : 240;
+}
+
+void metal_renderer_set_display_rect(MetalRenderer *r, int x, int y, int w, int h) {
+    if (!r) return;
+    r->disp_x = x;
+    r->disp_y = y;
+    r->disp_w = w;
+    r->disp_h = h;
+}
+
+typedef struct { simd_float2 uv_origin; simd_float2 uv_size; } BlitUniforms;
+
+void metal_renderer_present(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf,
+                            id<MTLTexture> dst) {
+    if (!r || !r->blit_pipeline || !r->render_target || !dst) return;
+
+    id<MTLTexture> src = r->render_target;
+    int dx = r->disp_x, dy = r->disp_y;
+    int dw = r->disp_w ? r->disp_w : 320;
+    int dh = r->disp_h ? r->disp_h : 240;
+
+    BlitUniforms u;
+    u.uv_origin = (simd_float2){(float)dx / src.width, (float)dy / src.height};
+    u.uv_size   = (simd_float2){(float)dw / src.width, (float)dh / src.height};
+
+    MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+    rpd.colorAttachments[0].texture = dst;
+    rpd.colorAttachments[0].loadAction = MTLLoadActionClear;
+    rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+    rpd.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+
+    id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
+
+    /* Letterbox: fit PS1 aspect ratio within drawable, centered. */
+    float dst_w = dst.width, dst_h = dst.height;
+    float src_aspect = (float)dw / (float)dh;
+    float dst_aspect = dst_w / dst_h;
+    float vp_x = 0, vp_y = 0, vp_w = dst_w, vp_h = dst_h;
+    if (dst_aspect > src_aspect) {
+        vp_w = dst_h * src_aspect;
+        vp_x = (dst_w - vp_w) * 0.5f;
+    } else {
+        vp_h = dst_w / src_aspect;
+        vp_y = (dst_h - vp_h) * 0.5f;
+    }
+    MTLViewport vp = {vp_x, vp_y, vp_w, vp_h, 0, 1};
+    [enc setViewport:vp];
+
+    [enc setRenderPipelineState:r->blit_pipeline];
+    [enc setVertexBytes:&u length:sizeof(u) atIndex:0];
+    [enc setFragmentTexture:src atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:3];
+    [enc endEncoding];
 }

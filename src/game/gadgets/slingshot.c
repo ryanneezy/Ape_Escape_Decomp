@@ -22,7 +22,9 @@ extern MATRIX D_800F49D0_gadgetPoseMat[];
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern GadgetModel D_800EC150_slingshotModel;
+#endif
 extern s16 D_800F5204_slingPouchSet;
 extern SVECTOR D_800F51EC_slingForkL;
 extern SVECTOR D_800F51F4_slingPouch;
@@ -144,8 +146,14 @@ void Slingshot_UpdateGadget_8009AE40(void) {
 
     if (z < 0xA40) {
         gte_stsxy3(&p->xy0, &p->xy1, &p->xy2);
+#ifdef APE_NATIVE
+        { u32 *_slot = &D_800EC410_game.db[D_800EC410_game.bufIdx].ot[z >> 2];
+          p->tag.addr = ((OtTag *)_slot)->addr;
+          ((OtTag *)_slot)->addr = PTOI(u32, p); }
+#else
         p->tag.addr = (*(OtTag *)((u8 *)(D_800EC410_game.db[0].ot + (z >> 2)) + D_800EC410_game.bufIdx * sizeof(DrawBuffer))).addr;
         (*(OtTag *)((u8 *)(D_800EC410_game.db[0].ot + (z >> 2)) + D_800EC410_game.bufIdx * sizeof(DrawBuffer))).addr = PTOI(u32, p);
+#endif
         p++;
         D_800EC410_game.prim = p;
     }

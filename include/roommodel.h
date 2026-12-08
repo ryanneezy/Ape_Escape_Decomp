@@ -100,8 +100,18 @@ typedef struct RoomModel {
     u16 areaMask;           // 0x16 areas it is drawn in (Room_AreaMaskAt_8004628C); 0 = hidden, 0xFFFF = always
     u16 frame;                  // 0x18 animation frame: RoomModels_Draw_80016F54 steps it each frame (RoomModel_StepFrame) unless the header has 0x2000, in which case the code writes it directly as 4.12 (key << 12 | blend)
     u16 animFlags;              // 0x1A ROOMMODEL_ANIM_* (from the header's ROOMMODEL_BIND_* bits at the bind)
+#ifdef APE_NATIVE
+    uintptr_t rotOrMtx;            // 0x1C MATRIX * for type 3, else rotation (widened for 64-bit)
+#else
     s32 rotOrMtx;               // 0x1C MATRIX * for model type 3, else the placement's rotation word (an angle, 0x1000 = full turn; seen in game)
+#endif
 } RoomModel;
+
+#ifdef APE_NATIVE
+#define ROOMMODEL_STRIDE ((s32)sizeof(RoomModel))
+#else
+#define ROOMMODEL_STRIDE 0x20
+#endif
 
 extern RoomModel *D_800B4E24_roomModels;
 extern void RoomModels_Draw_80016F54(void);

@@ -49,13 +49,19 @@ void Room_BuildFadeTextures_8005E81C(RECT *rect, s32 idx, u32 col);
 // VectorNormalSS(SVECTOR *v0, SVECTOR *v1)): the shipped code in this file needs it.
 extern void VectorNormalSS(void *, void *);
 
+#ifndef APE_NATIVE
 // Declared as `s32 D_800F4E90_hudPanelFlags[]` (hud.h declares `s32 D_800F4E90_hudPanelFlags`): the shipped code in
 // this file needs it.
 extern s32 D_800F4E90_hudPanelFlags[];
+#endif
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
 extern s32 D_800E39A4_cdLoadEnd;
+#ifdef APE_NATIVE
+#include "cd.h"
+extern CdManager D_800E3950_cd;
+#endif
 // Indexed room % 9.
 Bytes4 D_800AE9F4_monColorByRoom[9] = {
     { { 0, 128, 160, 0 } }, { { 180, 128, 0, 0 } }, { { 128, 144, 16, 0 } }, { { 230, 220, 220, 0 } },
@@ -65,7 +71,9 @@ Bytes4 D_800AE9F4_monColorByRoom[9] = {
 Bytes8 D_800A48D0_fadeTexSrcRect = { { 112, 3, 128, 0, 16, 0, 128, 0 } };
 MATRIX D_800E79C0_roomModelMats[32];
 u8 D_800A49C0_strRtModelOver[] = "RT Model Over!!\n";
+#ifndef APE_NATIVE
 extern s16 D_800F4E84_hudLastDamage;
+#endif
 extern s32 D_80154240_stageTriggerZoneCount; // not used by the code: declared for the name of this address
 extern s32 D_80154000_loadBuf; // not used by the code: declared for the name of this address
 
@@ -205,9 +213,17 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     Mem_Init_8008C0FC();
     tbl = (s32 *)PSX_RAM_PTR(0x801544C4);
     tbl2 = (s32 *)PSX_RAM_PTR(0x80154504);
+#ifdef APE_NATIVE
+    Mem_SetBumpPtr_8008C138(D_800E3950_cd.loadEnd);
+#else
     Mem_SetBumpPtr_8008C138(D_800E39A4_cdLoadEnd);
+#endif
     old = D_800EC410_game.room;
+#ifdef APE_NATIVE
+    p = D_800EC410_game.roomHeader = (RoomFileHdr *)PSX_RAM_PTR(tbl[3] + 0x80154000);
+#else
     p = D_800EC410_game.roomHeader = (RoomFileHdr *)(tbl[3] + 0x80154000);
+#endif
     D_800EC410_game.stageKind = Room_Kind_80010CA4(room);
     D_800EC410_game.stage = Room_Stage_80010CC0(room);
     D_800EC410_game.room = room;
@@ -217,7 +233,11 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     D_800EC410_game.unk82C0 = 0;
     D_800EC410_game.debugText = 0;
     D_800EC410_game.unk8270 = 0;
+#ifdef APE_NATIVE
+    D_800F4E90_hudPanelFlags = 0x32;
+#else
     D_800F4E90_hudPanelFlags[0] = 0x32;
+#endif
 
     for (i = 0; i < 32; i++) {
         Matrix_Identity_8004639C(&D_800E9D20_boneMats[i]);
@@ -331,9 +351,15 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     D_800EC410_game.modelPlacements = (struct ModelPlacement *)(void *)((s32 *)p + p->modelPlacementsOfs + 1);
     D_800EC410_game.modelCount = ((s32 *)p)[p->modelPlacementsOfs];
     D_800EC410_game.mechanismGroups = (u8 *)PSX_RAM_PTR(0x80154004) + tbl[4];
+#ifdef APE_NATIVE
+    z = *(s32 *)PSX_RAM_PTR(tbl[4] + 0x80154000);
+    D_800EC410_game.mechanismGroupCount = z;
+    D_800EC410_game.mechanisms = (u8 *)PSX_RAM_PTR(tbl[4] + (z * 8 + 0x80154004));
+#else
     z = *(s32 *)(tbl[4] + 0x80154000);
     D_800EC410_game.mechanismGroupCount = z;
     D_800EC410_game.mechanisms = (u8 *)tbl[4] + (z * 8 + 0x80154004);
+#endif
     D_800EC410_game.monColor = D_800AE9F4_monColorByRoom[room % 9];
     D_800EC060_roomGrid.fogColour = p->fogColour;
 
@@ -357,10 +383,12 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
     Sound_StartRoomLoops_80086618();
     Room_SetupModels_8003246C();
     D_800EC060_roomGrid.halfMap = Room_BuildHalfMap_80043918();
+#ifndef APE_NATIVE
     DebugMenu_Reset_8007D150();
     DebugMenu_SetupKakeru_8005CB3C();
     DebugMenu_SetupMonColor_8005CC78();
     DebugMenu_SetupColTest_8005CCFC();
+#endif
     MessageWindow_Reset_8008DFC0();
     Collision_Init_80071D9C();
     Player_PlaceAtEntrance_80032BDC();
@@ -393,7 +421,11 @@ s32 Room_Enter_80031B80(s32 room, s32 entrance) {
 void Room_ApplyFog_80032418(void) {
     u16 scale;
     u16 start;
+#ifdef APE_NATIVE
+    EmitSettingsScratch *regs = (EmitSettingsScratch *)(uintptr_t)psx_scratchpad;
+#else
     EmitSettingsScratch *regs = (EmitSettingsScratch *)0x1F800000;
+#endif
 
     SetFarColor(D_800EC060_roomGrid.fogColour.r, D_800EC060_roomGrid.fogColour.g, D_800EC060_roomGrid.fogColour.b);
     scale = D_800EC060_roomGrid.fogScale;
@@ -425,7 +457,7 @@ s32 Room_SetupModels_8003246C(void) {
     }
 
     // o is never read; the extra temp swaps s0/s1 in the prologue, needed for the byte match
-    D_800B4E24_roomModels = (o = (RoomModel *)Mem_BumpAlloc_8008C298(D_800EC410_game.modelCount << 5));
+    D_800B4E24_roomModels = (o = (RoomModel *)Mem_BumpAlloc_8008C298(D_800EC410_game.modelCount * ROOMMODEL_STRIDE));
 
     for (i = cnt = 0; i < D_800EC410_game.modelCount; i++) {
         RoomModel_Bind_80015C54(&D_800B4E24_roomModels[i], (RoomModelHdr *)((u8 *)D_800EC410_game.modelTable + ((ModelTableEntry *)((u8 *)D_800EC410_game.modelTable + D_800EC410_game.modelPlacements[i].model * 4))->hdrOfs * 4));
@@ -640,7 +672,26 @@ s32 Player_PlaceAtEntrance_80032BDC(void) {
     dir.x = entrance.dirX;
     dir.y = entrance.dirY;
     dir.z = entrance.dirZ;
+#ifdef APE_NATIVE
+    {
+        s32 dx = dir.x, dy = dir.y, dz = dir.z;
+        u32 val = (u32)(dx * dx + dy * dy + dz * dz);
+        u32 root = 0, bit = 1u << 30;
+        while (bit > val) bit >>= 2;
+        while (bit) {
+            if (val >= root + bit) { val -= root + bit; root = (root >> 1) + bit; }
+            else { root >>= 1; }
+            bit >>= 2;
+        }
+        if (root > 0) {
+            dir.x = (s16)((dx * 4096) / (s32)root);
+            dir.y = (s16)((dy * 4096) / (s32)root);
+            dir.z = (s16)((dz * 4096) / (s32)root);
+        }
+    }
+#else
     VectorNormalSS(&dir, &dir);
+#endif
     D_800EC2A0_player.yAxis.vy = 0x1000;
     D_800EC2A0_player.yAxis.vx = 0;
     D_800EC2A0_player.yAxis.vz = 0;
@@ -679,7 +730,20 @@ s32 Player_WarpToEntrance_80032D58(s16 dirSign, s16 room, s16 entrance) {
     dir.vx = dirSign * info.dirX;
     dir.vy = dirSign * info.dirY;
     dir.vz = dirSign * info.dirZ;
+#ifdef APE_NATIVE
+    {
+        s32 dx = dir.vx, dy = dir.vy, dz = dir.vz;
+        s32 len2 = dx * dx + dy * dy + dz * dz;
+        s32 len = SquareRoot0(len2);
+        if (len > 0) {
+            dir.vx = (s16)((dx * 4096) / len);
+            dir.vy = (s16)((dy * 4096) / len);
+            dir.vz = (s16)((dz * 4096) / len);
+        }
+    }
+#else
     VectorNormalSS(&dir, &dir);
+#endif
     D_800EC2A0_player.dir.vx = dir.vx;
     D_800EC2A0_player.dir.vy = dir.vy;
     D_800EC2A0_player.dir.vz = dir.vz;

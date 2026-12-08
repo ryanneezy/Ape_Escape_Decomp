@@ -140,9 +140,11 @@ typedef struct XZ {
     s16 z;
 } XZ;
 
+#ifndef APE_NATIVE
 // Declared as `S16w D_800EC2F8_playerFloorObj` (player.h declares `s16 D_800EC2F8_playerFloorObj`): the shipped code in
 // this file needs it.
 extern S16w D_800EC2F8_playerFloorObj;
+#endif
 
 void ZakoAI_Type07_UpdateDebris_8013D488(void);
 
@@ -177,7 +179,11 @@ s16 D_80141B3C_room1DCountMoveSe;
 
 // Stage camera motion hook at 0x8013D000 (D_800AF220_camMotionHooks entries 1/4/5/6/10/12, run by Camera_CallMotionHook_8004D8A0 when a camera script sets motionHook): eases the target 0x190 above Spike and the eye 0x400 above him, behind the aim point (Camera_GetAimPoint_8004B914) rotated by 0x111.
 void FrozenOcean_CameraHook_8013D000(MyActor *cam) {
+    #ifdef APE_NATIVE
+    SVECTOR *scratch = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     SVECTOR *scratch = (SVECTOR *)0x1F800000;
+    #endif
     SVECTOR aim;
     SVECTOR dir;
     MATRIX mtx;
@@ -1171,7 +1177,11 @@ void ZakoAI_Type13_Update_8013F2E0(Zako *z) {
 
 // Runs through the handler table's update-only trailing entry (init word 0), not a mechanism entry.
 s32 FrozenOcean_DrawSnow_8013F678(void) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PolyFT4Words *p;
     u32 *ot;
     Drop *d;
@@ -1372,7 +1382,11 @@ s32 Mechanism_HitBreakUpdate_8013FD2C(MechanismList *c) {
                 Pad_Vibrate_8001418C(PAD_MOTOR_ON_OFF, 1, 3);
                 EventCam_Start_8004D3BC(0);
                 D_800EC410_game.freezeFlags = (FREEZE_PLAYER | FREEZE_MONKEYS | FREEZE_ZAKO);
+#ifdef APE_NATIVE
+                D_800EC2F8_playerFloorObj = -1;
+#else
                 D_800EC2F8_playerFloorObj.v = -1;
+#endif
 
                 if (obj->model >= 0) {
                     D_800B4E24_roomModels[obj->model].areaMask = 0;
@@ -1669,7 +1683,7 @@ s32 Mechanism_Room1DSpinBarUpdate_80140484(Mechanism *c) {
     v.vx = 0;
     v.vy = c->unk6;
     RotMatrixZYX(&v, D_800B4E24_roomModels[c->unkC].rotOrMtx);
-    node = (RoomModel *)((c->unkC << 5) + PTOI(u32, D_800B4E24_roomModels));
+    node = (RoomModel *)((c->unkC * ROOMMODEL_STRIDE) + PTOI(u32, D_800B4E24_roomModels));
     if (node->posY < D_800EC2A0_player.posY - D_800EC2A0_player.height) {
         return 0;
     }

@@ -129,7 +129,7 @@ s32 Mechanism_ZoneModelSwapUpdate_8013D2A0(Mechanism *self) {
 
                 if (z < 0x1C0) {
                     self->state = ZONEMODELSWAP_INSIDE;
-                    RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + (self->unkC << 5)), self->unkE);
+                    RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + (self->unkC * ROOMMODEL_STRIDE)), self->unkE);
                 }
             }
         }
@@ -159,7 +159,7 @@ s32 Mechanism_ZoneModelSwapUpdate_8013D2A0(Mechanism *self) {
         }
 
         self->state = ZONEMODELSWAP_OUTSIDE;
-        RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + (self->unkC << 5)), self->unk10);
+        RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + (self->unkC * ROOMMODEL_STRIDE)), self->unk10);
         break;
     }
 

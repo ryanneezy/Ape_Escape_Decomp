@@ -39,9 +39,11 @@
 // VectorNormalS(VECTOR *v0, SVECTOR *v1)): the shipped code in this file needs it.
 extern void VectorNormalS(s32 *, s16 *);
 
+#ifndef APE_NATIVE
 // Declared as `u32 D_800E5480_padStick` (pad.h declares `struct PadSampleBytes D_800E5480_padStick`): the shipped code
 // in this file needs it.
 extern u32 D_800E5480_padStick;
+#endif
 
 // An entry of D_800BEF60_collisionMemo: something hit recently.
 typedef struct CollisionMemo {
@@ -193,9 +195,15 @@ CollisionMemo D_800BEF60_collisionMemo[16];
 EngineLoop D_800B21B0_rcCarEngineSe = { 0 };
 EngineLoop D_800B21B4_tankEngineSe = { 0 };
 s16 D_800B21A4_collisionObjTests = 0;
+#ifdef APE_NATIVE
+CollisionShape *D_800B2198_collisionPrev;
+CollisionProbe *D_800B2190_collisionProbes;
+Vec3i *D_800B2194_collisionPos;
+#else
 CollisionShape *D_800B2198_collisionPrev = (CollisionShape *)0x1F80008C;
 CollisionProbe *D_800B2190_collisionProbes = (CollisionProbe *)0x1F800000;
 Vec3i *D_800B2194_collisionPos = (Vec3i *)0x1F800080;
+#endif
 s32 D_800B2210_groundQueryCount = 0;
 char D_800A5E00_strCollisionSetError[] = " Collision_set Error %d\n";
 extern s16 D_800F5B38_rcCarFloorObj;
@@ -206,7 +214,11 @@ s32 D_800B2214_rcCarEnginePitch = 3328;
 s32 D_800B2218_rcCarPrevSpeedSq = 0;
 s16 D_800B221C_tankRumble = 0;
 s16 D_800B221E_tankRumbleTimer = 0;
+#ifdef APE_NATIVE
+u8 *D_800B21A0_collisionSkip = NULL;
+#else
 u8 *D_800B21A0_collisionSkip = (u8 *)0x1F800140;
+#endif
 s16 D_800B21A6_collisionCurObj = 0;
 DiagonalDirs D_800A5E64_diagonalDirs = {
     { { -2048, 0, -2048, 0 }, { -2048, 0, 2048, 0 }, { 2048, 0, 2048, 0 }, { 2048, 0, -2048, 0 } },
@@ -214,7 +226,11 @@ DiagonalDirs D_800A5E64_diagonalDirs = {
 char D_800A5F60_strCollisionDummyCheck[] = " Collision dmychk %x Not Define\n";
 extern s32 (*D_800B21C0_gridShapeFns[])(CollisionProbe *, s32 *, s32 *);
 extern s32 (*D_800B21E8_objShapeFns[])(RoomObj *, s32 *, s32 *);
+#ifdef APE_NATIVE
+RoomObj *D_800B219C_collisionObj = NULL;
+#else
 RoomObj *D_800B219C_collisionObj = (RoomObj *)0x1F8000B8;
+#endif
 
 static inline u32 mk(u32 a, u32 b) { return a | b; }
 
@@ -236,6 +252,11 @@ s32 Ground_CountQuery_80071D80(void) {
 int Collision_Init_80071D9C(void)
 {
     int i = 0;
+#ifdef APE_NATIVE
+    D_800B2190_collisionProbes = (CollisionProbe *)(uintptr_t)psx_scratchpad;
+    D_800B2194_collisionPos = (Vec3i *)((uintptr_t)psx_scratchpad + sizeof(CollisionProbe) * 8);
+    D_800B2198_collisionPrev = (CollisionShape *)((uintptr_t)psx_scratchpad + sizeof(CollisionProbe) * 8 + 0xC);
+#endif
     D_800B21B8_collisionHead = 0;
     D_800B21BC_collisionTail = 0;
 
@@ -851,8 +872,16 @@ int Collision_ReturnZero_80072E24(CollisionShape *shape) {
 }
 
 s32 Collision_MoveVertical_80072E2C(CollisionShape *shape, s32 ownerType, s32 pushY) {
+    #ifdef APE_NATIVE
+    GroundHit *groundInfo = (GroundHit *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     GroundHit *groundInfo = (GroundHit *)0x1F8003F0;
+    #endif
+    #ifdef APE_NATIVE
+    MoveScratch *scratch = (MoveScratch *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     MoveScratch *scratch = (MoveScratch *)0x1F8000F0;
+    #endif
     Vec3s pos;
     s32 ground;
     s32 y;
@@ -1014,9 +1043,21 @@ s32 Collision_OffsetProbes_8007343C(s32 dx, s32 dz) {
 }
 
 s32 Collision_PushOut_800734B0(s32 ownerType, CollisionShape *o) {
+    #ifdef APE_NATIVE
+    s32 *q = (s32 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     s32 *q = (s32 *)0x1F8000F0;
+    #endif
+    #ifdef APE_NATIVE
+    PushResult *res = (PushResult *)((uintptr_t)psx_scratchpad + 0x100);
+    #else
     PushResult *res = (PushResult *)0x1F800100;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *acc = (s32 *)((uintptr_t)psx_scratchpad + 0x118);
+    #else
     s32 *acc = (s32 *)0x1F800118;
+    #endif
     SVECTOR sv;
     u32 flags;
     s16 i;
@@ -1058,7 +1099,11 @@ s32 Collision_PushOut_800734B0(s32 ownerType, CollisionShape *o) {
         res->r2 = 0;
         res->r1 = 0;
 
+#ifdef APE_NATIVE
+        if (!*fp1 || (*fp1)(ent, q, (s32 *)res) == 0) {
+#else
         if ((*fp1)(ent, q, (s32 *)res) == 0) {
+#endif
             continue;
         }
 
@@ -1101,7 +1146,11 @@ s32 Collision_PushOut_800734B0(s32 ownerType, CollisionShape *o) {
         res->r2 = 0;
         res->r1 = 0;
 
+#ifdef APE_NATIVE
+        if (!*fp2 || (*fp2)(&D_800EC410_game.roomObjs[i], q, (s32 *)res) == 0) {
+#else
         if ((*fp2)(&D_800EC410_game.roomObjs[i], q, (s32 *)res) == 0) {
+#endif
             continue;
         }
 
@@ -1268,8 +1317,16 @@ s32 Collision_ShapeBox_80073C28(RoomObj *box, ShapeQueryHalves *query, s32 *out)
 
 // Collision shape 2 (both tables): box whose top height comes from the sub-type's profile function (D_800AF260_groundShapes through Ground_TestShape_8004F8A4; sub-types 0x40-0x43 and 7-10 special-cased).
 s32 Collision_ShapeProfiledBox_80074034(RoomObj *box, ShapeQuery *query, s32 *out) {
+    #ifdef APE_NATIVE
+    s32 *top = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     s32 *top = (s32 *)0x1F800124;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *pos = (s32 *)((uintptr_t)psx_scratchpad + 0x134);
+    #else
     s32 *pos = (s32 *)0x1F800134;
+    #endif
     s16 w;
     s16 d;
     s32 flags;
@@ -1368,7 +1425,11 @@ s32 Collision_ShapeProfiledBox_80074034(RoomObj *box, ShapeQuery *query, s32 *ou
 
 s32 Collision_ShapeDiagonal_800744FC(RoomObj *shape, ShapeQuery *query, s32 *out) {
     DiagonalDirs dirs;
+    #ifdef APE_NATIVE
+    s32 *foot = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     s32 *foot = (s32 *)0x1F800124;
+    #endif
     s16 w;
     s16 d;
     s32 dist;
@@ -1732,9 +1793,21 @@ s32 Collision_ShapeLyingCylinder_80075690(RoomObj *cyl, ShapeQueryHalves *query,
 
 // Cylinder sub-shapes 0x53/0x54 (from Collision_ShapeCylinder): with the mover inside the bore it pushes ACROSS the axis (0x53: axis x, z kept within cyl.z +- r; 0x54: axis z, x within cyl.x +- r; r = sqrt((radius - 0x100)^2 - height^2) - 0x40), otherwise falls back to Collision_ShapeLyingCylinder with the radius enlarged by 0x100.
 s32 Collision_ShapeLyingTube_80075AA0(RoomObj *cyl, ShapeQueryHalves *shape, s32 *push) {
+    #ifdef APE_NATIVE
+    s32 *d = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     s32 *d = (s32 *)0x1F800124;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *r0 = (s32 *)((uintptr_t)psx_scratchpad + 0x130);
+    #else
     s32 *r0 = (s32 *)0x1F800130;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *r1 = (s32 *)((uintptr_t)psx_scratchpad + 0x138);
+    #else
     s32 *r1 = (s32 *)0x1F800138;
+    #endif
     s16 buf[6];
     s32 type;
     s32 a;
@@ -2019,14 +2092,22 @@ s32 Collision_ShapeDiagonalWall_800764E8(RoomObj *wall, s32 *query, s32 *out) {
     s32 ax;
     s32 az;
 
+    #ifdef APE_NATIVE
+    foot = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     foot = (s32 *)0x1F800124;
+    #endif
     r = query[0];
     lim = r + 0xC;
     dz = D_800B2194_collisionPos->z - wall->z;
     dx = D_800B2194_collisionPos->x - wall->x;
     if (wall->sizeX + r < dx || dx < -(wall->sizeX + r) || wall->sizeZ + r < dz || dz < -(wall->sizeZ + r)
         || Collision_OverlapsHeight_800504B0(D_800B2194_collisionPos->y, query[2], wall->y, wall->sizeY) == 0
+        #ifdef APE_NATIVE
+        || (dist = Collision_DiagonalDistance_80077518(query[1], (VECTOR *)D_800B2194_collisionPos, (SVECTOR *)wall, (VECTOR *)((uintptr_t)psx_scratchpad + 0x124)), lim < ABS(dist))) {
+        #else
         || (dist = Collision_DiagonalDistance_80077518(query[1], (VECTOR *)D_800B2194_collisionPos, (SVECTOR *)wall, (VECTOR *)0x1F800124), lim < ABS(dist))) {
+        #endif
         return 0;
     }
 
@@ -2188,8 +2269,16 @@ s32 Collision_ShapeCurvedRamp_80076B28(RoomObj *ramp, ShapeQuery *query, ShapePu
 
 // The cylinder dispatch passes its push pointer as a third argument; the segment does not use it.
 s32 Collision_ShapeSegment_80076EE0(SegmentEnds *seg, ShapeQuery *body, s32 *unused) {
+    #ifdef APE_NATIVE
+    s32 *out = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     s32 *out = (s32 *)0x1F800124;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *dist = (s32 *)((uintptr_t)psx_scratchpad + 0x12C);
+    #else
     s32 *dist = (s32 *)0x1F80012C;
+    #endif
     s16 limA;
     s16 limB;
     s16 cx;
@@ -2418,10 +2507,26 @@ s32 Collision_PushBodies_8007780C(CollisionNode *self) {
     s16 x;
     s16 z;
 
+    #ifdef APE_NATIVE
+    d = (s32 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     d = (s32 *)0x1F8000F0;
+    #endif
+    #ifdef APE_NATIVE
+    out = (s16 *)((uintptr_t)psx_scratchpad + 0x100);
+    #else
     out = (s16 *)0x1F800100;
+    #endif
+    #ifdef APE_NATIVE
+    pa = (u16 *)((uintptr_t)psx_scratchpad + 0x108);
+    #else
     pa = (u16 *)0x1F800108;
+    #endif
+    #ifdef APE_NATIVE
+    pb = (u16 *)((uintptr_t)psx_scratchpad + 0x110);
+    #else
     pb = (u16 *)0x1F800110;
+    #endif
 
     if (self->shape->contact != 0) {
         return 0;
@@ -2538,7 +2643,11 @@ s32 Collision_RingVsPlayer_80077D78(s32 ownerType, CollisionNode *ring) {
     s32 dist;
     s32 k;
 
+    #ifdef APE_NATIVE
+    pos = (s16 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     pos = (s16 *)0x1F8000F0;
+    #endif
 
     for (node = D_800B21B8_collisionHead; node != 0; ) {
         if (node->type != COLLISION_PLAYER || (node->shape->contact != 0 && (node->shape->contact >> 28) != 10)) {
@@ -2583,7 +2692,11 @@ s32 Collision_SphereVsBodies_80077F48(s32 ownerType, CollisionNode *body) {
     s16 *pos;
     s32 r;
 
+    #ifdef APE_NATIVE
+    pos = (s16 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     pos = (s16 *)0x1F8000F0;
+    #endif
     node = D_800B21B8_collisionHead;
     if (node != 0) do {
         if ((u16)(node->type - 3) >= 3) {
@@ -2639,9 +2752,21 @@ s32 Collision_UpdateAttack_800780E8(s32 type, CollisionNode *self) {
     s16 x;
     s32 nv;
 
+    #ifdef APE_NATIVE
+    d = (VECTOR *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     d = (VECTOR *)0x1F8000F0;
+    #endif
+    #ifdef APE_NATIVE
+    pos = (s16 *)((uintptr_t)psx_scratchpad + 0x100);
+    #else
     pos = (s16 *)0x1F800100;
+    #endif
+    #ifdef APE_NATIVE
+    q = (s32 *)((uintptr_t)psx_scratchpad + 0x108);
+    #else
     q = (s32 *)0x1F800108;
+    #endif
 
     if (self->shape->contact != 0) {
         return 0;
@@ -2846,7 +2971,11 @@ s32 Item_CheckPickup_80078918(s32 unused, CollisionNode *item) {
     s16 type8;
     s16 type13;
 
+    #ifdef APE_NATIVE
+    pos = (s16 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     pos = (s16 *)0x1F8000F0;
+    #endif
     type8 = 8;
     type13 = 13;
 
@@ -2973,9 +3102,21 @@ void Item_Collect_80078A78(s16 type) {
 // ---- The surface under a point -------------------------------------------
 
 s32 Collision_QuerySurface_80078CFC(u32 queryCode, s32 *pos, s16 *hit) {
+    #ifdef APE_NATIVE
+    s16 *q = (s16 *)((uintptr_t)psx_scratchpad + 0x3F0);
+    #else
     s16 *q = (s16 *)0x1F8003F0;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *d = (s32 *)((uintptr_t)psx_scratchpad + 0x114);
+    #else
     s32 *d = (s32 *)0x1F800114;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *r = (s32 *)((uintptr_t)psx_scratchpad + 0x124);
+    #else
     s32 *r = (s32 *)0x1F800124;
+    #endif
     s16 i;
     s32 res;
     Game *g;
@@ -3005,7 +3146,11 @@ s32 Collision_QuerySurface_80078CFC(u32 queryCode, s32 *pos, s16 *hit) {
         r[3] = 0;
         r[2] = 0;
         r[1] = 0;
+#ifdef APE_NATIVE
+        if (!D_800B21C0_gridShapeFns[k >> 12] || D_800B21C0_gridShapeFns[k >> 12](&D_800B2190_collisionProbes[i], d, r) == 0) {
+#else
         if (D_800B21C0_gridShapeFns[k >> 12](&D_800B2190_collisionProbes[i], d, r) == 0) {
+#endif
             continue;
         }
 
@@ -3138,9 +3283,21 @@ typedef struct AreaHit {
 } AreaHit;
 
 s32 Collision_FindObjUnder_80079328(FindPos *pos, s16 mode) {
+    #ifdef APE_NATIVE
+    s32 *out = (s32 *)((uintptr_t)psx_scratchpad + 0xF0);
+    #else
     s32 *out = (s32 *)0x1F8000F0;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *d = (s32 *)((uintptr_t)psx_scratchpad + 0xFC);
+    #else
     s32 *d = (s32 *)0x1F8000FC;
+    #endif
+    #ifdef APE_NATIVE
+    s32 *r = (s32 *)((uintptr_t)psx_scratchpad + 0x108);
+    #else
     s32 *r = (s32 *)0x1F800108;
+    #endif
     Game *g;
     RoomObj *e;
     s16 i;
@@ -3321,7 +3478,11 @@ s32 Room_AreaAt_80079858(s32 x, s32 y, s32 z) {
     s32 fl;
     s16 fd;
 
+    #ifdef APE_NATIVE
+    out = (AreaHit *)((uintptr_t)psx_scratchpad + 0x3D4);
+    #else
     out = (AreaHit *)0x1F8003D4;
+    #endif
     ret = 0;
     out->unk0 = 0;
     out->unk2 = 0;

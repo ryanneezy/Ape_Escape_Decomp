@@ -83,6 +83,19 @@ void Vec_MoveToward_80046404(Vec3s *pos, Vec3s *target, s32 step) {
 }
 
 s32 Math_Sqrt_800465A4(s32 x) {
+#ifdef APE_NATIVE
+    if (x <= 0) return 0;
+    u32 u = (u32)x;
+    u32 root = 0, bit = 1u << 30;
+    while (bit > u) bit >>= 2;
+    while (bit) {
+        if (u >= root + bit) { u -= root + bit; root = (root >> 1) + bit; }
+        else { root >>= 1; }
+        bit >>= 2;
+    }
+    if (u > root) root++;
+    return (s32)root;
+#else
     s32 root, rem, n, i, t;
 
     if (x <= 0) return 0;
@@ -100,4 +113,5 @@ s32 Math_Sqrt_800465A4(s32 x) {
     }
 
     return (root >> 1) + (root & 1);
+#endif
 }

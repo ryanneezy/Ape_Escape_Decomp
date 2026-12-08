@@ -1,12 +1,13 @@
 /* AppDelegate.m: iOS app delegate (T50). */
 #import "AppDelegate.h"
-#import "GameViewController.h"
 #import <AVFoundation/AVFoundation.h>
 
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+
+    NSLog(@"ApeEscape: didFinishLaunchingWithOptions - START");
 
     /* Audio session: playback category so game audio continues alongside
      * other apps if the user wants, and survives interruptions. */
@@ -17,14 +18,9 @@
     [[AVAudioSession sharedInstance] setActive:YES error:&err];
     if (err) NSLog(@"ApeEscape: audio session activate error: %@", err);
 
-    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    GameViewController *gvc = [[GameViewController alloc] init];
-    UINavigationController *nav = [[UINavigationController alloc]
-                                   initWithRootViewController:gvc];
-    nav.navigationBarHidden = YES;
-    self.window.rootViewController = nav;
-    [self.window makeKeyAndVisible];
+    /* Window/VC creation is handled by SceneDelegate (iOS 13+). */
 
+    NSLog(@"ApeEscape: didFinishLaunchingWithOptions - DONE");
     return YES;
 }
 

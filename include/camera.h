@@ -137,7 +137,11 @@ typedef struct CameraCtl {
     u8 followDone;              // 0x47 the follow camera already ran this frame (Camera_FollowStep_80049614; Camera_Update clears)
     u8 radarHeightNeg;          // 0x48 1 = the radar target's height (Monkey.height, +0x46) is negative: Camera_FocusRadarTarget lowers its focus by 0x180 and Camera_FollowStep (mode != 0) uses eye offset 0 / look-at offset -0x8C; reset only while a target is set
     CameraZone *zones;      // 0x4C
+#ifdef APE_NATIVE
+    uintptr_t tblBase;
+#else
     s32 tblBase;            // 0x50 Game.cameraTable: base of the table scripts
+#endif
     u16 *dataBase;          // 0x54 cameraData + hdr+0xE: u16 count, then dataList (base of the data scripts)
     CameraScriptRef *tblList;  // 0x58 Game.cameraTable + 8
     CameraScriptRef *dataList; // 0x5C dataBase + 8 bytes
@@ -417,15 +421,34 @@ extern CameraActor *D_800B4E00_cameras;
 #ifndef DECLARES_D_800B4E04_radarTarget
 extern void *D_800B4E04_radarTarget;
 #endif
+#ifdef APE_NATIVE
+#define D_800E6996_camCurType      (D_800E6990_cameraCtl.curType)
+#define D_800E6998_camCur          (D_800E6990_cameraCtl.cur)
+#define D_800E699D_camZone         (D_800E6990_cameraCtl.zone)
+#define D_800E69A0_camShift        (D_800E6990_cameraCtl.shift)
+#define D_800E69A8_camFollowCam    (D_800E6990_cameraCtl.followCam)
+#define D_800E69AB_camScriptCam    (D_800E6990_cameraCtl.scriptCam)
+#define D_800E69C2_camLookMode     (D_800E6990_cameraCtl.lookMode)
+#define D_800E69C8_camRadarView    (D_800E6990_cameraCtl.radarView)
+#define D_800E69D2_camForceFollow  (D_800E6990_cameraCtl.forceFollow)
+#define D_800E69D6_camSlingshotAim (D_800E6990_cameraCtl.slingshotAim)
+#define D_800E69F4_camSeqCams      (D_800E6990_cameraCtl.seqCams)
+#else
 extern u8 D_800E69A8_camFollowCam;
 extern u8 D_800E69C2_camLookMode;
 extern u8 D_800E69C8_camRadarView;
 extern u8 D_800E69D6_camSlingshotAim;
+#endif
 extern MATRIX D_800EC3F0_cameraRot;
+#ifdef APE_NATIVE
+#define D_800F4670_cameraEye  (*(SVECTOR (*)[2])&D_800EC410_game.cameraEye)
+#define D_800F4678_cameraAt   (*(u8 (*)[8])&D_800EC410_game.cameraAt)
+#else
 #ifndef DECLARES_D_800F4670_cameraEye
 extern SVECTOR D_800F4670_cameraEye[2];
 #endif
 extern u8 D_800F4678_cameraAt[];
+#endif
 
 // Camera_Shake_80048A20's level (also Zako_ShakeCamera_800553EC's, passed straight on). From the code (camera.c): level 0
 // shakes 10 frames by +-2 (x/z) / +-4 (y), level 1 11 frames by +-4 / +-8, level 2 12 frames by +-8 / +-16, and a

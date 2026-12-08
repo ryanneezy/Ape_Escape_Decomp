@@ -2481,6 +2481,12 @@ s16 Snd_StartSpuDma_800A132C(u8 dir, u32 addr, u32 size, u32 spuAddr) {
     s32 chcr;
     s16 n;
 
+#ifdef APE_NATIVE
+    st->dmaBusy = 0;
+    n = (size >> 6) + ((size & 0x3F) != 0);
+    return n;
+#endif
+
     if (dir != 0) {
         ctl = 0x70;
         dpcr = 0x22000000;

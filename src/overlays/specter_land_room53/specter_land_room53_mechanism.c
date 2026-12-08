@@ -96,7 +96,11 @@ void Mechanism_DebrisSpawn_80140D88(Vec4s *p, s32 n) {
 
 // The pool's init is 0x80140D60, a 10-instruction function that the segment dump keeps inside T_80140280 (no C file).
 s32 Mechanism_DebrisUpdate_80140F78(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Room53BossDebris *p;
     DebrisPacket prim;
     u32 *ot;

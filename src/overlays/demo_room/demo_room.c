@@ -84,17 +84,29 @@ s32 DemoRoom_Main_80136000(void) {
     m = D_800E55C0_monkeys;
 
     while (i < 8) {
+#ifdef APE_NATIVE
+        Mem_ZeroWords_80032728((int *)m, sizeof(Monkey) / 4);
+#else
         Mem_ZeroWords_80032728((int *)m, 0x94);
+#endif
         i++;
         m++;
     }
 
+#ifdef APE_NATIVE
+    Mem_ZeroWords_80032728((int *)&D_800EC2A0_player, sizeof(Player) / 4);
+#else
     Mem_ZeroWords_80032728((int *)&D_800EC2A0_player, 0x53);
+#endif
     i = 0;
     zako = D_800E6A20_zako;
 
     while (i < 0x10) {
+#ifdef APE_NATIVE
+        Mem_ZeroWords_80032728((int *)zako, sizeof(Zako) / 4);
+#else
         Mem_ZeroWords_80032728((int *)zako, 0x39);
+#endif
         i++;
         zako++;
     }

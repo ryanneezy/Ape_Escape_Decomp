@@ -38,10 +38,9 @@ SVECTOR *D_800F52B0_targets[32];
 
 // The marker drawn over each target is libgpu.h's POLY_F3 (a flat triangle), linked with its P_TAG macros.
 
-// One draw buffer seen from its ordering table: ot[1]'s tag, then the rest of the buffer (0x4078 bytes).
 typedef struct {
     u32 ot;
-    u8 pad4[0x4074];
+    u8 pad4[sizeof(DrawBuffer) - sizeof(u32)];
 } OtTagEntry;
 
 void Target_Clear_8007CDC0(void) {

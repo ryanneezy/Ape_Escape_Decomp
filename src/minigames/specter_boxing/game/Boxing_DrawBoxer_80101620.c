@@ -135,7 +135,11 @@ void Boxing_DrawBoxer_80101620(Boxer *o, s16 idx, MATRIX *mat, s32 otz, u16 view
         }
     }
 
+    #ifdef APE_NATIVE
+    Boxing_DrawModelPrims_80100CC0((u8 *)mdl, (u8 *)buf, (u8 *)(uintptr_t)psx_scratchpad, (u32 *)(otz + 0xFFC));
+    #else
     Boxing_DrawModelPrims_80100CC0((u8 *)mdl, (u8 *)buf, (u8 *)0x1F800000, (u32 *)(otz + 0xFFC));
+    #endif
 
     if (o->id < 0x14 && (o->downTimer != 0 || o->health < 0x1800)) {
         c = ((s16)D_8012E354_sinTable[(o->phase >> 2) & 0x3FF] >> 4) + 0x40;

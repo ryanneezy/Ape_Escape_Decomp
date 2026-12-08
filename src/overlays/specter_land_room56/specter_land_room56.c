@@ -68,7 +68,11 @@ typedef struct AnimTarget {
 } AnimTarget;
 
 typedef struct Scratch {
+    #ifdef APE_NATIVE
+    u32 cols[240];                      // colours the prim emitters read (scratchpad (uintptr_t)psx_scratchpad): GTE-lit model colours, plus the tint when nonzero
+    #else
     u32 cols[240];                      // colours the prim emitters read (scratchpad 0x1F800000): GTE-lit model colours, plus the tint when nonzero
+    #endif
     s16 fogScale;                       // scratchpad draw block +0x3C0
     s16 fogStart;                       // scratchpad draw block +0x3C2
     s16 clutOffset;                     // scratchpad draw block +0x3C4 (0 here)
@@ -277,7 +281,11 @@ void SpecterLand_Room56Boss_BindPartModel_8013D000(s32 idx, AnimTarget *mdl, u32
 //   colourCount: colour count (Model_BindAuto Hdr.colourCount)
 //   colours: CVECTOR colour words after the header (+0xC), lit by the GTE
 void SpecterLand_Room56Boss_EmitModelTinted_8013D0A0(s32 *ot, s32 *verts, BoundModel *self, s32 tint) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PrimHead *temp = self->prims;
     s32 i;
     u32 *src;
@@ -407,7 +415,11 @@ void SpecterLand_Room56Boss_SpawnShardBurst_8013D4A4(void *pos) {
 }
 
 void SpecterLand_Room56Boss_UpdateShards_8013D60C(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Room56BossShard *p;
     DebrisPacket prim;
     u32 *ot;
@@ -1776,7 +1788,11 @@ void SpecterLand_Room56Boss_Update_80140A60(void) {
     u8 k;
     u8 prev;
 
+    #ifdef APE_NATIVE
+    v = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     v = (SVECTOR *)0x1F800000;
+    #endif
 
     if (D_80144BE8_bossCtl.phase == ROOM56_BOSS_PHASE_SECOND) {
         if (D_80144BE8_bossCtl.dormant == 0) {
@@ -2940,7 +2956,11 @@ void SpecterLand_Room56Boss_UpdatePhase2_80142C40(void) {
 
 s32 SpecterLand_Room56Boss_CameraHook_80143854(CameraActor *a) {
     SVECTOR v;
+    #ifdef APE_NATIVE
+    Spad *sp = (Spad *)(uintptr_t)psx_scratchpad;
+    #else
     Spad *sp = (Spad *)0x1F800000;
+    #endif
     Room56BossPart *o = D_80144460_bossParts;
     s32 d;
     s32 h;

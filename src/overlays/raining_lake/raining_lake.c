@@ -714,7 +714,11 @@ s32 Mechanism_DripsUpdate_8013E33C(void) {
     s16 x0;
     s16 y0;
 
+    #ifdef APE_NATIVE
+    scr = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (Scr *)0x1F800000;
+    #endif
 
     if ((*D_8013F7B0_dripCount) == 0) {
         return 0;
@@ -852,7 +856,11 @@ s32 Mechanism_DripsUpdate_8013E33C(void) {
 
 // Raining Lake's rain. It is the table's third entry with no init: Mechanisms_StartRoom stops at the null init, but Mechanisms_UpdateRoom keeps going while the update is non-null, and it calls update(0) because grp is 0.
 s32 Mechanism_RainUpdate_8013E950(void) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PolyFT4Words *p;
     u32 *ot;
     Drop *d;

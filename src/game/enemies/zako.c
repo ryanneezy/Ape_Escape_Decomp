@@ -18,6 +18,9 @@
 #include "zako.h"
 #include "roomgrid.h"
 #include "player.h"
+#ifdef APE_NATIVE
+#include <stdio.h>
+#endif
 #include "roomobj.h"
 #include "collision.h"
 #include "roommodel.h"
@@ -74,7 +77,11 @@ typedef struct {
 } PoseMatrix;
 
 typedef struct Scratch {
+    #ifdef APE_NATIVE
+    u32 colours[240];                   // lit colours (scratchpad (uintptr_t)psx_scratchpad)
+    #else
     u32 colours[240];                   // lit colours (scratchpad 0x1F800000)
+    #endif
     s16 fogScale;                       // depth-cue scale (from D_800EC060_roomGrid.fogScale)
     s16 fogStart;                       // depth-cue start (from D_800EC060_roomGrid.fogStart)
     s16 clutOffset;                     // added to each textured prim's clut (0 here)
@@ -116,7 +123,11 @@ s16 D_800B4E12_offscreenFarZWide = 0;
 u32 D_800B8DC0_zakoRoomKills[8];
 char D_800A5040_strZakoSightOverflow[] = "zako.c: sight_idx overflow\n";
 extern s8 D_800E78AE_zakoSize;
+#ifdef APE_NATIVE
+#define D_800E7894_zakoSpawnPoints (D_800E7890_zakoCtl.spawns)
+#else
 extern ZakoSpawn *D_800E7894_zakoSpawnPoints;
+#endif
 s8 D_800AF3E0_zakoDropTables[][4] = {
     { 0, -1, -1, -1 }, { 0, 3, -1, -1 }, { 0, 0, 1, -1 }, { 6, 6, 6, -1 }, { 7, 7, 7, -1 }, { 0, 6, -1, -1 },
     { 2, 3, 3, 3 }, { 3, 3, 3, -1 }, { 0, 7, -1, -1 }, { 7, 3, -1, -1 }, { 0, 0, 0, -1 }, { 2, -1, -1, -1 },
@@ -127,7 +138,22 @@ KnockbackKind D_800AF410_knockbackTable[] = {
     { 0 },
 };
 extern s8 D_800E78A8_zakoLife;
+#ifdef APE_NATIVE
+void Zako_GeneratorNone_800576A0(void);
+void Zako_Generator1_8005795C(void);
+void Zako_Generator2_80057A48(void);
+void Zako_Generator3_80057CD0(void);
+void Zako_Generator4_80057C14(void);
+void (*D_800AF654_zakoGenHandlers[])(void) = {
+    Zako_GeneratorNone_800576A0,
+    Zako_Generator1_8005795C,
+    Zako_Generator2_80057A48,
+    Zako_Generator3_80057CD0,
+    Zako_Generator4_80057C14,
+};
+#else
 extern void (*D_800AF654_zakoGenHandlers[])(void);
+#endif
 extern void (*D_800AF430_zakoHandlers[])(Zako *);
 
 // Data other files use too (declared in their headers), defined in the file that owns it.
@@ -505,6 +531,9 @@ void Zako_UpdateAll_800511C4(void) {
     s32 t;
 
     i = 0;
+#ifdef APE_NATIVE
+    if (D_800E7860_zakoGen.mode <= 4 && D_800AF654_zakoGenHandlers[D_800E7860_zakoGen.mode] != NULL)
+#endif
     D_800AF654_zakoGenHandlers[D_800E7860_zakoGen.mode]();
 
     for (; i < D_800E7890_zakoCtl.count; i++) {
@@ -549,6 +578,9 @@ void Zako_UpdateAll_800511C4(void) {
         }
 
         if (p->kbMode == ZAKO_KB_NONE || ((p->flags.w >> 21) & 1)) {
+#ifdef APE_NATIVE
+            if (D_800AF430_zakoHandlers[p->type])
+#endif
             D_800AF430_zakoHandlers[p->type](p);
         }
     }
@@ -741,7 +773,11 @@ void Zako_UpdateHidden_80051A48(Zako *z) {
 //   colourCount: colours lit by the GTE loop
 //   colours: the model's colours (header + 0xC)
 void Zako_DrawModel_80051AC4(s32 *ot, s32 *verts, BoundModel *obj, s32 tint) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PrimHead *temp = obj->prims;
     s32 i;
     u32 *src;
@@ -913,7 +949,12 @@ void Zako_SetTypeModel_80052058(Zako *z, s32 type) {
     }
 }
 
-s32 Zako_GetAnimTable_800520C8(Zako *obj, s32 type) {
+#ifdef APE_NATIVE
+uintptr_t
+#else
+s32
+#endif
+Zako_GetAnimTable_800520C8(Zako *obj, s32 type) {
     ZakoTypeData *table;
     s32 idx;
     ZakoAnimBlock *p;
@@ -932,11 +973,17 @@ s32 Zako_GetAnimTable_800520C8(Zako *obj, s32 type) {
 }
 
 void Zako_SetAnimSet_80052154(Zako *z, s32 type) {
+#ifdef APE_NATIVE
+    uintptr_t anims;
+    anims = Zako_GetAnimTable_800520C8(z, type);
+    if (anims != 0) {
+        z->animTable = (AnimRange *)anims;
+#else
     s32 *anims;
-
     anims = (s32 *)Zako_GetAnimTable_800520C8(z, type);
     if (anims != 0) {
         z->animTable = (AnimRange *)anims;
+#endif
         z->animFrame = 0;
         z->anim = 0;
     }

@@ -49,7 +49,11 @@ void Mem_Init_8008C0FC(void) {
 }
 
 void Mem_SetBumpPtr_8008C138(s32 ptr) {
+#ifdef APE_NATIVE
+    D_800DF858_bumpPtr = (u8 *)PSX_RAM_PTR(ptr);
+#else
     D_800DF858_bumpPtr = (u8 *)ptr;
+#endif
 }
 
 // Frees an allocation from Mem_Smalloc by clearing every pool block it owns.
@@ -81,6 +85,12 @@ u8 *Mem_Smalloc_8008C17C(s32 size) {
     s32 j;
     u8 *ptr;
 
+#ifdef APE_NATIVE
+    if (size > 0x20000 || size < 0) {
+        printf("Smalloc: suspicious size=%d (0x%X), returning NULL\n", size, (unsigned)size);
+        return 0;
+    }
+#endif
     nblocks = (size + 0x7FF) / 0x800;
     if (nblocks == 0) {
         return 0;
@@ -124,7 +134,11 @@ u8 *Mem_BumpAlloc_8008C298(s32 size) {
     u8 *ret;
 
     ptr = D_800DF858_bumpPtr;
+#ifdef APE_NATIVE
+    if ((uintptr_t)(ptr + size) > (uintptr_t)PSX_RAM_PTR(0x801027FF)) {
+#else
     if (PTOI(u32, (ptr + size))> 0x801027FFU) {
+#endif
         ret = Mem_Smalloc_8008C17C(size);
     } else {
         D_800DF858_bumpPtr = ptr + (((size + 3) >> 2) * 4);
@@ -179,6 +193,10 @@ void Mem_DebugDrawBlocks_8008C2F4(void) {
 // Out-of-memory in Mem_Smalloc: prints "Smalloc Error!" and "Size(%d),Cur(%d)",
 // then stops (exit(1)).
 u8 *Mem_SmallocFail_8008C428(s32 size) {
+#ifdef APE_NATIVE
+    printf("Smalloc fail: size=%d (0x%X), cur=%d, returning NULL\n", size, (unsigned)size, D_800BF850_smallocStart);
+    return 0;
+#endif
     printf(D_800A6420_strSmallocError);
     printf(D_800A6430_strSmallocSize, size, D_800BF850_smallocStart);
     exit(1);

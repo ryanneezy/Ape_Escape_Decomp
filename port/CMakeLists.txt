@@ -110,12 +110,13 @@ file(GLOB HAL_AUDIO_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio/*.c")
 file(GLOB HAL_MDEC_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec/*.c")
 file(GLOB HAL_HUD_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hud/*.c")
 file(GLOB DEBUG_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.c")
+file(GLOB PORT_GAME_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c")
 
 # --- ape_core: the game compiled natively ---
 # Generated dispatch table (port/gen/dispatch.py -> build/native/gen/dispatch.cpp)
 set(DISPATCH_SRC "${CMAKE_BINARY_DIR}/gen/dispatch.cpp")
 
-add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${HAL_MDEC_SRC} ${HAL_HUD_SRC} ${DEBUG_SRC} ${DISPATCH_SRC})
+add_library(ape_core STATIC ${GAME_ALL_SRC} ${HAL_STUBS_SRC} ${HAL_STUBS_C_SRC} ${HAL_HW_SRC} ${HAL_CD_SRC} ${HAL_GTE_SRC} ${HAL_GPU_SRC} ${HAL_SPU_SRC} ${HAL_INPUT_SRC} ${HAL_MCARD_SRC} ${HAL_AUDIO_SRC} ${HAL_MDEC_SRC} ${HAL_HUD_SRC} ${DEBUG_SRC} ${PORT_GAME_SRC} ${DISPATCH_SRC})
 target_link_libraries(ape_core PUBLIC ape_runtime)
 if(APPLE)
     target_link_libraries(ape_core PUBLIC "-framework AudioToolbox")
@@ -150,19 +151,26 @@ if(APPLE)
     set(METAL_PSX_AIR "${CMAKE_BINARY_DIR}/psx_shaders.air")
     set(METAL_POST_AIR "${CMAKE_BINARY_DIR}/post_process.air")
     set(METAL_LIB "${CMAKE_BINARY_DIR}/psx_shaders.metallib")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(METAL_SDK "iphonesimulator")
+        set(METAL_EXTRA_FLAGS "-DPSX_NO_FB_FETCH=1")
+    else()
+        set(METAL_SDK "macosx")
+        set(METAL_EXTRA_FLAGS "")
+    endif()
     add_custom_command(
         OUTPUT ${METAL_PSX_AIR}
-        COMMAND xcrun -sdk macosx metal -c ${METAL_PSX_SHADER} -o ${METAL_PSX_AIR}
+        COMMAND xcrun -sdk ${METAL_SDK} metal ${METAL_EXTRA_FLAGS} -c ${METAL_PSX_SHADER} -o ${METAL_PSX_AIR}
         DEPENDS ${METAL_PSX_SHADER}
         COMMENT "Compiling PSX Metal shaders")
     add_custom_command(
         OUTPUT ${METAL_POST_AIR}
-        COMMAND xcrun -sdk macosx metal -c ${METAL_POST_SHADER} -o ${METAL_POST_AIR}
+        COMMAND xcrun -sdk ${METAL_SDK} metal -c ${METAL_POST_SHADER} -o ${METAL_POST_AIR}
         DEPENDS ${METAL_POST_SHADER}
         COMMENT "Compiling post-process Metal shaders")
     add_custom_command(
         OUTPUT ${METAL_LIB}
-        COMMAND xcrun -sdk macosx metallib ${METAL_PSX_AIR} ${METAL_POST_AIR} -o ${METAL_LIB}
+        COMMAND xcrun -sdk ${METAL_SDK} metallib ${METAL_PSX_AIR} ${METAL_POST_AIR} -o ${METAL_LIB}
         DEPENDS ${METAL_PSX_AIR} ${METAL_POST_AIR}
         COMMENT "Linking Metal shader library")
     add_custom_target(metal_shaders DEPENDS ${METAL_LIB})
@@ -221,7 +229,8 @@ if(APPLE)
         target_link_libraries(ApeEscape-iOS PRIVATE
             "-framework UIKit" "-framework Metal" "-framework MetalKit"
             "-framework QuartzCore" "-framework GameController" "-framework CoreHaptics"
-            "-framework AVFoundation" "-framework UniformTypeIdentifiers")
+            "-framework AVFoundation" "-framework UniformTypeIdentifiers"
+            "-framework CoreGraphics")
         set_source_files_properties(${IOS_APP_SRC} ${APPLE_SHARED_SRC_IOS}
             PROPERTIES COMPILE_FLAGS "-fobjc-arc")
         set_target_properties(ApeEscape-iOS PROPERTIES
@@ -229,7 +238,10 @@ if(APPLE)
             MACOSX_BUNDLE_BUNDLE_NAME "Ape Escape"
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.ape-escape.native"
             XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
-            XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "17.0")
+            XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "17.0"
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
+            XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "327S98B56X"
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Development")
 
         # Copy metallib into the iOS app bundle.
         add_custom_command(TARGET ApeEscape-iOS POST_BUILD

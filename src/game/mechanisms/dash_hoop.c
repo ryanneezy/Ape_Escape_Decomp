@@ -23,7 +23,9 @@ s32 Sound_ScaleSEVolume_80087C7C(s32 unused, s32 handle, s32 num, s32 den);
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern RigidModelHdr *D_800EC160_dashHoopModel; // D_800EC120_gadgetModels[4].model
+#endif
 
 // The scratchpad as DashHoop_Update uses it (0x1F800000).
 typedef struct HoopScratch {
@@ -86,7 +88,11 @@ void DashHoop_Update_800987C0(void) {
     s32 ang;
     s32 cs;
 
+    #ifdef APE_NATIVE
+    sc = (HoopScratch *)(uintptr_t)psx_scratchpad;
+    #else
     sc = (HoopScratch *)0x1F800000;
+    #endif
 
     if (D_800EC410_game.freezeFlags & FREEZE_PLAYER) {
         DashHoop_Draw_80098EAC();
@@ -249,7 +255,11 @@ void DashHoop_Update_800987C0(void) {
 // offset while idle, model 12 spun by the frame counter and scaled by the charge while dashing. While dashing a green
 // ring is seen round Spike; it stays when DashHoop_UpdateRingGlow is stubbed, so it is this model's; the help text calls it a shield: "Spin the Dash Hoop round and round to create a shield" (PAL .bin 0xC9E20).
 void DashHoop_Draw_80098EAC(void) {
+    #ifdef APE_NATIVE
+    HoopDrawScratch *sc = (HoopDrawScratch *)(uintptr_t)psx_scratchpad;
+    #else
     HoopDrawScratch *sc = (HoopDrawScratch *)0x1F800000;
+    #endif
     Gadgets *g = &D_800F51E0_gadgets;
     GadgetModel *m;
     s32 scale;

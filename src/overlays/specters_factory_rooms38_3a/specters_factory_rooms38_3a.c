@@ -217,7 +217,11 @@ void SpecterFactory_TankFirstPersonSprite_8013D058(void) {
 void SpecterFactory_TankCamFollow_8013D148(CameraActor *a) {
     SVECTOR vec;
     MATRIX mtx;
+    #ifdef APE_NATIVE
+    Spad *sp = (Spad *)(uintptr_t)psx_scratchpad;
+    #else
     Spad *sp = (Spad *)0x1F800000;
+    #endif
     s32 x;
     s32 y;
     s32 t;
@@ -1341,7 +1345,11 @@ void SpecterFactory_AddShards_8013FC70(u16 *pos, s32 count) {
 
 // Draws the shard pool D_80141948_shellShards (large pale see-through triangles in the running game) that the tank's R3 shells fill on impact (SpecterFactory_TankShellImpact).
 s32 Mechanism_ShellShardsUpdate_8013FDF0(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Particle *p;
     DebrisPacket prim;
     u32 *ot;
@@ -1791,7 +1799,11 @@ void SpecterFactory_TankRidden_8014085C(void) {
     }
 
     if (D_800EC2A0_player.posY >= D_800EC2A0_player.groundY) {
+        #ifdef APE_NATIVE
+        u16 h = *(u16 *)((uintptr_t)psx_scratchpad + 0x3F8); u16 k;
+        #else
         u16 h = *(u16 *)0x1F8003F8; u16 k;
+        #endif
         k = h >> 1; h &= 1; k &= 7; if (h && k == 0) {
             tank->hp = 0;
         }
@@ -1847,7 +1859,11 @@ void SpecterFactory_TankIdle_80141128(s32 mode) {
 
         tank->roomObj->y = tank->posY;
     } else {
+        #ifdef APE_NATIVE
+        hw = *(u16 *)((uintptr_t)psx_scratchpad + 0x3F8);
+        #else
         hw = *(u16 *)0x1F8003F8;
+        #endif
         tmp = hw >> 1;
         hw &= 1;
         if (hw != 0) {

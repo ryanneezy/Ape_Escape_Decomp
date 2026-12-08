@@ -64,7 +64,11 @@ typedef struct Elem {
 } Elem;
 
 typedef struct Scratch {
+    #ifdef APE_NATIVE
+    u32 cols[240];                      // colours the prim emitters read (scratchpad (uintptr_t)psx_scratchpad): GTE-lit model colours, or the tint itself when tint is nonzero
+    #else
     u32 cols[240];                      // colours the prim emitters read (scratchpad 0x1F800000): GTE-lit model colours, or the tint itself when tint is nonzero
+    #endif
     s16 fogScale;                       // scratchpad draw block +0x3C0
     s16 fogStart;                       // scratchpad draw block +0x3C2
     s16 clutOffset;                     // scratchpad draw block +0x3C4 (0 here)
@@ -359,7 +363,11 @@ void SpecterLand_Room53Boss_Init_8013D1AC(void) {
 //   colourCount: colour count (Model_BindAuto Hdr.colourCount)
 //   colours: CVECTOR colour words after the header (+0xC), lit by the GTE
 void SpecterLand_Room53Boss_EmitModelTinted_8013D324(s32 *ot, s32 *verts, BoundModel *mdl, s32 tint) {
+    #ifdef APE_NATIVE
+    Scratch *sp = (Scratch *)(uintptr_t)psx_scratchpad;
+    #else
     Scratch *sp = (Scratch *)0x1F800000;
+    #endif
     PrimHead *temp = mdl->prims;
     s32 i;
     u32 *src;
@@ -423,7 +431,11 @@ s32 SpecterLand_Room53Boss_DrawPart_8013D43C(Room53BossPart *part, void *scale, 
 
 // Off (returns 0) while dormant. Otherwise the eye target is boss part 0 raised by Spike's XZ distance / 8 + 0x280 and the look-at target is Spike (y - 0x80), so the camera looks down at Spike from above the boss; DrawHud / DrawReadout draw a screen overlay on top. The camera roll follows bossCtl.roll.
 s32 SpecterLand_Room53Boss_CameraHook_8013D57C(Room53BossCameraHookActor *cam) {
+    #ifdef APE_NATIVE
+    SVECTOR *p = (SVECTOR *)(uintptr_t)psx_scratchpad;
+    #else
     SVECTOR *p = (SVECTOR *)0x1F800000;
+    #endif
     Room53BossPart *obj = D_80140470_bossParts;
     SVECTOR d;
     s32 dist;
@@ -924,7 +936,11 @@ void SpecterLand_Room53Boss_UpdateLockOns_8013E97C(void) {
     s32 u;
     Room53BossCtl *b;
     u8 c;
+    #ifdef APE_NATIVE
+    Scr *scr = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     Scr *scr = (Scr *)0x1F800000;
+    #endif
 
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
@@ -1029,7 +1045,11 @@ void SpecterLand_Room53Boss_DrawHud_8013EE04(void) {
     SetTransMatrix(&D_800E7980_viewMatrix);
     i = D_801408C0_bossCtl.frame % 3;
     p.b = (u8 *)D_800EC410_game.prim;
+    #ifdef APE_NATIVE
+    scr = (Scr *)(uintptr_t)psx_scratchpad;
+    #else
     scr = (Scr *)0x1F800000;
+    #endif
     ot = (OtTag *)D_800EC410_game.db[D_800EC410_game.bufIdx].ot;
 
     for (; i < 0xB8; i += 3) {
@@ -1352,7 +1372,11 @@ void SpecterLand_Room53Boss_UpdateDormant_8013FC8C(void) {
 
 // When hp reaches 0 (6 counted hits) it sets D_800E6A7E_zako0Status (zako slot 0 status) = 1, which Mechanism_BossTriggerUpdate waits for, and goes dormant again. Spike is kept inside radius 0xF00 of (0, 0x1000).
 void SpecterLand_Room53Boss_Update_8013FD74(void) {
+    #ifdef APE_NATIVE
+    Room53BossUpdateScr *scr = (Room53BossUpdateScr *)(uintptr_t)psx_scratchpad;
+    #else
     Room53BossUpdateScr *scr = (Room53BossUpdateScr *)0x1F800000;
+    #endif
     Room53BossPart *obj = D_80140470_bossParts;
     Room53BossCtl *b = &D_801408C0_bossCtl;
     SVECTOR v;
@@ -1382,13 +1406,21 @@ void SpecterLand_Room53Boss_Update_8013FD74(void) {
     SetRotMatrix(&D_800E7980_viewMatrix);
     SetTransMatrix(&D_800E7980_viewMatrix);
     tx = D_800EC2A0_player.posX;
+    #ifdef APE_NATIVE
+    gte_li12(((uintptr_t)psx_scratchpad + 0x20));
+    #else
     gte_li12(0x1F800020);
+    #endif
     scr->v.vx = tx;
     scr->v.vy = D_800EC2A0_player.posY - 0x80;
     scr->v.vz = D_800EC2A0_player.posZ;
     gte_ldv0_12();
     gte_rtps();
+    #ifdef APE_NATIVE
+    gte_stsxy_li(((uintptr_t)psx_scratchpad + 0x2C));
+    #else
     gte_stsxy_li(0x1F80002C);
+    #endif
     sx = scr->sxy;
     b->spikeSX = sx;
     sy = scr->sxy >> 16;

@@ -17,7 +17,6 @@
 
 extern Game D_800EC410_game;
 extern Player D_800EC2A0_player;
-extern uint16_t D_800EC2FE_playerState;
 
 /* ---- trace field table (matches trace_fields.json) ---- */
 

@@ -46,7 +46,11 @@
 #include "pad.h"
 
 // Declared as taking no arguments (the definition takes 1): the shipped code in this file needs it.
+#ifdef APE_NATIVE
+void Anim_SampleTable_80014E54(void *);
+#else
 void Anim_SampleTable_80014E54(void);
+#endif
 
 // Declared as taking id as s32 (the definition takes s16): the shipped code in this file needs it.
 CollisionShape *Collision_GetShape_800721D0(s32 id);
@@ -65,9 +69,11 @@ extern s32 VectorNormalSS(void *, void *);
 // SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1)): the shipped code in this file needs it.
 extern void ApplyMatrixSV(void *, void *, void *);
 
+#ifndef APE_NATIVE
 // Declared as `VECTOR D_800EC2C4_playerPosX` (player.h declares `s32 D_800EC2C4_playerPosX`): the shipped code in this
 // file needs it.
 extern VECTOR D_800EC2C4_playerPosX;
+#endif
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
@@ -563,6 +569,12 @@ s32 Monkey_NodeLink_8003388C(s16 node, s16 nth) {
     if (nth < 0) {
         return -1;
     }
+#ifdef APE_NATIVE
+    if (node < 0 || node >= D_800B4DD8_monkeyNodeCount)
+        return -1;
+    if (D_800B4DC0_monkeyNodes[node].links == NULL)
+        return -1;
+#endif
 
     found = -1;
     i = 0;
@@ -2958,7 +2970,11 @@ void Monkeys_InitRoom_800395AC(void) {
     s32 j;
     s32 k;
     s32 n;
+#ifdef APE_NATIVE
+    uintptr_t base;
+#else
     s32 base;
+#endif
     MonkeyRoutes *p;
     u8 *data;
 
@@ -2967,7 +2983,11 @@ void Monkeys_InitRoom_800395AC(void) {
     D_800B4DB8_monkeyTarget = (MonkeyTarget *)&D_800EC2A0_player;
 
     for (i = 0; i < 8; i++) {
+#ifdef APE_NATIVE
+        Mem_ZeroWords_80032728((int *)&D_800E55C0_monkeys[i], sizeof(Monkey) / 4);
+#else
         Mem_ZeroWords_80032728((int *)&D_800E55C0_monkeys[i], 0x94);
+#endif
     }
 
     for (i = 0; i < 4; i++) {
@@ -3014,11 +3034,34 @@ void Monkeys_InitRoom_800395AC(void) {
     p = (MonkeyRoutes *)(base + D_800B4DD4_monkeyHeader->routesOfs);
     if (p != 0) {
         D_800B4DCC_monkeyRoutes = p;
+#ifdef APE_NATIVE
+        {
+            s32 nc = (u32)(p->linksOfs - 0x488) / 24;
+            u8 *raw = (u8 *)(p + 1);
+            MonkeyNode *nn = (MonkeyNode *)malloc(nc * sizeof(MonkeyNode));
+            for (i = 0; i < nc; i++) {
+                nn[i].flags       = *(u32 *)(raw + 0);
+                nn[i].x           = *(s16 *)(raw + 4);
+                nn[i].y           = *(s16 *)(raw + 6);
+                nn[i].z           = *(s16 *)(raw + 8);
+                nn[i].linkCount   = *(u8  *)(raw + 0xA);
+                nn[i].openLinkCount = *(u8 *)(raw + 0xB);
+                nn[i].links       = NULL;
+                nn[i].param       = *(s16 *)(raw + 0x10);
+                nn[i].param2      = *(u16 *)(raw + 0x12);
+                memcpy(nn[i].goalField, raw + 0x14, 4);
+                raw += 24;
+            }
+            D_800B4DC0_monkeyNodes = nn;
+            D_800B4DD8_monkeyNodeCount = nc;
+        }
+#else
         D_800B4DC0_monkeyNodes = (MonkeyNode *)(p + 1); // the node table follows the route block
+        D_800B4DD8_monkeyNodeCount = (u32)(p->linksOfs - 0x488) / 24;
+#endif
         data = (u8 *)p + p->linksOfs;
         D_800B4DE0_monkeyEdgeCount = p->edgeCount;
         D_800B4DDC_monkeyEdges = (MonkeyEdge *)((u8 *)p + p->edgesOfs);
-        D_800B4DD8_monkeyNodeCount = (u32)(p->linksOfs - 0x488) / 24;
     }
 
     for (i = 0; i < 8; i++) {
@@ -3065,8 +3108,10 @@ void Monkeys_InitRoom_800395AC(void) {
         }
     }
 
+#ifndef APE_NATIVE
     DebugMenu_SetupMonCount_80043080();
     DebugMenu_SetupMonParams_80043110(0);
+#endif
 
     if (D_800EC410_game.totalMonkeys > 0) {
         for (i = 0; i < D_800B4DD8_monkeyNodeCount; i++) {
@@ -3487,7 +3532,11 @@ void Monkey_Init_8003A434(s16 monId, u8 startState, u8 slot) {
 }
 
 void Monkey_ScoreLinks_8003AC74(s16 node) {
+#ifdef APE_NATIVE
+    VECTOR pos;
+#else
     Vec3i pos;
+#endif
     Vec3s toTarget;
     Vec3s toLink;
     s32 i;
@@ -3497,10 +3546,19 @@ void Monkey_ScoreLinks_8003AC74(s16 node) {
     toTarget.z = D_800B4DB8_monkeyTarget->posZ - D_800B4DC8_curMonkey->posZ;
 
     for (i = 0; i < D_800B4DC0_monkeyNodes[node].openLinkCount; i++) {
+#ifdef APE_NATIVE
+        { s32 linkNode = Monkey_NodeLink_8003388C(node, i);
+          Monkey_NodePos_80034F18(linkNode, &pos);
+        }
+        toLink.x = pos.vx - D_800B4DC8_curMonkey->posX;
+        toLink.y = pos.vy - D_800B4DC8_curMonkey->posY;
+        toLink.z = pos.vz - D_800B4DC8_curMonkey->posZ;
+#else
         Monkey_NodePos_80034F18(Monkey_NodeLink_8003388C(node, i), (VECTOR *)&pos);
         toLink.x = pos.x - D_800B4DC8_curMonkey->posX;
         toLink.y = pos.y - D_800B4DC8_curMonkey->posY;
         toLink.z = pos.z - D_800B4DC8_curMonkey->posZ;
+#endif
         D_800B4DC8_curMonkey->linkTargetDot[i] = Vec_DotXZ_800348EC(&toTarget, &toLink);
     }
 }
@@ -3603,7 +3661,6 @@ s32 Monkey_SelectNode_8003B094(s16 force, s16 forceStep) {
         Monkey_InRoom29_35_43_800339AC();
         Monkey_NextGoal_8003ADBC();
     }
-
     Monkey_MarkBlockedLinks_80038074(D_800B4DC8_curMonkey->nodeHistory[0]);
     Monkey_ScoreLinks_8003AC74(D_800B4DC8_curMonkey->nodeHistory[0]);
 
@@ -5075,7 +5132,11 @@ void MonkeyAct_JumpUp_8003FD9C(void) {
 }
 
 void MonkeyAct_AfterFall_8004004C(void) {
+#ifdef APE_NATIVE
+    VECTOR pos;
+#else
     Vec3i pos;
+#endif
     u16 i;
     u16 best;
     u16 min;
@@ -6020,7 +6081,11 @@ void Monkeys_SelectNearest_800426E4(void) {
     }
 
     for (i = 0; i < 4; i++) {
+#ifdef APE_NATIVE
+        sv[i] = D_800E55B0_nearMonkeys[i] ? D_800E55B0_nearMonkeys[i]->id : -1;
+#else
         sv[i] = D_800E55B0_nearMonkeys[i]->id;
+#endif
     }
 
     for (n = 0; n < D_800AEC48_roomMonkeyCount; n++) {
@@ -6120,10 +6185,21 @@ void Monkeys_UpdateNear_80042B88(void) {
 
     for (i = 0; i < 4; i++) {
         D_800B4DC8_curMonkey = m = D_800E55B0_nearMonkeys[i];
+#ifdef APE_NATIVE
+        if (m == 0 ||
+            ((m->flags.w & 0x40030000) == 0x40020000 && (m->popStep > 0 || m->popStep >= m->actionLen)) ||
+            (s32)m->flags.w < 0 || (m->edgeFlags & MONKEY_EDGE_HIDDEN) || m->state == MONKEY_STATE_GONE ||
+            Monkey_IsOffscreen_80039404() != 0) {
+#else
         if (((m->flags.w & 0x40030000) == 0x40020000 && (m->popStep > 0 || m->popStep >= m->actionLen)) ||
             (s32)m->flags.w < 0 || (m->edgeFlags & MONKEY_EDGE_HIDDEN) || m == 0 || m->state == MONKEY_STATE_GONE ||
             Monkey_IsOffscreen_80039404() != 0) {
+#endif
+#ifdef APE_NATIVE
+            if (m != 0 && D_800F4410_gameHi.room == ROOM_DIMB1 && D_800B4DC8_curMonkey->loopSnd1 != -1) {
+#else
             if (D_800F4410_gameHi.room == ROOM_DIMB1 && D_800B4DC8_curMonkey->loopSnd1 != -1) {
+#endif
                 Sound_StopLoop_800881A8(0x602D, D_800B4DC8_curMonkey->loopSnd1);
                 D_800B4DC8_curMonkey->loopSnd1 = -1;
             }
@@ -6149,13 +6225,21 @@ void Monkeys_UpdateNear_80042B88(void) {
                 D_800F4BF0_boneAngles[1].vy = -D_800AEC40_monkeyClock * 80;
                 D_800F4BF0_boneAngles[2].vy = D_800AEC40_monkeyClock * 400;
             } else {
+#ifdef APE_NATIVE
+                Anim_SampleTable_80014E54(D_800B4DC8_curMonkey);
+#else
                 Anim_SampleTable_80014E54();
+#endif
             }
 
             if ((u16)D_800B4DC8_curMonkey->shadowSize != 0) {
                 Shadow_Draw_8001F624(&D_800B4DC8_curMonkey->posX,
                               Ground_GetHeight_80043420(D_800B4DC8_curMonkey->posX, D_800B4DC8_curMonkey->posY, D_800B4DC8_curMonkey->posZ),
+                              #ifdef APE_NATIVE
+                              (u16)D_800B4DC8_curMonkey->shadowSize, *(s32 *)((uintptr_t)psx_scratchpad + 0x3FC));
+                              #else
                               (u16)D_800B4DC8_curMonkey->shadowSize, *(s32 *)0x1F8003FC);
+                              #endif
             }
 
             Monkey_Draw_80039EF4();

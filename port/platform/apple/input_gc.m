@@ -30,7 +30,7 @@ static void teardown_haptics(void);
 
 /* ---- Lifecycle ---- */
 
-void gc_input_init(void) {
+static void gc_input_init_on_main(void) {
     s_connectObserver = [[NSNotificationCenter defaultCenter]
         addObserverForName:GCControllerDidConnectNotification
                     object:nil queue:[NSOperationQueue mainQueue]
@@ -52,6 +52,16 @@ void gc_input_init(void) {
 
     s_keyboard = GCKeyboard.coalescedKeyboard;
     pick_controller();
+}
+
+void gc_input_init(void) {
+    if ([NSThread isMainThread]) {
+        gc_input_init_on_main();
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), ^{
+            gc_input_init_on_main();
+        });
+    }
 }
 
 void gc_input_shutdown(void) {
@@ -181,8 +191,11 @@ void gc_input_sample(void) {
 
     if (s_controller && s_controller.extendedGamepad) {
         sample_gamepad(&f);
-    } else if (s_keyboard) {
-        sample_keyboard(&f);
+    } else {
+        if (!s_keyboard)
+            s_keyboard = GCKeyboard.coalescedKeyboard;
+        if (s_keyboard)
+            sample_keyboard(&f);
     }
 
     input_set_frame(&f);

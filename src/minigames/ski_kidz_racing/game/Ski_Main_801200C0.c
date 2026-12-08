@@ -235,9 +235,17 @@ s32 Ski_Main_801200C0(void) {
         D_80141E30_racers[i].character = i;
     }
 
+    #ifdef APE_NATIVE
+    s = (Save *)((uintptr_t)psx_scratchpad + 0x2);
+    #else
     s = (Save *)0x1F800002;
+    #endif
     sum = 0;
+    #ifdef APE_NATIVE
+    i = *(u16 *)(uintptr_t)psx_scratchpad;
+    #else
     i = *(u16 *)0x1F800000;
+    #endif
     D_8014040C_options = D_80140314_settingsToOptions[i & 3];
 
     for (i = 0; i < 0x40;) {
@@ -533,7 +541,11 @@ s32 Ski_Main_801200C0(void) {
     VSync(0x1E);
     Sound_StopAllSE_80134BE0(1);
     D_80140502_vsyncFlags = 0;
+    #ifdef APE_NATIVE
+    s = (Save *)((uintptr_t)psx_scratchpad + 0x2);
+    #else
     s = (Save *)0x1F800002;
+    #endif
     Snd_CloseBank_801333FC(D_80140370_seBank);
     Snd_CloseBank_801333FC(D_8014037A_bgmBank);
     Snd_Shutdown_80132EC4();

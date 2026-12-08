@@ -156,7 +156,11 @@ SVECTOR D_80142318_bossCenterP2 = { 0 };
 
 #define RND() (D_800AE9D0_rand1 = D_800AE9D0_rand1 * 5 + 1)
 
+#ifdef APE_NATIVE
+#define SCR ((CameraFollowScratch *)(uintptr_t)psx_scratchpad)
+#else
 #define SCR ((CameraFollowScratch *)0x1F800000)
+#endif
 
 typedef struct ModelEntry {
     s8 pad0[0x18]; // 0x00
@@ -165,7 +169,11 @@ typedef struct ModelEntry {
 } ModelEntry;
 
 typedef struct DrawModelTintedScratch {
+    #ifdef APE_NATIVE
+    u32 cols[240];                      // colours the prim emitters read (scratchpad (uintptr_t)psx_scratchpad): the model colours through the GTE at full intensity, or at half (0x800) plus the tint when tint is nonzero
+    #else
     u32 cols[240];                      // colours the prim emitters read (scratchpad 0x1F800000): the model colours through the GTE at full intensity, or at half (0x800) plus the tint when tint is nonzero
+    #endif
     s16 fogScale;                       // copy of D_800EC060_roomGrid.fogScale
     s16 fogStart;                       // copy of D_800EC060_roomGrid.fogStart
     s16 clutOffset;                     // clut offset (0 here)
@@ -260,7 +268,11 @@ void FinalGet_BindModel_8013D000(s32 idx, FinalGetBoss *self, FinalGetAnim **ani
 //   colourCount: colour count (Model_BindAuto Hdr.colourCount): CVECTOR words lit into the scratchpad
 //   colours: CVECTOR colour words after the header (+0xC), lit by the GTE
 void FinalGet_DrawModelTinted_8013D0A0(s32 *ot, s32 *out, BoundModel *actor, s32 tint) {
+    #ifdef APE_NATIVE
+    DrawModelTintedScratch *sp = (DrawModelTintedScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DrawModelTintedScratch *sp = (DrawModelTintedScratch *)0x1F800000;
+    #endif
     PrimHead *model = actor->prims;
     s32 i;
     u32 *src;
@@ -359,7 +371,11 @@ void FinalGet_ChunksBurst_8013D364(Vec3u *src) {
 }
 
 void FinalGet_ChunksUpdate_8013D4CC(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     FinalGetChunk *p;
     DebrisPacket prim;
     u32 *ot;
@@ -818,7 +834,11 @@ void FinalGet_ShockwaveUpdate_8013E120(void) {
 
 // The intro orbit (while bossCtl.inactive and Spike's posY < -0xA20) writes Spike's posX, not posZ, into the target z (sp->tz).
 s32 FinalGet_CameraFollow_8013E4B4(s32 cam) {
+    #ifdef APE_NATIVE
+    CameraFollowScratch *sp = (CameraFollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     CameraFollowScratch *sp = (CameraFollowScratch *)0x1F800000;
+    #endif
     FinalGetBoss *obj = &D_80142338_boss;
     FinalGetCtl *st = &D_80142320_bossCtl;
     s16 dir[4];
@@ -893,7 +913,11 @@ s32 FinalGet_CameraFollow_8013E4B4(s32 cam) {
 
 s32 FinalGet_CameraPhase2_8013E8A8(s32 cam) {
     s32 a = cam;
+    #ifdef APE_NATIVE
+    CameraFollowScratch *sp = (CameraFollowScratch *)(uintptr_t)psx_scratchpad;
+    #else
     CameraFollowScratch *sp = (CameraFollowScratch *)0x1F800000;
+    #endif
     FinalGetBoss *obj = &D_80142338_boss;
     FinalGetCtl *st = &D_80142320_bossCtl;
     SVECTOR dir;
@@ -1669,7 +1693,11 @@ void FinalGet_FloorDebrisSpawn_801407E4(Vec3u *pos, s32 count) {
 }
 
 void FinalGet_FloorDebrisUpdate_801409D4(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     FinalGetDebris *p;
     DebrisPacket prim;
     u32 *ot;

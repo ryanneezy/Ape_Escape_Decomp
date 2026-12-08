@@ -63,7 +63,11 @@ typedef struct {
     s32 xy1;
 } PL2;
 
+#ifdef APE_NATIVE
+#define SCR ((Scr *)(uintptr_t)psx_scratchpad)
+#else
 #define SCR ((Scr *)0x1F800000)
+#endif
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 // A packet cursor: one packet after another, of several kinds.

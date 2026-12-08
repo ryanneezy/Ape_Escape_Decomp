@@ -709,7 +709,7 @@ s32 Mechanism_CountModels_8013DD64(Unk8013DD64_Obj *obj) {
 
         for (i = 0; i < obj->modelCount; i++) {
             if (i < lim - obj->countOffset) {
-                RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + ((obj->firstModel + i) << 5)), obj->mesh);
+                RoomModel_BindFromTable_80015CE8((RoomModel *)((*(u8 **)&D_800B4E24_roomModels) + ((obj->firstModel + i) * ROOMMODEL_STRIDE)), obj->mesh);
             }
         }
     }
@@ -1410,7 +1410,11 @@ void TVTower_TankFirstPersonSprite_8013F058(void) {
 void TVTower_TankCamFollow_8013F148(CameraActor *a) {
     SVECTOR vec;
     MATRIX mtx;
+    #ifdef APE_NATIVE
+    Spad *sp = (Spad *)(uintptr_t)psx_scratchpad;
+    #else
     Spad *sp = (Spad *)0x1F800000;
+    #endif
     s32 x;
     s32 y;
     s32 t;
@@ -1454,7 +1458,11 @@ void TVTower_CameraHook_8013F37C(s32 cam) {
     ScratchPad *sp;
     LocalVec vec;
 
+    #ifdef APE_NATIVE
+    sp = (ScratchPad *)(uintptr_t)psx_scratchpad;
+    #else
     sp = (ScratchPad *)0x1F800000;
+    #endif
     sp->focusX = D_800EC2A0_player.posX;
     sp->focusY = D_800EC2A0_player.posY;
     sp->focusZ = D_800EC2A0_player.posZ;
@@ -2615,7 +2623,11 @@ void TVTower_AddShards_80142080(u16 *pos, s32 count) {
 // ---- Mechanisms -----------------------------------------------------------
 
 s32 Mechanism_ShellShardsUpdate_80142200(void) {
+    #ifdef APE_NATIVE
+    DebrisScratch *sp = (DebrisScratch *)(uintptr_t)psx_scratchpad;
+    #else
     DebrisScratch *sp = (DebrisScratch *)0x1F800000;
+    #endif
     Particle *p;
     DebrisPacket prim;
     u32 *ot;
@@ -2911,7 +2923,11 @@ void TVTower_TankRidden_801428E4(void) {
     }
 
     if (D_800EC2A0_player.posY >= D_800EC2A0_player.groundY) {
+        #ifdef APE_NATIVE
+        u16 h = *(u16 *)((uintptr_t)psx_scratchpad + 0x3F8); u16 k;
+        #else
         u16 h = *(u16 *)0x1F8003F8; u16 k;
+        #endif
         k = h >> 1; h &= 1; k &= 7; if (h && k == 0) {
             tank->hp = 0;
         }
@@ -2967,7 +2983,11 @@ void TVTower_TankIdle_801431B0(s32 mode) {
 
         e->roomObj->y = e->posY;
     } else {
+        #ifdef APE_NATIVE
+        hw = *(u16 *)((uintptr_t)psx_scratchpad + 0x3F8);
+        #else
         hw = *(u16 *)0x1F8003F8;
+        #endif
         tmp = hw >> 1;
         hw &= 1;
         if (hw != 0) {
@@ -3034,8 +3054,16 @@ void TVTower_BoatRidden_801433F0(void) {
     D_800EC2A0_player.stateFlags = PLAYER_SIGHT_RUN;
 
     if ((D_800EC2A0_player.area >> 12) == 1) {
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterBoxY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y;
+        #else
         D_800EC2A0_player.waterBoxY = ((HwBlk *)0x1F8003D4)->y;
+        #endif
+        #ifdef APE_NATIVE
+        D_800EC2A0_player.waterY = ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->y - ((HwBlk *)((uintptr_t)psx_scratchpad + 0x3D4))->sizeY;
+        #else
         D_800EC2A0_player.waterY = ((HwBlk *)0x1F8003D4)->y - ((HwBlk *)0x1F8003D4)->sizeY;
+        #endif
         if (D_800EC2A0_player.posY - D_800EC2A0_player.waterY > 0x20) {
             D_800EC2A0_player.accelY -= 0x3000;
         } else if (D_800EC2A0_player.moveY < 0) {
@@ -3270,7 +3298,11 @@ void TVTower_BoatIdle_80143F38(void) {
     ground = Ground_GetHeight_80043420(actor->posX, actor->posY, actor->posZ);
 
     if (((Room_AreaAt_80079858(actor->posX, actor->posY, actor->posZ) & 0xFFFF) >> 12) == 1) {
+        #ifdef APE_NATIVE
+        hw = (HwStruct *) ((uintptr_t)psx_scratchpad + 0x3D4);
+        #else
         hw = (HwStruct *) 0x1F8003D4;
+        #endif
         base = (s16) hw->y - hw->sizeY;
         if ((actor->posY - base) < 0x21) {
             newY = base + 0x20;

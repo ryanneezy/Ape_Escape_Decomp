@@ -13,6 +13,7 @@
 #include "libc.h"
 #include "libgte.h"
 #include "player.h"
+#include "pad.h"
 
 // Declared as taking v0 as void * and flag as SVECTOR * (Sony's declaration in libgte.h: void RotTransSV(SVECTOR *v0,
 // SVECTOR *v1, s32 *flag)): the shipped code in this file needs it.
@@ -20,7 +21,9 @@ extern void RotTransSV(void *, SVECTOR *, SVECTOR *);
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
+#ifndef APE_NATIVE
 extern s16 D_800E5594_padRightSpin;
+#endif
 
 void StunClub_Update_8009A8E0(void) {
     SVECTOR sv;

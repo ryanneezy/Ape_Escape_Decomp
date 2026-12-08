@@ -56,7 +56,11 @@ void Ski_InitRacers_80111CC4(void) {
         Ski_ResetRacer_80111B78(p, i);
 
         if (!(D_801403F8_raceFlags & SKI_RACE_MATCH_RACE)) {
+            #ifdef APE_NATIVE
+            D_80173D88_racerPoses[i] = (void *)(uintptr_t)psx_scratchpad;
+            #else
             D_80173D88_racerPoses[i] = (void *)0x1F800000;
+            #endif
 
             if (D_801403B6_sameCharMode == 0) {
                 if (i) p->character = i; else p->character = i;

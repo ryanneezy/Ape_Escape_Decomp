@@ -518,7 +518,11 @@ signed char Pause_GetState_8007F634(void)
 // Pause_ButtonEnabled is 0) at (x, y) from the screen centre; Pause_Run calls it
 // four times per frame in ring states 1-3, passing its OT as well (unused).
 u8 *Pause_DrawRingButton_8007F644(s32 x, s32 y, s32 button, s32 mode, u8 *prim, u32 *ot) {
+    #ifdef APE_NATIVE
+    ScratchDrawMode *scr = (ScratchDrawMode *)(uintptr_t)psx_scratchpad;
+    #else
     ScratchDrawMode *scr = (ScratchDrawMode *)0x1F800000;
+    #endif
     Vec3s pos;
     Vec3s rot;
     s32 scale[3];
@@ -2000,7 +2004,11 @@ void Pause_StatusScreen_8008242C(void) {
     sp = (SPRT *)((u8 *)sp + sizeof(DR_TPAGE));
     D_800EC410_game.prim = sp;
     Pause_DrawWobbleModel_800829C0(0x114, 0xB4);
+    #ifdef APE_NATIVE
+    buf = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     buf = (u8 *)0x1F800000;
+    #endif
 
     switch (D_800EC410_game.stage) {
     case STAGE_BUZZ_ATTACK_1:
@@ -2032,7 +2040,11 @@ void Pause_StatusScreen_8008242C(void) {
     Font_DrawString_8008231C(D_800B2774_returnLabel + 2, 0x4A, 0xB4, 2);
     Font_DrawString_8008231C(D_800B2780_stageLabel, 0x36, 0x40, 2);
     Font_DrawString_8008231C(D_800B2788_bestTimeLabel, 0x112 - (Font_StringWidth_800822C4(D_800B2788_bestTimeLabel) >> 1), 0x40, 2);
+    #ifdef APE_NATIVE
+    b2 = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     b2 = (u8 *)0x1F800000;
+    #endif
     b2[0] = D_800B2718_digitChars[(g = &D_800EC410_game)->selEra + 1];
     b2[1] = 0x8B;
     b2[2] = D_800B2718_digitChars[g->selStage + 1];
@@ -2042,7 +2054,11 @@ void Pause_StatusScreen_8008242C(void) {
     b2[1] = 9;
     b2[2] = 0;
     Text_SetPos_8008DE90(0x36, 0xB4);
+    #ifdef APE_NATIVE
+    Text_Print_8008DEA8((u8 *)(uintptr_t)psx_scratchpad);
+    #else
     Text_Print_8008DEA8((u8 *)0x1F800000);
+    #endif
 
     if (g->nextRankTime != -1) {
         Font_DrawString_8008231C(D_800B279C_targetTimeLabel, 0x112 - (Font_StringWidth_800822C4(D_800B279C_targetTimeLabel) >> 1), 0x72, 2);
@@ -2082,7 +2098,11 @@ void Pause_DrawWobbleModel_800829C0(s32 x, s32 y) {
     CompMatrix(&D_800AF180_aspectMatrix, &m, &m);
     Model_ProjectRigid_800161E0((GadgetModel *)mdl, &m, (s32 *)r);
     Model_EnvMapUVsRigid_80016D80((GadgetModel *)mdl);
+#ifdef APE_NATIVE
+    *(u8 *)((uintptr_t)psx_scratchpad + 0x3F4) = 2;
+#else
     *(u8 *)0x1F8003F4 = 2;
+#endif
     Model_DrawEnvMap_8001CE74(D_800EC410_game.ot, (struct ProjVertXY *)r, (BoundModel *)mdl);
     { s32 a = 0xC00000; s32 b = 0x800000; gte_ldOFX(a); gte_ldOFY(b); }
 }
@@ -2097,7 +2117,11 @@ void Pause_HubStatusScreen_80082ACC(void) {
 
     Pause_DrawWobbleModel_800829C0(0x114, 0x70);
     d = (g->coins / 10);
+    #ifdef APE_NATIVE
+    buf = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     buf = (u8 *)0x1F800000;
+    #endif
 
     if (d == 0) {
         buf[0] = 0xF;
@@ -2124,7 +2148,11 @@ void Pause_HubStatusScreen_80082ACC(void) {
     Pause_DrawWindow_80081FAC(0x1E, 0x1E, 0x130, 0xB0);
     Font_DrawString_8008231C(D_800B27A8_successRateLabel, 0x50, 0x50, 2);
     t = Save_CurrentScore_80098168();
+    #ifdef APE_NATIVE
+    buf = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     buf = (u8 *)0x1F800000;
+    #endif
     d = t % 10;
     t /= 10;
     buf[4] = DIG(d);
@@ -2148,11 +2176,19 @@ void Pause_HubStatusScreen_80082ACC(void) {
 
     Font_DrawString_8008231C(buf, 0x64, 0x64, 1);
     Font_DrawString_8008231C(D_800B2774_returnLabel + 2, 0x4A, 0xB4, 2);
+    #ifdef APE_NATIVE
+    p2 = (u8 *)(uintptr_t)psx_scratchpad;
+    #else
     p2 = (u8 *)0x1F800000;
+    #endif
     p2[0] = 0xA;
     p2[1] = 9;
     p2[2] = 0;
     Text_SetPos_8008DE90(0x36, 0xB4);
+    #ifdef APE_NATIVE
+    Text_Print_8008DEA8((u8 *)(uintptr_t)psx_scratchpad);
+    #else
     Text_Print_8008DEA8((u8 *)0x1F800000);
+    #endif
 }
 
