@@ -142,7 +142,11 @@ s32 Mechanism_VehiclePlaceUpdate_80091060(Mechanism *e) {
 // ---- Message object and breakable box ------------------------------------
 
 s32 MessageObj_Init_80091140(Mechanism *e) {
+#ifdef APE_NATIVE
+    SVECTOR pos;
+#else
     Vec3s pos;
+#endif
     RoomObj *ent;
 
     ent = &D_800EC410_game.roomObjs[e->roomObj];
@@ -155,11 +159,19 @@ s32 MessageObj_Init_80091140(Mechanism *e) {
         ent->sizeZ = 0x50;
         ent->sizeX = 0x50;
         ent->sizeY = 0x100;
+#ifdef APE_NATIVE
+        pos.vx = ent->x;
+        pos.vy = ent->y;
+        pos.vz = ent->z;
+        pos.pad = 0;
+        e->unk14 = MessageObj_Add_8007174C(e->unkA, &pos, e->unkC);
+#else
         pos.x = ent->x;
         pos.y = ent->y;
         pos.z = ent->z;
         // unkA is the message object's type (MessageObj_DrawAll: 0/1 use messageModel, others messageModel2) and unkC its angle; unk14 keeps the index MessageObj_Add returns
         e->unk14 = MessageObj_Add_8007174C(e->unkA, (SVECTOR *)&pos, e->unkC);
+#endif
         e->unk6 = 0;
 
         if (((D_800EC410_game.room - 0x5C) < 7U) || (e->unk8 == 0)) {

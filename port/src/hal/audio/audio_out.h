@@ -18,8 +18,13 @@ extern "C" {
 int  audio_out_start(void);
 void audio_out_stop(void);
 
-/* Mute control (for fast-forward or pause). */
+/* Mute control (for pause). */
 void audio_out_set_mute(int mute);
+
+/* Signal that fast-forward is active. Behavior depends on ae_audio_ff_mode():
+ * AE_AUDIO_FF_MUTE  — silence while active (no pitched-up audio).
+ * AE_AUDIO_FF_PITCH — let the ring buffer overflow, audio plays pitched up. */
+void audio_out_set_fast_forward(int active);
 
 /* Returns 1 if audio is currently playing. */
 int  audio_out_is_running(void);

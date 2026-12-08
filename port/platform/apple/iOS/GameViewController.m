@@ -30,6 +30,7 @@
 #include "audio_out.h"
 #include "mdec.h"
 #include "frame_pacer.h"
+#include "interp_state.h"
 #include "native/perf_signpost.h"
 #include "native/mach_time_ns.h"
 #include "metal_renderer.h"
@@ -422,6 +423,7 @@ static BOOL s_gameStartedGlobally = NO;
     ae_set_vanilla_mode(0);
     perf_signpost_init();
     frame_pacer_init(50);
+    interp_state_init();
 
     _renderer = metal_renderer_create(_device);
     if (_renderer) {
@@ -475,9 +477,12 @@ static BOOL s_gameStartedGlobally = NO;
         uint64_t now = mach_time_ns();
         FramePacerResult r = frame_pacer_advance(now);
         for (int i = 0; i < r.vblanks_to_step; i++) {
+            interp_state_begin_tick();
             rt_step_vblank();
+            interp_state_end_tick();
             if (rt_finished()) break;
         }
+        interp_state_set_t(r.interp);
         if (r.vblanks_to_step == 0) {
             usleep(1000);
         }

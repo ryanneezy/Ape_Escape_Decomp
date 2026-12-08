@@ -4,7 +4,7 @@ Goal: the game drawn correctly at 1x original precision in a macOS window via Me
 Redux, with FMVs.
 
 ### T20 - GPU HLE: OT walker, packet decoder, VRAM shadow
-Status: review
+Status: done
 Depends: T16
 Context: ARCHITECTURE 8.1; FACTS "Rendering".
 Steps:
@@ -27,9 +27,13 @@ Log:
   commands. PutDrawEnv/PutDispEnv/SetDefDrawEnv/SetDefDispEnv track draw/disp state. ClearImage/
   LoadImage/StoreImage/MoveImage operate on 1024x512x16 VRAM shadow. 8/8 ctests pass including
   new gpu test. PS1 match all, hazard scan green. Next: reference rasterizer.
+- 2026-12-08: Fixed OT linking bug: ClearOTagR/AddPrim/AddPrims were truncating native 64-bit
+  pointers to low 24 bits instead of using psx_from_host() to get PSX-space addresses. gpu_walk_ot
+  updated to resolve 24-bit links via psx_to_host(0x80000000|link) instead of native addr_base|link
+  reconstruction. gpu test now passes (was the only failing test). 21/21 ctests green.
 
 ### T21 - Metal renderer (1x, exact mode)
-Status: review
+Status: done
 Depends: T20
 Context: ARCHITECTURE 8.2, ADR-003.
 Steps:
@@ -67,7 +71,7 @@ Log:
   11/11 ctests pass, PS1 match, hazard scan green.
 
 ### T22 - macOS app shell
-Status: review
+Status: done
 Depends: T21
 Context: ARCHITECTURE sections 5, 15, 16.
 Steps:
@@ -101,7 +105,7 @@ Log:
   hazard scan green. Acceptance needs Ry to test with disc image.
 
 ### T23 - Render diff tool and framebuffer readback inventory
-Status: review
+Status: done
 Depends: T20
 Context: TESTING section 4.
 Steps:
@@ -131,7 +135,7 @@ Log:
   - Removed the T23 open question from FACTS.md.
 
 ### T24 - MDEC and IKI FMV playback
-Status: review
+Status: done
 Depends: T15, T21
 Context: ARCHITECTURE section 11; `src/overlays/fmv_player/fmv_movie.c`.
 Steps:

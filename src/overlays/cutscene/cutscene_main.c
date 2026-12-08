@@ -9,6 +9,9 @@
 #include "libetc.h"
 #include "cutscene.h"
 #include "card.h"
+#ifdef APE_NATIVE
+#include "native/port_settings.h"
+#endif
 
 // Story cutscenes (mode 0x1A; overlay bns.000000). Plays scene D_800EC410_game+0x8162
 // with Cutscene_PlayScene_80136074, then routes by scene: 0 -> mode 8 room 1 (NEW GAME
@@ -18,6 +21,9 @@
 // River), 8 -> play room 0x56.
 s32 Cutscene_Main_80137B40(void) {
 #ifdef APE_NATIVE
+    /* Skip unconditionally: Cutscene_PlayScene uses PTOI(s32, &cmds) which
+     * truncates 64-bit pointers. Vanilla-mode guard deferred until the
+     * PTOI fix lands. */
     goto cutscene_set_next_mode;
 #endif
     VSync(2);

@@ -127,18 +127,16 @@ u16 GetTPage(int tp, int abr, int x, int y) {
 void AddPrim(void *ot, void *p) {
     u32 *otp = (u32 *)ot;
     u32 *pp  = (u32 *)p;
-    u32 p_addr = (u32)(uintptr_t)p & 0x00FFFFFF;
+    u32 p_addr = psx_from_host(p) & 0x00FFFFFF;
     u32 ot_link = *otp & 0x00FFFFFF;
     *pp = (*pp & 0xFF000000) | ot_link;
     *otp = (*otp & 0xFF000000) | p_addr;
-
 }
 
 void AddPrims(void *ot, void *p0, void *p1) {
     u32 *otp  = (u32 *)ot;
-    u32 *pp0  = (u32 *)p0;
     u32 *pp1  = (u32 *)p1;
-    u32 p0_addr = (u32)(uintptr_t)p0 & 0x00FFFFFF;
+    u32 p0_addr = psx_from_host(p0) & 0x00FFFFFF;
     u32 ot_link = *otp & 0x00FFFFFF;
     *pp1 = (*pp1 & 0xFF000000) | ot_link;
     *otp = (*otp & 0xFF000000) | p0_addr;
@@ -148,12 +146,11 @@ u32 *ClearOTagR(u32 *ot, int n) {
     /* Build a reverse-linked ordering table: ot[0] is the tail (terminator),
      * ot[n-1] is the head. Each entry's low 24 bits point to the previous entry.
      * DrawOTag starts at ot[n-1] and walks to ot[0].
-     * Native: store low 24 bits of the native address. gpu_walk_ot reconstructs
-     * the full address using the upper bits of the starting pointer. */
+     * Links are PSX-space addresses (matching PS1 hardware). */
     if (!ot || n <= 0) return ot;
     ot[0] = 0x00FFFFFF; /* terminator */
     for (int i = 1; i < n; i++) {
-        uint32_t prev_addr = (uint32_t)(uintptr_t)&ot[i - 1];
+        uint32_t prev_addr = psx_from_host(&ot[i - 1]);
         ot[i] = prev_addr & 0x00FFFFFF;
     }
     return ot;

@@ -193,3 +193,10 @@ uint32_t xa_stream_read(int16_t *buf, uint32_t max_pairs) {
 
     return avail;
 }
+
+void xa_stream_drain(uint32_t max_pairs) {
+    uint32_t avail = ring_avail();
+    if (avail > max_pairs) avail = max_pairs;
+    uint32_t r = atomic_load_explicit(&xa_ring_read, memory_order_relaxed);
+    atomic_store_explicit(&xa_ring_read, r + avail, memory_order_release);
+}

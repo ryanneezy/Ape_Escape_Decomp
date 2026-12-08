@@ -34,6 +34,9 @@
 #include "room.h"
 #include "mem.h"
 #include "hud.h"
+#ifdef APE_NATIVE
+#include "native/port_settings.h"
+#endif
 
 // Declared as taking stereo as s32 (the definition takes s16): the shipped code in this file needs it.
 s32 Sound_SetStereo_80087D3C(s32 stereo);
@@ -231,8 +234,7 @@ s32 Title_Main_80136000(void) {
 
         v = Title_Update_80136C5C();
 #ifdef APE_NATIVE
-        /* Debug: auto-select NEW GAME after 100 frames (~2s) */
-        if (D_80137838_fadeState == 1 && D_8013783C_idleTimer > 100 && v >= 0) {
+        if (!ae_vanilla_mode() && D_80137838_fadeState == 1 && D_8013783C_idleTimer > 100 && v >= 0) {
             v = -3;
             D_8013786C_cursor = 1;
         }
@@ -622,7 +624,7 @@ s32 Title_Menu_80136D00(void) {
 
         btn = D_800E53E0_pad.changed & D_800E53E0_pad.held;
 #ifdef APE_NATIVE
-        if (D_8013783C_idleTimer > 50) btn |= PAD_START;
+        if (!ae_vanilla_mode() && D_8013783C_idleTimer > 50) btn |= PAD_START;
 #endif
         if (btn & (PAD_CIRCLE | PAD_CROSS | PAD_START)) {
             Sound_PlaySE_800878D0(2);

@@ -9,6 +9,7 @@
 #include "gte.h"
 #include "pgxp.h"
 #include "widescreen.h"
+#include "interp_state.h"
 #include "native/port_settings.h"
 #include <string.h>
 
@@ -397,6 +398,36 @@ static void rtp_project(int sf, int lm) {
     }
 }
 
+/* Extract the current GTE rotation matrix and translation for interpolation. */
+static void gte_extract_rot_trans(int16_t rot[3][3], int32_t trans[3]) {
+    int32_t r0 = gte.c[GTE_R11R12];
+    int32_t r1 = gte.c[GTE_R13R21];
+    int32_t r2 = gte.c[GTE_R22R23];
+    int32_t r3 = gte.c[GTE_R31R32];
+    int32_t r4 = gte.c[GTE_R33];
+    rot[0][0] = (int16_t)(r0 & 0xFFFF);
+    rot[0][1] = (int16_t)(r0 >> 16);
+    rot[0][2] = (int16_t)(r1 & 0xFFFF);
+    rot[1][0] = (int16_t)(r1 >> 16);
+    rot[1][1] = (int16_t)(r2 & 0xFFFF);
+    rot[1][2] = (int16_t)(r2 >> 16);
+    rot[2][0] = (int16_t)(r3 & 0xFFFF);
+    rot[2][1] = (int16_t)(r3 >> 16);
+    rot[2][2] = (int16_t)(r4 & 0xFFFF);
+    trans[0] = gte.c[GTE_TRX];
+    trans[1] = gte.c[GTE_TRY];
+    trans[2] = gte.c[GTE_TRZ];
+}
+
+/* Record a draw identity after projection for object interpolation (T60b). */
+static inline void gte_record_draw(uint32_t call_site) {
+    int16_t rot[3][3];
+    int32_t trans[3];
+    gte_extract_rot_trans(rot, trans);
+    uint32_t vert_addr = (uint32_t)gte.d[GTE_VXY0];
+    interp_state_add_draw(rot, trans, vert_addr, call_site);
+}
+
 /* ---- RTPS (0x01): Perspective transform single ---- */
 void gte_cmd_rtps(int sf, int lm) {
     FLAG_RESET();
@@ -404,6 +435,7 @@ void gte_cmd_rtps(int sf, int lm) {
     rtp_project(sf, lm);
     flag_update_error();
     gte.c[GTE_FLAG] = flag;
+    gte_record_draw((uint32_t)(uintptr_t)__builtin_return_address(0));
 }
 
 /* ---- RTPT (0x30): Perspective transform triple ---- */
@@ -445,6 +477,7 @@ void gte_cmd_rtpt(int sf, int lm) {
     rtp_project(sf, lm);
     flag_update_error();
     gte.c[GTE_FLAG] = flag;
+    gte_record_draw((uint32_t)(uintptr_t)__builtin_return_address(0));
 }
 
 /* ---- NCLIP (0x06): Normal clipping ---- */

@@ -428,6 +428,14 @@ uint32_t spu_read_output(int16_t *buf, uint32_t max_pairs) {
     return avail;
 }
 
+void spu_drain_output(uint32_t max_pairs) {
+    uint32_t wr = atomic_load_explicit(&out_write_atomic, memory_order_acquire);
+    uint32_t rd = atomic_load_explicit(&out_read_atomic, memory_order_relaxed);
+    uint32_t avail = wr - rd;
+    if (avail > max_pairs) avail = max_pairs;
+    atomic_store_explicit(&out_read_atomic, rd + avail, memory_order_release);
+}
+
 /* ---- Init ---- */
 
 void spu_init(void) {

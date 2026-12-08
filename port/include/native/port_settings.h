@@ -68,6 +68,14 @@ typedef enum {
 AeCrtFilter ae_crt_filter(void);
 void ae_set_crt_filter(AeCrtFilter filter);
 
+/* Texture dump mode (T83). 0=off, 1=dump unique textures to disk. */
+int ae_tex_dump(void);
+void ae_set_tex_dump(int on);
+
+/* Active texture pack name (T83). NULL or "" = none. */
+const char *ae_tex_pack(void);
+void ae_set_tex_pack(const char *name);
+
 /* Aspect ratio (T80). Stored as numerator/denominator. Default 4:3. */
 int ae_aspect_ratio_num(void);
 int ae_aspect_ratio_den(void);
@@ -76,5 +84,14 @@ void ae_set_aspect_ratio(int num, int den);
 /* Draw distance (T80). 0=original, 1=far, 2=ultra. */
 int ae_draw_distance(void);
 void ae_set_draw_distance(int level);
+
+/* Audio fast-forward mode (T32). What to do with audio during fast-forward. */
+typedef enum {
+    AE_AUDIO_FF_MUTE  = 0,  /* silence audio during fast-forward (default) */
+    AE_AUDIO_FF_PITCH = 1,  /* let it play pitched up */
+} AeAudioFfMode;
+
+AeAudioFfMode ae_audio_ff_mode(void);
+void ae_set_audio_ff_mode(AeAudioFfMode mode);
 
 #endif

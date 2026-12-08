@@ -276,6 +276,15 @@ void Camera_LookAt_80046690(SVECTOR *eye, SVECTOR *at, MATRIX *m, MATRIX *m2, s1
     CompMatrix(&D_800AF180_aspectMatrix, m, m);
     MulMatrix0(m, m2, &D_800EC090_viewCameraRotMatrix);
     D_800EC410_game.cameraArea = Room_AreaAt_80079858(eye->vx, eye->vy, eye->vz);
+#ifdef APE_NATIVE
+    {
+        extern void interp_state_capture_camera(const short rot[3][3], const int trans[3],
+                                                int geom_screen, unsigned short room, int event_cam_active);
+        int32_t trans32[3] = { m->t[0], m->t[1], m->t[2] };
+        interp_state_capture_camera(m->m, trans32, D_800E6990_cameraCtl.geomScreen,
+                                    D_800EC410_game.room, EventCam_IsPlaying_8004D124());
+    }
+#endif
 }
 
 // True when the Monkey Radar (gadget 2) is held and its L2 close-up can be used

@@ -31,6 +31,9 @@ void xa_stream_pump(void);
  * Returns sample pairs written. Called from audio_out render callback. */
 uint32_t xa_stream_read(int16_t *buf, uint32_t max_pairs);
 
+/* Discard up to max_pairs from the XA ring without copying (fast-forward mute). */
+void xa_stream_drain(uint32_t max_pairs);
+
 /* Returns 1 if XA streaming is active. */
 int xa_stream_active(void);
 

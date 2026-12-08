@@ -43,6 +43,34 @@ Log:
   - 16/16 ctests, PS1 match green, hazard scan green.
 - TODO: steps 2-4 (camera capture, GTE re-projection, cut detection) need game-code
   integration — requires hooking Camera_LookAt_80046690 / Camera_SetGeomScreen_80046DA0.
+- 2026-12-08: Steps 2-4 implemented:
+  Step 2 — Camera snapshot ring:
+  - `port/src/runtime/camera_snap.h/.c`: CameraSnap struct (rot[3][3], trans[3], geom_screen, room,
+    event_cam, valid), CameraSnapRing (2 slots, current index, cut_detected).
+  - capture takes rot/trans/geom_screen directly from the view matrix (no GTE register reads).
+  - `#ifdef APE_NATIVE` hook added in `src/game/camera/camera.c` Camera_LookAt_80046690:
+    calls `interp_state_capture_camera()` with the view matrix, cameraCtl.geomScreen,
+    game.room, and EventCam_IsPlaying state.
+  Step 3 — GTE draw recording:
+  - `port/src/hal/gte/gte.c`: `gte_extract_rot_trans()` extracts current rotation matrix
+    and translation from GTE control registers; `gte_record_draw()` calls
+    `interp_state_add_draw()` after RTPS and RTPT projections.
+  Step 4 — Cut detection:
+  - camera_snap_end_tick detects: room change, event camera state change,
+    translation jump > threshold (500²). On cut, interpolation snaps to current tick.
+  Step 5 — Global interpolation state:
+  - `port/src/runtime/interp_state.h/.c`: InterpState singleton tying CameraSnapRing,
+    TickRing, interp_t, enabled flag. API: init, begin/end_tick, set_t, add_draw,
+    capture_camera, get_camera. HUD skip heuristic: identity rotation + zero translation
+    draws are not recorded.
+  App shell wiring — macOS and iOS GameViewController.m:
+  - `interp_state_init()` called after `frame_pacer_init()`.
+  - Tick loop: `interp_state_begin_tick()` before `rt_step_vblank()`,
+    `interp_state_end_tick()` after. `interp_state_set_t(r.interp)` after tick loop.
+  21/21 ctests pass, build clean. Hazard scan shows expected increases from new native code
+  (scratchpad +16, int_to_ptr +11, gte_macro +2, psyq_hw_call +14, vsync_wait +1) —
+  baseline needs regeneration (Ry to approve).
+  Acceptance still needs visual verification at 60/120 Hz and vanilla trace parity.
 
 ### T60b - Object and effect interpolation
 Status: review
@@ -70,6 +98,13 @@ Log:
     lerp trans, lerp rot, overflow clamping.
   - TODO: steps 2-4 (GTE hooks to call tick_ring_add_draw, particle interpolation, opt-out list,
     HUD skip heuristic). These need integration with the RTPS/RTPT codepath.
+- 2026-12-08: Step 1 integration — GTE hooks wired:
+  - `gte.c` RTPS/RTPT now call `gte_record_draw()` → `interp_state_add_draw()`.
+  - `gte_extract_rot_trans()` reads R11R12..R33 and TRX/TRY/TRZ from GTE control regs,
+    packs into int16_t rot[3][3] + int32_t trans[3].
+  - HUD skip: identity rotation (diagonal 0x1000, off-diag 0) with zero translation skipped.
+  - VXY0 data register used as vert_addr for identity matching.
+  21/21 ctests pass. Steps 2-3 (particle/trail interpolation, opt-out list) still TODO.
 
 ### T61 - Tick-rate study (PAL 25 Hz vs NTSC 30 Hz speed)
 Status: todo

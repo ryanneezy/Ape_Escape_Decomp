@@ -20,6 +20,7 @@
 #include "player.h"
 #ifdef APE_NATIVE
 #include <stdio.h>
+#include "ws_cull.h"
 #endif
 #include "roomobj.h"
 #include "collision.h"
@@ -616,9 +617,19 @@ s32 Obj_IsOffscreen_80051430(VECTOR *pos, s32 yOffset, s32 wide) {
         lim = D_800B4E10_offscreenFarZ;
     }
 
+#ifdef APE_NATIVE
+    {
+        s32 x_max = ws_cull_x(0x1E4);
+        s32 x_min = -(100 + (x_max - 0x1E4) / 2);
+        if ((v = x, v < x_min - margin) || margin + x_max < v || (v = y, v < -100 - margin) || margin + 0x164 < v || lim < z || z <= 0) {
+            return 1;
+        }
+    }
+#else
     if ((v = x, v < -100 - margin) || margin + 0x1E4 < v || (v = y, v < -100 - margin) || margin + 0x164 < v || lim < z || z <= 0) {
         return 1;
     }
+#endif
 
     return 0;
 }

@@ -282,8 +282,6 @@ int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env, gpu_cmd_cb cb, void *
     uint32_t tag = *ot_entry;
     int safety = 1024 * 1024;
 
-    uintptr_t addr_base = (uintptr_t)ot_entry & ~(uintptr_t)0xFFFFFF;
-
     while (safety-- > 0) {
         uint8_t len  = (tag >> 24) & 0xFF;
         uint32_t link = tag & 0x00FFFFFF;
@@ -311,13 +309,10 @@ int gpu_walk_ot(const uint32_t *ot_entry, GpuDrawEnv *env, gpu_cmd_cb cb, void *
             break;
         }
 
-        const uint32_t *next = (const uint32_t *)(addr_base | (uintptr_t)link);
-        {
-            extern uintptr_t _tag24_lo, _tag24_hi;
-            uintptr_t a = (uintptr_t)next;
-            if (a < _tag24_lo || a >= _tag24_hi || (a & 3))
-                break;
-        }
+        psx_addr_t psx_link = 0x80000000u | link;
+        const uint32_t *next = (const uint32_t *)psx_to_host(psx_link);
+        if (!next || ((uintptr_t)next & 3))
+            break;
 
         ot_entry = next;
         tag = *ot_entry;

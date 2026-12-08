@@ -26,6 +26,12 @@
 #include "libc.h"
 #include "libgte.h"
 #include "collision.h"
+#ifdef APE_NATIVE
+#include "ws_cull.h"
+#define MODEL_CULL_X ws_cull_x(0x180)
+#else
+#define MODEL_CULL_X 0x180
+#endif
 
 // Data only this file uses. A definition here is placed at its original address; what is still extern
 // lives in the image's disassembly.
@@ -1691,7 +1697,7 @@ loop:
             if (x0 < mn) mn = x0;
         }
 
-        if (mx < 0 || mn > 0x180) goto skip;
+        if (mx < 0 || mn > MODEL_CULL_X) goto skip;
         x0 = s->sxy[0].d.vy;
         i0 = s->sxy[1].d.vy;
         y2 = s->sxy[2].d.vy;
@@ -1872,7 +1878,7 @@ loop:
         if (mx < x1) mx = x1;
         mn = x2;
         if (x0 < mn) mn = x0;
-        if (mx < 0 || mn > 0x180) goto skip;
+        if (mx < 0 || mn > MODEL_CULL_X) goto skip;
         gte_stopz_m(&s->opz);
         gte_ldsxy0_m(&s->sxy[3]);
         gte_nclip();
@@ -2677,7 +2683,7 @@ PrimF3 *Model_EmitF3_80018EC0(u32 *ot, PrimF3 *p, ProjVert *v) {
             if (x0 < mn) mn = x0;
         }
 
-        if (mx < 0 || mn > 0x180) {
+        if (mx < 0 || mn > MODEL_CULL_X) {
             p++;
             continue;
         }
@@ -2839,7 +2845,7 @@ PrimHeadCI *Model_EmitF4_800191F8(u32 *ot, PrimHeadCI *p, ProjVert *v) {
         if (mx < x1) mx = x1;
         mn = x2;
         if (x0 < mn) mn = x0;
-        if (mx < 0 || mn > 0x180) goto skip;
+        if (mx < 0 || mn > MODEL_CULL_X) goto skip;
         x0 = s->sxy[0].d.vy;
         x1 = (s32)(*(u32 *)&s->sxy[1].d.vy << 16) >> 16;
         if (x1 < x0) {
@@ -3097,7 +3103,7 @@ PrimTex *Model_EmitFT3_8001980C(u32 *ot, PrimTex *p, ProjVert *v) {
             if (x0 < mn) mn = x0;
         }
 
-        if (mx < 0 || mn > 0x180) {
+        if (mx < 0 || mn > MODEL_CULL_X) {
             p++;
             continue;
         }
@@ -3337,7 +3343,7 @@ PrimTex *Model_EmitGT3_80019DFC(u32 *ot, PrimTex *p, ProjVert *v) {
             if (x0 < mn) mn = x0;
         }
 
-        if (mx < 0 || mn > 0x180) { p++; continue; }
+        if (mx < 0 || mn > MODEL_CULL_X) { p++; continue; }
         gte_stopz(&s->opz);
 
         if (s->opz < 0) { p++; continue; }
@@ -3690,7 +3696,7 @@ PrimTex *Model_EmitFT4_8001A5B8(u32 *ot, PrimTex *p, ProjVertZ *v) {
         if (mx < x1) mx = x1;
         mn = x2;
         if (x0 < mn) mn = x0;
-        if (mx < 0 || mn > 0x180) goto skip;
+        if (mx < 0 || mn > MODEL_CULL_X) goto skip;
         gte_stopz(&s->opz);
         gte_ldsxy0_p(&s->sxy[3]);
         gte_nclip();
@@ -4203,7 +4209,7 @@ PrimTex *Model_EmitGT4_8001B3EC(u32 *ot, PrimTex *p, ProjVertZ *v) {
         if (mx < x1) mx = x1;
         mn = x2;
         if (x0 < mn) mn = x0;
-        if (mx < 0 || mn > 0x180) goto skip;
+        if (mx < 0 || mn > MODEL_CULL_X) goto skip;
         gte_stopz_m(&s->opz);
         gte_ldsxy0_m(&s->sxy[3]);
         gte_nclip();
@@ -5409,7 +5415,7 @@ void Model_DrawRainbow_8001D550(u32 *ot, ProjVertS16 *v, RainbowModel *obj) {
             if (mx < x1) mx = x1;
             mn = x2;
             if (x0 < mn) mn = x0;
-            if (mx < 0 || mn > 0x180) { p.w += p.h->w0.b.len; continue; }
+            if (mx < 0 || mn > MODEL_CULL_X) { p.w += p.h->w0.b.len; continue; }
             gte_stopz_m(&s->opz);
             gte_ldsxy0_m(&s->sxy[3]);
             gte_nclip();
@@ -5537,7 +5543,7 @@ void *Model_SubdivGT4_8001DB94(u32 *ot, void *prim, SubdivQuadGT4 *p, s32 depth)
         if (x0 < mn) mn = x0;
     } while (0);
 
-    if (mx < 0 || mn > 0x180) return prim;
+    if (mx < 0 || mn > MODEL_CULL_X) return prim;
     x0 = s->sxy[0].d.vy;
     x1 = (s32)(*(u32 *)&s->sxy[1].d.vy << 16) >> 16;
     if (x1 < x0) {
@@ -5892,7 +5898,7 @@ void *Model_SubdivFT4_8001E848(u32 *ot, void *prim, SubdivQuadFT4 *p, s32 depth)
         if (x0 < mn) mn = x0;
     } while (0);
 
-    if (mx < 0 || mn > 0x180) return prim;
+    if (mx < 0 || mn > MODEL_CULL_X) return prim;
     x0 = s->sxy[0].d.vy;
     x1 = (s32)(*(u32 *)&s->sxy[1].d.vy << 16) >> 16;
     if (x1 < x0) {

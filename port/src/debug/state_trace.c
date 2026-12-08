@@ -2,7 +2,12 @@
  *
  * On native, C struct layouts differ from PS1 (64-bit pointers shift field
  * offsets). Fields are read through C symbol access, not PS1 addresses.
- * Arena addresses are used only for the FNV-1a RAM hashes. */
+ * Arena addresses are used only for the FNV-1a RAM hashes.
+ *
+ * Tick detection mirrors the Redux Lua:
+ *   - Method 1: flip-pending transition (1 -> 0) in D_800B9880_vsyncFlip
+ *   - Method 2: fallback every 2 vblanks when the vsync callback is inactive
+ * This gives the same tick boundaries as Redux, not one-per-rt_vsync. */
 #include "state_trace.h"
 #include "native/psx_mem.h"
 
@@ -17,6 +22,14 @@
 
 extern Game D_800EC410_game;
 extern Player D_800EC2A0_player;
+
+/* Access to D_800B9880_vsyncFlip's first two u16 fields (vsyncCount, pending).
+ * The full FlipQueue typedef is local to game.c; we only need the leading 4
+ * bytes which have the same layout on PS1 and native.  We read them through a
+ * byte pointer cast, so the extern type doesn't matter. */
+extern uint8_t D_800B9880_vsyncFlip[];
+static inline uint16_t flip_vsync_count(void) { uint16_t v; memcpy(&v, &D_800B9880_vsyncFlip[0], 2); return v; }
+static inline uint16_t flip_pending(void)     { uint16_t v; memcpy(&v, &D_800B9880_vsyncFlip[2], 2); return v; }
 
 /* ---- trace field table (matches trace_fields.json) ---- */
 
@@ -67,9 +80,21 @@ static const TraceHash hash_ranges[] = {
 #define N_HASHES (sizeof(hash_ranges) / sizeof(hash_ranges[0]))
 
 static FILE *out;
-static int tick;
+static uint64_t trace_tick;
 static uint64_t max_ticks;
 static int done;
+
+/* Flip-pending tick detection state (mirrors redux_trace.lua).
+ * Native skips the PSX boot sequence (starts at Game_Main, not the EXE
+ * entry point), so the vsync callback is active from the first vblank.
+ * On PSX the callback isn't installed until ~628 vblanks in, so the Lua
+ * falls back to ticking every 2 vblanks during boot.  We replicate that
+ * by staying in fallback mode until pending has been observed non-zero,
+ * which means the game has started using the flip queue (gameplay). */
+static uint16_t last_pending;
+static uint16_t last_flip_count;
+static int      fallback_accum;
+static int      flip_ever_queued;  /* set once pending is seen != 0 */
 
 /* ---- FNV-1a over 32-bit words (must match redux_trace.lua) ---- */
 
@@ -108,6 +133,11 @@ void trace_init(const char *out_path, const char *spec_path, uint64_t max) {
     (void)spec_path;
     if (!out_path) return;
     max_ticks = max;
+    trace_tick = 0;
+    last_pending = 0;
+    last_flip_count = 0;
+    fallback_accum = 0;
+    flip_ever_queued = 0;
     out = fopen(out_path, "w");
     if (!out) {
         fprintf(stderr, "state_trace: cannot open %s for writing\n", out_path);
@@ -115,15 +145,50 @@ void trace_init(const char *out_path, const char *spec_path, uint64_t max) {
     }
 }
 
+/* Called after each vblank callback has run (game thread blocked).
+ * Mirrors the Redux Lua tick detection exactly:
+ *   method 1: flip-pending transition (non-zero -> 0) when vsync callback active
+ *   method 2: fallback every 2 vblanks when vsync callback inactive */
 void trace_on_vblank(uint64_t vblank) {
-    (void)vblank;
+    if (!out || done) return;
+
+    uint16_t pending    = flip_pending();
+    uint16_t flip_count = flip_vsync_count();
+
+    if (pending != 0)
+        flip_ever_queued = 1;
+
+    if (flip_ever_queued) {
+        /* Gameplay / loading: match Redux method 1 (pending transition). */
+        if (last_pending != 0 && pending == 0) {
+            trace_tick++;
+            record(trace_tick, vblank);
+            if (max_ticks > 0 && trace_tick >= max_ticks) done = 1;
+        }
+        fallback_accum = 0;
+    } else {
+        /* Boot: callback may be active but no flips queued yet.
+         * On Redux, the callback isn't installed during boot so the Lua
+         * falls back to ticking every 2 vblanks. We do the same. */
+        fallback_accum++;
+        if (fallback_accum >= 2) {
+            fallback_accum = 0;
+            trace_tick++;
+            record(trace_tick, vblank);
+            if (max_ticks > 0 && trace_tick >= max_ticks) done = 1;
+        }
+    }
+
+    last_pending    = pending;
+    last_flip_count = flip_count;
 }
 
+/* Called by the game thread's tick callback.  With flip-based tick detection,
+ * we no longer use this as the primary record trigger — trace_on_vblank
+ * handles it.  Kept as a no-op so the callback interface stays stable. */
 void trace_on_tick(uint64_t tick_num, uint64_t vblank) {
-    if (!out) return;
-    tick++;
-    record((uint64_t)tick, vblank);
-    if (max_ticks > 0 && (uint64_t)tick >= max_ticks) done = 1;
+    (void)tick_num;
+    (void)vblank;
 }
 
 int trace_done(void) { return done; }

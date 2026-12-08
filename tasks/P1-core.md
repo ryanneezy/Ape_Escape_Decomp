@@ -269,6 +269,30 @@ Log:
   6. Added port_settings.h/c for ae_vanilla_mode() runtime flag
   Blockers: need 1500-tick Redux traces (existing boot_a/boot_b are only 200 ticks, all during
   BIOS boot with all-zero fields). Full parity test requires Ry to record them.
+- 2026-12-08: Redux traces recorded (1500 and 4899 ticks). Tick detection rewritten:
+  1. Root cause of zero-tick traces: native registers VSyncCallback in Game_Init (vblank 1),
+     so flip_count increments every vblank from the start. Redux Lua sees flip_count=0 during
+     PSX boot (callback not installed until ~628 vblanks in). Native "callback_active" was
+     always true → fallback never fired → no ticks.
+  2. Fix: added `flip_ever_queued` flag. Fallback (every 2 vblanks) runs until pending is
+     first observed non-zero; then switches to method 1 (pending transitions). Boot ticks
+     now match Redux cadence (tick 1 at vblank 2, all 2-vblank gaps).
+  3. Vanilla-mode guards added to title.c:237 (Title_Main auto-select) and title.c:627
+     (Title_Menu START injection). Both had APE_NATIVE without ae_vanilla_mode() check.
+  4. MessageObj_Add crash fixed: mechanism.c:144 declared Vec3s (6 bytes) cast to SVECTOR*
+     (8 bytes), causing ASan stack-buffer-overflow. Fixed with APE_NATIVE ifdef using SVECTOR.
+  5. Cutscene vanilla guard deferred: Cutscene_PlayScene uses PTOI(s32,&cmds) which truncates
+     64-bit pointers → SIGSEGV in Cutscene_BindObjects. Cutscene skip stays unconditional
+     until PTOI fix lands.
+  Results: 1500-tick native trace completes. Fields match Redux for ticks 1-313 (boot phase).
+  Divergence at tick 314: Redux enters mode 26 (title cutscene), native still in mode 0
+  (Game_Init takes longer / boot sequence missing). Root cause: native starts at Game_Main
+  directly (no PSX boot at 0x800A3740). Memory hashes differ from tick 1 (expected: different
+  arena contents during boot).
+  Remaining blockers:
+  - Cutscene PTOI fix needed for vanilla cutscene playback
+  - Boot sequence alignment (native skips PSX boot code)
+  - trace_diff.py needs state-aligned comparison mode (not tick-number aligned)
 
 ### T17b - Import PCSX-Redux save states into the native arena
 Status: todo

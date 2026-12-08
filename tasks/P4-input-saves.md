@@ -1,7 +1,7 @@
 # P4: Input and saves (milestone M4: full vanilla playthrough on Mac)
 
 ### T40 - Input layer and virtual pad
-Status: review
+Status: done
 Depends: T16
 Context: ARCHITECTURE section 9; FACTS "Input".
 Steps:
@@ -36,7 +36,7 @@ Log:
   10/10 ctests pass, PS1 match, hazard scan green.
 
 ### T41 - GameController: DualSense and other pads, keyboard
-Status: review
+Status: done
 Depends: T40, T22
 Steps:
 1. GameController framework: connect/disconnect, `GCDualSenseGamepad`/`GCExtendedGamepad` profiles, button and
@@ -68,7 +68,7 @@ Log:
   Acceptance needs Ry to test with DualSense (USB + BT) and keyboard.
 
 ### T42 - Memory cards
-Status: review
+Status: done
 Depends: T16
 Context: ARCHITECTURE section 12; `src/game/save/card.c`, `src/overlays/memory_card/`.
 Steps:

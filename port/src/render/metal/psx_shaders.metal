@@ -36,7 +36,9 @@ struct PsxUniforms {
 struct VertexOut {
     float4 position [[position]];
     float4 color;
-    float2 uv;
+    float2 uv;           /* affine UVs (always populated) */
+    float2 uv_over_w;    /* T81: uv * pgxp_w for perspective correction */
+    float  one_over_w;   /* T81: pgxp_w (1/z); 0 = no PGXP data, use affine */
 };
 
 /* Convert PS1 screen coords to Metal NDC for a (possibly upscaled) render target. */
@@ -44,8 +46,10 @@ vertex VertexOut psx_vertex(PsxVertex in [[stage_in]],
                             constant PsxUniforms &u [[buffer(1)]]) {
     VertexOut out;
     float2 p;
+    float pgxp_w = 0.0;
     if (u.pgxp_enabled && in.pgxp.w > 0.5) {
         p = float2(in.pgxp.x, in.pgxp.y) + u.draw_offset;
+        pgxp_w = in.pgxp.z;  /* 1/z from GTE projection */
     } else {
         p = in.pos + u.draw_offset;
     }
@@ -58,6 +62,10 @@ vertex VertexOut psx_vertex(PsxVertex in [[stage_in]],
         0.0, 1.0);
     out.color = in.color;
     out.uv = in.uv;
+    /* Perspective-correct texturing: output uv*w and w for linear
+     * interpolation by the rasterizer; the fragment shader divides. */
+    out.uv_over_w = in.uv * pgxp_w;
+    out.one_over_w = pgxp_w;
     return out;
 }
 
@@ -208,7 +216,12 @@ fragment FragOut psx_fragment(VertexOut in [[stage_in]],
 
     half4 color;
     if (textured) {
-        half4 texel = sample_texel_filtered(vram, in.uv, u.texpage, u.clut,
+        /* Use perspective-correct UVs when PGXP data is available. */
+        float2 tex_uv = in.uv;
+        if (u.pgxp_enabled && in.one_over_w > 0.0001) {
+            tex_uv = in.uv_over_w / in.one_over_w;
+        }
+        half4 texel = sample_texel_filtered(vram, tex_uv, u.texpage, u.clut,
                                               u.tex_window, u.filter_mode);
         if (texel.a < 0.5h) discard_fragment();
 

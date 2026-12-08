@@ -219,8 +219,13 @@ int main(int argc, char **argv) {
     if (opts.ticks > 0) printf(" for %llu ticks", (unsigned long long)opts.ticks);
     printf("\n");
 
-    /* Run the game */
-    if (opts.ticks > 0) {
+    /* Run the game.  When tracing, run until the tracer has enough ticks
+     * (trace_done uses the flip-based tick counter, not rt_vsync count).
+     * Without tracing, run until the game-thread tick limit. */
+    if (opts.trace_path && opts.ticks > 0) {
+        while (!trace_done() && !rt_finished())
+            rt_step_vblank();
+    } else if (opts.ticks > 0) {
         rt_run_until_tick(opts.ticks);
     } else {
         while (!rt_finished()) {

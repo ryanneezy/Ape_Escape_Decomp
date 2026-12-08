@@ -17,6 +17,14 @@
 #include "mem.h"
 #include "roommodel.h"
 #include "libgte.h"
+#ifdef APE_NATIVE
+#include "ws_cull.h"
+#define CULL_X_BOUND ws_cull_x(0x180)
+#define CULL_H_MAX   ws_cull_x(0x1001)
+#else
+#define CULL_X_BOUND 0x180
+#define CULL_H_MAX   0x1001
+#endif
 
 // gte_stsxy3_s8 / gte_stsz3_s8 / gte_ldsxy3_s8 (include/gte_extra.h): SXY0-2 / SZ1-3 stored to (or SXY0-2 loaded from) three 8-byte SVECTOR slots through one pointer
 // gte_ldfc1 (include/gte_extra.h): the same register written to all three far-colour components
@@ -472,6 +480,9 @@ void RoomGrid_Draw_80043AAC(void) {
     s->w = D_800EC060_roomGrid.w;
     s->h = D_800EC060_roomGrid.d;
     s->lim = D_800EC410_game.roomHeader->unk16;
+#ifdef APE_NATIVE
+    s->lim = ws_draw_dist_scale(s->lim);
+#endif
     s->near = D_800EC060_roomGrid.fogStart;
     s->far = D_800EC060_roomGrid.fogScale;
     s->ot = D_800EC410_game.db[D_800EC410_game.bufIdx].ot + 0x28;
@@ -498,7 +509,7 @@ void RoomGrid_Draw_80043AAC(void) {
             gte_stlvnl(&s->mac);
             d = s->mac.vz;
             s->mac.vx = m = ABS(s->mac.vx);
-            if (d < m * 2 - 0x800 || s->lim < d || d < -0x200 || m >= 0x1001) {
+            if (d < m * 2 - 0x800 || s->lim < d || d < -0x200 || m >= CULL_H_MAX) {
                 continue;
             }
 
@@ -622,7 +633,7 @@ void RoomGrid_Draw_80043AAC(void) {
                             if (mx < x1) mx = x1;
                             mn = x2;
                             if (x0 < mn) mn = x0;
-                            if (mx < 0 || mn > 0x180) {
+                            if (mx < 0 || mn > CULL_X_BOUND) {
                                 goto half2;
                             }
                         }
@@ -701,7 +712,7 @@ void RoomGrid_Draw_80043AAC(void) {
                             if (mx < x1) mx = x1;
                             mn = x2;
                             if (x0 < mn) mn = x0;
-                            if (mx < 0 || mn > 0x180) {
+                            if (mx < 0 || mn > CULL_X_BOUND) {
                                 continue;
                             }
                         }
@@ -845,7 +856,7 @@ void RoomGrid_Draw_80043AAC(void) {
                             if (mx < x1) mx = x1;
                             mn = x2;
                             if (x0 < mn) mn = x0;
-                            if (mx < 0 || mn > 0x180) {
+                            if (mx < 0 || mn > CULL_X_BOUND) {
                                 continue;
                             }
                         }

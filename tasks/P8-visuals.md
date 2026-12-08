@@ -31,8 +31,24 @@ Log:
   - camera_follow.c: screenY bounds (0x20, 0xE0) — camera logic, not culling. Leave unchanged.
 - 2026-12-05: Step 3 — HUD anchoring stubs: hud_anchor.h/.c with safe-area API, pass-through for now.
 - 2026-12-05: 21/21 ctests, PS1 match green, hazard scan green.
-- TODO: steps 3-5 — actual HUD re-anchoring per element, culling widening per site with APE_NATIVE
-  guards, draw distance setting integration, menu/FMV pillarbox decisions.
+- 2026-12-08: Steps 3-4 implemented:
+  Step 3 — HUD anchoring: `port/src/hal/hud/hud_anchor.c` now has real logic. `hud_anchor_x()`
+  shifts LEFT/RIGHT/CENTER based on `ws_screen_width() - 320` extra space and safe-area insets.
+  `hud_anchor_y()` adjusts for safe-area insets. HUD elements in original 320x256 space stay
+  anchored to their intended screen edge in widescreen.
+  Step 4 — Culling widening + draw distance:
+  - `port/src/hal/hud/ws_cull.h`: `ws_cull_x()` widens X bounds proportionally to aspect ratio
+    (vanilla mode preserves originals); `ws_draw_dist_scale()` multiplies by 1.5x (far) or 2x (ultra).
+  - `room_area.c`: CULL_X_BOUND macro replaces 3 sites of `mn > 0x180`; CULL_H_MAX replaces
+    frustum `m >= 0x1001`; draw distance via `ws_draw_dist_scale(s->lim)` after original assignment.
+  - `model.c`: MODEL_CULL_X macro replaces 11 sites of `mn > 0x180`.
+  - `zako.c`: `Obj_IsOffscreen_80051430` X bounds widened via `ws_cull_x(0x1E4)`, left margin
+    extended proportionally.
+  - `monkey.c`: `Monkey_IsOffscreen_80039404` X bounds widened via `ws_cull_x(0x1E5)`, distance
+    cull `0x1771` widened by `ws_draw_dist_scale()`.
+  All edits use `#ifdef APE_NATIVE` guards; PS1 path unchanged. 19/19 ctests green.
+  All .o files compile cleanly. Pre-existing link error (geomScreen from camera.c) unrelated.
+- TODO: step 5 — menu/FMV pillarbox decisions (ASK RY).
 
 ### T81 - Subpixel precision and perspective-correct texturing
 Status: review
@@ -123,6 +139,17 @@ Log:
   - `test_tex_filter.c`: 4 tests (default, set, roundtrip, vanilla independence).
   - 16/16 ctests, shader compiles, PS1 match green, hazard scan green.
   - TODO: step 1 remainder (xBR scaling), step 2 (texture dump/replacement packs).
+- 2026-12-08: Step 2 — texture dump and HD replacement packs:
+  - `port/src/render/tex_replace.h/.c`: Full texture dump and pack replacement system.
+    Dump: writes each unique (tpage/clut/w/h) texture as TGA to ~/Library/Application Support/ApeEscape/tex_dump/
+    (iOS: ~/Documents/ApeEscape/tex_dump/). Open-addressed hash table (4096 slots) for dedup.
+    Packs: loads TGA files from tex_packs/<name>/ directory, filename-keyed: tpage_XX_clut_XXXX_WxH.tga.
+    API: tex_replace_init/shutdown, tex_replace_load_pack/unload_pack, tex_replace_lookup,
+    tex_replace_dump, tex_replace_pack_count. R5G5B5→RGBA8 conversion for dump.
+  - Settings: ae_tex_dump()/ae_set_tex_dump(), ae_tex_pack()/ae_set_tex_pack() in port_settings.h/.c.
+  - Added tex_replace.c to ape_runtime in CMakeLists.txt, src/render to ape_flags include path.
+  - 21/21 ctests pass, build clean.
+  - TODO: wire tex_replace_lookup into Metal renderer VRAM upload path, write dedicated test_texpack.
 
 ### T84 - Post-processing: MSAA, dithering, CRT
 Status: review
@@ -153,3 +180,13 @@ Log:
   - 21 ctests (19 pass, 2 pre-existing flaky), hazard scan green, build clean.
   - TODO: step 1 (MSAA on the scene target) — needs framebuffer-fetch-aware multisample pipeline
     and resolve pass. Settings and API are in place, pipeline change deferred.
+- 2026-12-08: Step 1 — MSAA pipeline on Metal renderer:
+  - metal_renderer.m: Added msaa_pipeline (MTLRenderPipelineState), msaa_target (MTLTexture),
+    msaa_samples (int) to MetalRenderer struct. MSAA pipeline created with rasterSampleCount=4,
+    checked via supportsTextureSampleCount. ensure_msaa_target() creates MTLTextureType2DMultisample
+    texture matching render target size, invalidated on resolution scale change.
+    metal_renderer_encode_render(): when MSAA active, renders to msaa_target with
+    MTLStoreActionMultisampleResolve resolving to render_target.
+  - 21/21 ctests pass, build clean.
+  - Remaining: visual verification on device that MSAA smooths edges without breaking
+    framebuffer-fetch semi-transparency.

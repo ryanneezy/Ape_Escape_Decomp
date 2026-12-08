@@ -59,10 +59,12 @@ struct MetalRenderer {
     id<MTLDevice>              device;
     id<MTLCommandQueue>        queue;
     id<MTLRenderPipelineState> pipeline;
+    id<MTLRenderPipelineState> msaa_pipeline;  /* T84: MSAA variant */
     id<MTLRenderPipelineState> post_pipeline;  /* T84: CRT/scanline */
     id<MTLRenderPipelineState> blit_pipeline;  /* fullscreen blit to drawable */
     id<MTLTexture>             vram_tex;      /* 1024x512 R16Uint */
-    id<MTLTexture>             render_target;  /* BGRA8 for display */
+    id<MTLTexture>             render_target;  /* BGRA8 for display (resolve target when MSAA) */
+    id<MTLTexture>             msaa_target;    /* T84: multisample texture (nil when MSAA off) */
     id<MTLTexture>             post_target;    /* T84: post-process output */
     id<MTLBuffer>              vertex_buf;
     id<MTLBuffer>              uniform_buf;
@@ -80,6 +82,8 @@ struct MetalRenderer {
 
     /* Resolution scale (T82): 1=PS1, 2=2x, 4=4x. */
     int      res_scale;
+    /* MSAA sample count (T84): 1=off, 2=2x, 4=4x. */
+    int      msaa_samples;
 };
 
 /* ---- Create / Destroy ---- */
@@ -141,6 +145,18 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
         return NULL;
     }
 
+    /* T84: MSAA pipeline variant (4x). Created upfront; used only when MSAA is active. */
+    {
+        int msaa_count = 4;
+        if ([device supportsTextureSampleCount:msaa_count]) {
+            pdesc.rasterSampleCount = msaa_count;
+            r->msaa_pipeline = [device newRenderPipelineStateWithDescriptor:pdesc error:&err];
+            if (!r->msaa_pipeline)
+                NSLog(@"metal_renderer: MSAA pipeline creation failed: %@", err);
+            pdesc.rasterSampleCount = 1;
+        }
+    }
+
     /* T84: Post-process pipeline (CRT/scanline). */
     id<MTLFunction> postVert = [lib newFunctionWithName:@"post_vertex"];
     id<MTLFunction> postFrag = [lib newFunctionWithName:@"post_fragment"];
@@ -189,6 +205,10 @@ MetalRenderer *metal_renderer_create(id<MTLDevice> device) {
     rtdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     rtdesc.storageMode = MTLStorageModePrivate;
     r->render_target = [device newTextureWithDescriptor:rtdesc];
+
+    /* T84: MSAA target (created on demand by _ensure_msaa_target). */
+    r->msaa_samples = 1;
+    r->msaa_target = nil;
 
     /* T84: Post-process output texture (same size as render target). */
     MTLTextureDescriptor *ptdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
@@ -254,6 +274,10 @@ void metal_renderer_set_resolution_scale(MetalRenderer *r, int scale) {
     ptdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     ptdesc.storageMode = MTLStorageModePrivate;
     r->post_target = [r->device newTextureWithDescriptor:ptdesc];
+
+    /* Invalidate MSAA target so it gets recreated at the new size. */
+    r->msaa_target = nil;
+    r->msaa_samples = 0;
 }
 
 /* ---- Helpers ---- */
@@ -412,18 +436,54 @@ void metal_renderer_submit(MetalRenderer *r, const GpuCmd *cmd, const GpuDrawEnv
      * GPU_CMD_DRAW_MODE..GPU_CMD_MASK_BIT are handled by VRAM ops, not draws. */
 }
 
+/* ---- MSAA target management (T84) ---- */
+
+static void ensure_msaa_target(MetalRenderer *r) {
+    int samples = ae_vanilla_mode() ? 1 : ae_msaa_samples();
+    if (samples != 2 && samples != 4) samples = 1;
+    if (!r->msaa_pipeline && samples > 1) samples = 1;
+    if (samples > 1 && ![r->device supportsTextureSampleCount:samples]) samples = 1;
+
+    if (samples == r->msaa_samples && (samples == 1 || r->msaa_target != nil))
+        return;
+
+    r->msaa_samples = samples;
+    r->msaa_target = nil;
+
+    if (samples <= 1) return;
+
+    MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                   width:r->render_target.width
+                                                                                  height:r->render_target.height
+                                                                               mipmapped:NO];
+    desc.textureType = MTLTextureType2DMultisample;
+    desc.sampleCount = samples;
+    desc.usage = MTLTextureUsageRenderTarget;
+    desc.storageMode = MTLStorageModePrivate;
+    r->msaa_target = [r->device newTextureWithDescriptor:desc];
+}
+
 /* ---- Flush: encode and submit the render pass ---- */
 
 static void metal_renderer_encode_render(MetalRenderer *r, id<MTLCommandBuffer> cmdBuf) {
     end_batch_vertices(r);
+    ensure_msaa_target(r);
 
     MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
-    rpd.colorAttachments[0].texture = r->render_target;
-    rpd.colorAttachments[0].loadAction = MTLLoadActionLoad;
-    rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+    int use_msaa = (r->msaa_samples > 1 && r->msaa_target != nil);
+    if (use_msaa) {
+        rpd.colorAttachments[0].texture = r->msaa_target;
+        rpd.colorAttachments[0].loadAction = MTLLoadActionLoad;
+        rpd.colorAttachments[0].storeAction = MTLStoreActionMultisampleResolve;
+        rpd.colorAttachments[0].resolveTexture = r->render_target;
+    } else {
+        rpd.colorAttachments[0].texture = r->render_target;
+        rpd.colorAttachments[0].loadAction = MTLLoadActionLoad;
+        rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+    }
 
     id<MTLRenderCommandEncoder> enc = [cmdBuf renderCommandEncoderWithDescriptor:rpd];
-    [enc setRenderPipelineState:r->pipeline];
+    [enc setRenderPipelineState:(use_msaa ? r->msaa_pipeline : r->pipeline)];
     [enc setVertexBuffer:r->vertex_buf offset:0 atIndex:0];
     [enc setFragmentTexture:r->vram_tex atIndex:0];
 

@@ -14,6 +14,9 @@ void spu_tick(void);
  * Returns the number of sample PAIRS written. */
 uint32_t spu_read_output(int16_t *buf, uint32_t max_pairs);
 
+/* Discard up to max_pairs from the output ring without copying (fast-forward mute). */
+void spu_drain_output(uint32_t max_pairs);
+
 /* Process a DMA transfer to/from SPU RAM.
  * Called when the game writes to the DMA channel 4 control register. */
 void spu_dma_transfer(void);

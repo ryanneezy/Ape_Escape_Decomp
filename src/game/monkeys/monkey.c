@@ -44,6 +44,9 @@
 #include "libetc.h"
 #include "camera.h"
 #include "pad.h"
+#ifdef APE_NATIVE
+#include "ws_cull.h"
+#endif
 
 // Declared as taking no arguments (the definition takes 1): the shipped code in this file needs it.
 #ifdef APE_NATIVE
@@ -2928,7 +2931,11 @@ s32 Monkey_IsOffscreen_80039404(void) {
         return 1;
     }
 
+#ifdef APE_NATIVE
+    if (Vec_DistanceXZ_800345F4((VECTOR *)&D_800B4DC8_curMonkey->posX, (SVECTOR *)D_800F4670_cameraEye) >= ws_draw_dist_scale(0x1771)) {
+#else
     if (Vec_DistanceXZ_800345F4((VECTOR *)&D_800B4DC8_curMonkey->posX, (SVECTOR *)D_800F4670_cameraEye) >= 0x1771) {
+#endif
         return 1;
     }
 
@@ -2948,9 +2955,19 @@ s32 Monkey_IsOffscreen_80039404(void) {
     // y2 is never read; the s32 store makes scr.y a signed lh, needed for the byte match
     D_800B4DC8_curMonkey->screenY = y2 = scr.y;
 
+#ifdef APE_NATIVE
+    {
+        s32 x_bound = ws_cull_x(0x1E5);
+        s32 x_off   = 0x32 + (x_bound - 0x1E5) / 2;
+        if ((u32)(x + x_off) < (u32)x_bound && (s16)y >= -0x19 && (s16)y < 0x11A && temp > 0) {
+            return 0;
+        }
+    }
+#else
     if ((u16)(x + 0x32) < 0x1E5 && (s16)y >= -0x19 && (s16)y < 0x11A && temp > 0) {
         return 0;
     }
+#endif
 
     return 1;
 }

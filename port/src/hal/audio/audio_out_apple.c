@@ -9,12 +9,18 @@
 #include "audio_out.h"
 #include "spu.h"
 #include "xa_stream.h"
+#include "native/port_settings.h"
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdatomic.h>
 #include <string.h>
 
+#if TARGET_OS_IPHONE
+#import <AVFoundation/AVFoundation.h>
+#endif
+
 static AudioComponentInstance s_audioUnit = NULL;
 static atomic_int s_muted = 0;
+static atomic_int s_fast_forward = 0;
 
 /* Temporary buffer for XA mixing. */
 #define MAX_AUDIO_FRAMES 4096
@@ -46,6 +52,14 @@ static OSStatus render_callback(
         return noErr;
     }
 
+    int ff = atomic_load_explicit(&s_fast_forward, memory_order_relaxed);
+    if (ff && ae_audio_ff_mode() == AE_AUDIO_FF_MUTE) {
+        memset(out, 0, frames * 2 * sizeof(int16_t));
+        spu_drain_output(frames);
+        xa_stream_drain(frames);
+        return noErr;
+    }
+
     /* Read SPU output. */
     uint32_t got = spu_read_output(out, frames);
     if (got < frames) {
@@ -61,9 +75,33 @@ static OSStatus render_callback(
     return noErr;
 }
 
+#if TARGET_OS_IPHONE
+static void audio_session_setup(void) {
+    AVAudioSession *session = [AVAudioSession sharedInstance];
+    NSError *err = nil;
+    [session setCategory:AVAudioSessionCategoryPlayback
+             withOptions:AVAudioSessionCategoryOptionMixWithOthers
+                   error:&err];
+    if (err) NSLog(@"ApeEscape: audio session category error: %@", err);
+    [session setActive:YES error:&err];
+    if (err) NSLog(@"ApeEscape: audio session activate error: %@", err);
+}
+
+static void audio_session_teardown(void) {
+    NSError *err = nil;
+    [[AVAudioSession sharedInstance] setActive:NO
+                                   withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                                         error:&err];
+    (void)err;
+}
+#endif
+
 int audio_out_start(void) {
-    return 0; /* MUTED: audio disabled until SPU emulation is correct */
     if (s_audioUnit) return 0;
+
+#if TARGET_OS_IPHONE
+    audio_session_setup();
+#endif
 
     AudioComponentDescription desc = {
         .componentType         = kAudioUnitType_Output,
@@ -128,10 +166,18 @@ void audio_out_stop(void) {
     AudioUnitUninitialize(s_audioUnit);
     AudioComponentInstanceDispose(s_audioUnit);
     s_audioUnit = NULL;
+
+#if TARGET_OS_IPHONE
+    audio_session_teardown();
+#endif
 }
 
 void audio_out_set_mute(int mute) {
     atomic_store_explicit(&s_muted, mute, memory_order_relaxed);
+}
+
+void audio_out_set_fast_forward(int active) {
+    atomic_store_explicit(&s_fast_forward, active, memory_order_relaxed);
 }
 
 int audio_out_is_running(void) {

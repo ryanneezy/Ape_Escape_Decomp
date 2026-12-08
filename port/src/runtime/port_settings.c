@@ -1,5 +1,6 @@
 #include "native/port_settings.h"
 #include <stdatomic.h>
+#include <string.h>
 
 static _Atomic int vanilla = 0;
 static _Atomic int interp_mode = AE_INTERP_OFF;
@@ -47,6 +48,21 @@ static _Atomic int crt_filter = AE_CRT_OFF;
 AeCrtFilter ae_crt_filter(void) { return (AeCrtFilter)atomic_load(&crt_filter); }
 void ae_set_crt_filter(AeCrtFilter filter) { atomic_store(&crt_filter, (int)filter); }
 
+static _Atomic int tex_dump_on = 0;
+static char tex_pack_name[256] = {0};
+
+int ae_tex_dump(void) { return atomic_load(&tex_dump_on); }
+void ae_set_tex_dump(int on) { atomic_store(&tex_dump_on, on != 0); }
+
+const char *ae_tex_pack(void) { return tex_pack_name[0] ? tex_pack_name : NULL; }
+void ae_set_tex_pack(const char *name) {
+    if (!name) { tex_pack_name[0] = 0; return; }
+    size_t len = strlen(name);
+    if (len >= sizeof(tex_pack_name)) len = sizeof(tex_pack_name) - 1;
+    memcpy(tex_pack_name, name, len);
+    tex_pack_name[len] = 0;
+}
+
 static _Atomic int aspect_num = 4;
 static _Atomic int aspect_den = 3;
 
@@ -67,3 +83,8 @@ void ae_set_draw_distance(int level) {
     if (level > 2) level = 2;
     atomic_store(&draw_distance, level);
 }
+
+static _Atomic int audio_ff_mode = AE_AUDIO_FF_MUTE;
+
+AeAudioFfMode ae_audio_ff_mode(void) { return (AeAudioFfMode)atomic_load(&audio_ff_mode); }
+void ae_set_audio_ff_mode(AeAudioFfMode mode) { atomic_store(&audio_ff_mode, (int)mode); }

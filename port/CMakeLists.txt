@@ -35,6 +35,8 @@ target_include_directories(ape_flags INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/audio"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/mdec"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/hud"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/render"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime"
     "${CMAKE_BINARY_DIR}/gen")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_compile_options(ape_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -51,8 +53,11 @@ add_library(ape_runtime STATIC
     src/runtime/bench.c
     src/runtime/interp_identity.c
     src/runtime/tick_ring.c
+    src/runtime/interp_state.c
+    src/runtime/camera_snap.c
     src/runtime/overlay_mgr.c
     src/runtime/port_settings.c
+    src/render/tex_replace.c
     "${CMAKE_BINARY_DIR}/gen/overlay_map.c")
 target_link_libraries(ape_runtime PUBLIC ape_flags)
 
